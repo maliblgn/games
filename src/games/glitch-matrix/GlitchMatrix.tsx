@@ -121,7 +121,7 @@ export default function GlitchMatrix() {
           <span>Skor<b>{score}</b></span>
         </div>
       </>}
-      <button className="launch" onClick={() => begin(1)}><Play fill="currentColor"/>{phase === 'intro' ? 'Başla' : 'Tekrar oyna'}</button>
+      <button className="launch" onClick={() => begin(1)}><Play fill="currentColor"/>{phase === 'intro' ? 'Sisteme Bağlan' : 'Tekrar oyna'}</button>
     </section> : <section className="round">
       <div className="meter">
         <span>Seviye <b>{level}</b></span><span>Skor <b>{score}</b></span>
