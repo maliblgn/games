@@ -1,0 +1,57 @@
+.salon {
+  min-height:100dvh; padding:5vh 5vw; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:radial-gradient(ellipse at 28% 48%, #762bb938, transparent 55%),
+    radial-gradient(ellipse at 75% 45%, #06b6d41c, transparent 55%),
+    radial-gradient(#aaaaff20 1px,transparent 1px) center / 24px 24px,#090818;
+}
+.salon header, .salon aside, .info small, .info footer, .info h2 { display:flex; align-items:center; gap:9px; }
+.salon header { flex-direction:column; color:#68f6ff; margin-bottom:5vh; }
+.salon header svg { filter:drop-shadow(0 0 8px #06b6d4); }
+.salon h1, .info h2 { font-family:Arial,sans-serif; font-weight:1000; letter-spacing:-.055em; }
+.salon h1 { font-size:clamp(38px,6vw,82px); text-transform:uppercase; line-height:1.08; transform:skew(-9deg);
+  color:white; text-shadow:0 4px #8350df, 0 6px #41127a, 0 0 34px #a855f755; }
+.salon em { font-style:normal; color:#6dfaff; text-shadow:0 4px #078bac,0 6px #114387,0 0 34px #06b6d455; }
+.games { display:grid; grid-template-columns:1fr 1fr; gap:clamp(18px,2.4vw,36px); width:min(100%,1000px); }
+.games a { --accent:#cba3ff; position:relative; overflow:hidden; border-radius:22px; background:#171329;
+  border:1px solid #674697; box-shadow:0 15px 38px #0005; transition:.22s; }
+.games a + a { --accent:#65f7ff; background:#0d1a28; border-color:#235b73; }
+.games a:is(:hover,:focus-visible) { translate:0 -5px; border-color:var(--accent); box-shadow:0 12px 42px color-mix(in srgb,var(--accent) 16%,transparent); }
+.salon kbd { border:1px solid #ffffff42; border-bottom-width:3px; border-radius:6px; padding:2px 7px; color:white; background:#16152a; }
+.games kbd { position:absolute; top:16px; left:16px; padding:2px 10px; font-weight:bold; }
+.preview { position:relative; height:clamp(170px,28vh,290px); overflow:hidden; display:grid; place-items:center; isolation:isolate;
+  background:radial-gradient(ellipse,#113957,transparent 72%),linear-gradient(130deg,#12142e,#090a19 60%,#371645); }
+.preview .sun { width:26%; }
+.preview span { position:absolute; left:16%; top:26%; padding:2px 14px; border:2px solid #cf8aff; background:#211044; border-radius:32px;
+  font-size:clamp(14px,1.5vw,21px); box-shadow:0 0 14px #af47ff99; animation:drift 3s ease-in-out infinite alternate; }
+.preview span:nth-of-type(2) { left:39%; top:49%; scale:1.23; border-color:#42fff0; box-shadow:0 0 20px #24ffe485; animation-delay:-1s; }
+.preview span b { color:#42fff0; }
+.preview span:last-child { left:62%; top:14%; animation-delay:-2s; }
+@keyframes drift { to { translate:0 16px; } }
+.mini { display:grid; height:80%; aspect-ratio:1; grid-template-columns:repeat(4,1fr); gap:5%; transform:perspective(550px) rotateX(24deg) rotateZ(-16deg); }
+.mini i { border-radius:14%; border:1px solid #367598; background:#14263e; box-shadow:0 4px #071021; }
+.mini i:is(:nth-child(3n),:first-child) { background:#4ffaff; box-shadow:0 4px #0788aa,0 0 21px #06b6d4; animation:pulse 2s infinite alternate; }
+.mini i:nth-child(11),.mini i:nth-child(8) { background:#f479ff; box-shadow:0 4px #ab2ab8,0 0 20px #d946ef; animation:pulse 2s -2s infinite alternate; }
+@keyframes pulse { to { filter:brightness(.44); } }
+.info { padding:clamp(18px,2vw,30px); }
+.info small { color:var(--accent); font-weight:bold; }
+.info h2 { justify-content:space-between; font-size:clamp(28px,3vw,41px); margin:5px 0; }
+.info h2 svg { color:var(--accent); width:32px; height:32px; }
+.info p { color:#c9c5dc; font:16px/1.5 Arial,sans-serif; }
+.info footer { margin-top:23px; padding-top:17px; border-top:1px solid #ffffff1c; font-size:14px; color:#ffd77c; }
+.info b { margin-left:auto; color:white; }
+.salon aside { margin-top:5vh; font-size:13px; color:#acaac7; }
+.salon aside kbd:is(:nth-child(3),:last-child) { margin-left:20px; }
+@media (max-width:750px) {
+  .salon { padding:24px 4vw; }
+  .salon header { margin-bottom:26px; }
+  .games { grid-template-columns:1fr; max-width:460px; }
+  .preview { height:140px; }
+  .info { padding:14px; }
+  .info h2 { line-height:1.15; }
+  .info p { font-size:14px; }
+  .info footer { margin-top:11px; padding-top:9px; font-size:12px; }
+  .salon aside { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .salon * { animation:none !important; transition:none !important; }
+}

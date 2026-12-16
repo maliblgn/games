@@ -1,3 +1,4 @@
+import { Home } from '../../hub/Home'
 ﻿import { useEffect, useRef, useState } from 'react'
 import { initial, play } from './game'
 import { multiplier, type Language } from './rules'
@@ -36,7 +37,7 @@ export function GravityType() {
       }
     })
     function enter(e: KeyboardEvent) {
-      if (e.key === 'Enter' && !e.repeat) {
+      if (!(e.target instanceof HTMLAnchorElement) && e.key === 'Enter' && !e.repeat) {
         e.preventDefault()
         start()
       }
@@ -47,6 +48,7 @@ export function GravityType() {
 
   return <main lang={lang} className={playing ? 'gravity playing' : 'gravity'}>
     <Scenery />
+    {!playing && <Home/>}
     <header className="relative flex justify-between items-center">
       <div className="flex items-center gap-3">
         <svg viewBox="0 0 13 10" width="33" fill="#38fff2" aria-hidden="true">

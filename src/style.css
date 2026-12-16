@@ -1,2 +1,10 @@
 @import "tailwindcss" source(none);
 @source "./";
+
+:root { color:white; background:#09090b; font-family:Consolas, monospace; }
+button:enabled { cursor:pointer; font-weight:bold; }
+:focus-visible { outline:3px solid white; outline-offset:3px; }
+.home { position:absolute; top:20px; left:4vw; z-index:2; display:flex; align-items:center; gap:8px;
+  padding:8px 13px; border:1px solid #ffffff40; border-radius:8px; background:#100c25ab; font-size:14px; }
+.home:hover { border-color:white; }
+.gravity .home { top:auto; bottom:3vh; }
