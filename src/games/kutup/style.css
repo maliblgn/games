@@ -1,0 +1,104 @@
+.kt-arena {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  color: #f6f8ff;
+  font: 16px/1.5 Arial, sans-serif;
+  background:
+    linear-gradient(90deg, #3edfff09 1px, transparent 1px) center / 52px 52px,
+    linear-gradient(#bb88ff09 1px, transparent 1px) center / 52px 52px,
+    radial-gradient(ellipse 65% 90% at 0% 50%, #00dfff24, transparent),
+    radial-gradient(ellipse 65% 90% at 100% 50%, #ff38be24, transparent),
+    #070b1c;
+}
+.kt-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+.kt-bar, .kt-start, .kt-menu, .kt-record {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kt-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 18px 4vw;
+  justify-content: space-between;
+}
+.kt-back, .kt-start {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.kt-back {
+  font-size: 16px;
+  padding: 8px;
+  background: transparent;
+  color: #dce3ff;
+}
+.kt-record {
+  gap: 10px;
+  letter-spacing: 2px;
+  font: bold 13px monospace;
+  color: #ff89db;
+}
+.kt-number { color: white; font-size: 22px; }
+.kt-menu {
+  box-sizing: border-box;
+  min-height: 100%;
+  text-align: center;
+  padding: 78px 14px 44px;
+  flex-direction: column;
+}
+.kt-field {
+  width: min(94%, 510px, 58vh);
+  filter: drop-shadow(0 0 13px #918fff55);
+}
+.kt-title, .kt-end {
+  margin: 0;
+  font: 1000 clamp(60px, 15vw, 128px)/1 Arial, sans-serif;
+  letter-spacing: -.055em;
+  color: transparent;
+  background: linear-gradient(105deg, #59f4ff, #fff 45%, #ff77d6);
+  background-clip: text;
+  padding: 0 .06em .06em 0;
+}
+.kt-end { font-size: clamp(48px, 10vw, 86px); }
+.kt-copy {
+  margin: 18px 0 32px;
+  color: #dce3ff;
+  font-size: clamp(15px, 3.7vw, 20px);
+  line-height: 1.7;
+}
+.kt-back:hover, .kt-cyan { color: #63f6ff; }
+.kt-danger { color: #ff818c; }
+.kt-gold { color: #ffe576; }
+.kt-start {
+  min-width: min(280px, 90vw);
+  gap: 24px;
+  padding: 17px 24px;
+  border-radius: 16px;
+  background: #64f5ff;
+  box-shadow: 0 0 34px #38dfff35;
+  color: #050e23;
+  font-size: 21px;
+  font-weight: 800;
+}
+.kt-start:hover { background: #baffff; }
+.kt-key {
+  border: 1px solid #12304e66;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font: bold 12px monospace;
+}
+.kt-hint { margin-top: 16px; color: #adb7d4; font-size: 14px; }
+@media (max-height: 540px) {
+  .kt-field { display: none; }
+  .kt-title, .kt-end { font-size: 50px; }
+  .kt-copy { margin: 10px 0 16px; font-size: 15px; }
+  .kt-menu { padding-bottom: 14px; }
+}
