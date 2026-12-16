@@ -1,0 +1,98 @@
+.yk-root {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  isolation: isolate;
+  font: 16px/1.5 Arial, sans-serif;
+  color: #f4fcff;
+  background:
+    linear-gradient(#a9a5ff09 1px, transparent 1px) center / 44px 44px,
+    linear-gradient(90deg, #a9a5ff09 1px, transparent 1px) center / 44px 44px,
+    radial-gradient(ellipse at 64% 29%, #12314677, transparent 45%),
+    radial-gradient(ellipse at 35% 45%, #261730, #0d1022 60%, #070917);
+}
+.yk-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.yk-bar, .yk-menu, .yk-start, .yk-record {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.yk-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  justify-content: space-between;
+  padding: 20px 4vw;
+}
+.yk-back, .yk-start {
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.yk-back {
+  background: transparent;
+  color: #d5dbef;
+  padding: 8px;
+  font-size: 16px;
+}
+.yk-back:hover, .yk-score { color: #55ffec; }
+.yk-record {
+  color: #55ffec;
+  gap: 10px;
+  font: bold 13px monospace;
+  letter-spacing: 2px;
+}
+.yk-number { color: white; font-size: 21px; }
+.yk-menu {
+  box-sizing: border-box;
+  min-height: 100%;
+  flex-direction: column;
+  text-align: center;
+  padding: 74px 20px 40px;
+}
+.yk-echo {
+  width: min(82vw, 60vh, 460px);
+  filter: drop-shadow(0 0 14px #70defc44);
+}
+.yk-title {
+  margin: 0;
+  font: 1000 clamp(60px, 15vw, 134px)/1 Arial, sans-serif;
+  letter-spacing: -.055em;
+  text-shadow: 0 4px #28a3ae, 0 9px #226175, 0 15px #17364f;
+}
+.yk-over {
+  font-size: clamp(36px, 10vw, 88px);
+  text-shadow: 0 4px #bf345c, 0 9px #632349;
+}
+.yk-copy {
+  margin: 36px 0 28px;
+  color: #dce0f5;
+  font-size: clamp(16px, 2vw, 20px);
+  line-height: 1.6;
+}
+.yk-score { font-size: 26px; }
+.yk-core { color: #ffe471; }
+.yk-danger { color: #ff7398; }
+.yk-start {
+  gap: 24px;
+  background: #55ffec;
+  color: #061c2a;
+  border-radius: 14px;
+  padding: 16px 28px;
+  font-size: 21px;
+  font-weight: 800;
+  box-shadow: 0 0 36px #55ffec30;
+}
+.yk-start:hover { background: #acfff6; }
+.yk-key {
+  border: 1px solid #061c2a55;
+  border-radius: 5px;
+  font: bold 12px monospace;
+  padding: 4px 7px;
+}
+.yk-hint { color: #a5aec9; margin-top: 20px; font-size: 14px; }
