@@ -8,3 +8,10 @@ button:enabled { cursor:pointer; font-weight:bold; }
   padding:8px 13px; border:1px solid #ffffff40; border-radius:8px; background:#100c25ab; font-size:14px; }
 .home:hover { border-color:white; }
 .gravity .home { top:auto; bottom:3vh; }
+@media (pointer:coarse) {
+  .home {
+    min-height:44px;
+    top:max(8px,env(safe-area-inset-top));
+    left:max(4vw,env(safe-area-inset-left));
+  }
+}

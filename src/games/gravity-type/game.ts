@@ -1,24 +1,23 @@
 import Matter from 'matter-js'
-import { chooseWord, difficulty, points, risk, typeKey, type Language, type Lock } from './rules'
+import { chooseWord, difficulty, placeCapsule, points, risk, typeKey, type Language, type Lock, type Placement } from './rules'
 import { words } from './words'
 
 const { Engine, Composite, Bodies, Body } = Matter
 const STEP = 1000 / 60
 const COLLISIONS = true
-const HEIGHT = 46
 type Capsule = { word: string; body: Matter.Body; node: HTMLDivElement; width: number }
 
 export const initial = { lives: 3, score: 0, combo: 0, best: 0, wpm: 0 }
 export type Stats = typeof initial
 
 // Resolve contacts sideways only, preserving each flight's vertical velocity.
-function separate(items: Capsule[], width: number) {
+function separate(items: Capsule[], width: number, size: number) {
   for (const [i, a] of items.entries()) {
     for (const b of items.slice(i + 1)) {
       const [left, right] = a.body.position.x < b.body.position.x ? [a, b] : [b, a]
       const l = left.body.position
       const r = right.body.position
-      if (Math.abs(l.y - r.y) > HEIGHT + 12) continue
+      if (Math.abs(l.y - r.y) > size + 12) continue
       const gap = (left.width + right.width) / 2 + 8
       const overlap = gap - (r.x - l.x)
       if (overlap <= 0) continue
@@ -31,7 +30,10 @@ function separate(items: Capsule[], width: number) {
   }
 }
 
-export function play(field: HTMLElement, lang: Language, update: (stats: Stats) => void) {
+export function play(field: HTMLElement, lang: Language,
+  input: { current: ((key: string) => void) | null }, update: (stats: Stats) => void) {
+  const touch = window.matchMedia('(pointer: coarse)').matches
+  const size = touch ? 32 : 46
   const engine = Engine.create()
   const stats = { ...initial }
   let items: Capsule[] = []
@@ -61,11 +63,11 @@ export function play(field: HTMLElement, lang: Language, update: (stats: Stats) 
     field.append(node)
     const w = node.offsetWidth
     const x = w / 2 + Math.random() * (width - w)
-    const body = Bodies.rectangle(x, height + HEIGHT / 2, w, HEIGHT, {
+    const body = Bodies.rectangle(x, height + size / 2, w, size, {
       frictionAir: 0, isSensor: true, collisionFilter: { mask: 0 },
     })
     // Matter uses pixels per base step. Choose an apex and solve v² = 2gh.
-    const rise = (height - 12) * (0.72 + Math.random() * 0.27)
+    const rise = (height - (touch ? size : 12)) * (0.72 + Math.random() * 0.27)
     const gravity = engine.gravity.scale * STEP ** 2
     Body.setVelocity(body, {
       x: (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 2.6),
@@ -87,12 +89,17 @@ export function play(field: HTMLElement, lang: Language, update: (stats: Stats) 
   function keydown(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || document.hidden || !stats.lives) return
     if (event.key === 'Backspace') event.preventDefault()
-    const result = typeKey(items.map(i => i.word), lock, event.key, lang)
+    press(event.key)
+  }
+
+  function press(key: string) {
+    if (document.hidden || !stats.lives) return
+    const result = typeKey(items.map(i => i.word), lock, key, lang)
     lock = result.lock
     if (result.mistake) {
       stats.combo = 0
       const target = items.find(i => i.word === lock?.word)
-      target?.node.animate({ translate: ['0', '-7px', '7px', '-4px', '0'], color: ['#ff4b91', '#fff'] }, 190)
+      target?.node.animate({ translate: touch ? ['0'] : ['0', '-7px', '7px', '-4px', '0'], color: ['#ff4b91', '#fff'] }, 190)
     }
     if (result.popped) {
       const item = items.find(i => i.word === result.popped)!
@@ -128,7 +135,7 @@ export function play(field: HTMLElement, lang: Language, update: (stats: Stats) 
         Body.setPosition(body, { x: Math.max(w / 2, Math.min(width - w / 2, x)), y })
         Body.setVelocity(body, { x: -body.velocity.x, y: body.velocity.y })
       }
-      if (body.velocity.y > 0 && y > height + HEIGHT / 2) {
+      if (body.velocity.y > 0 && y > height + size / 2) {
         remove(item)
         highlight()
         stats.combo = 0
@@ -138,7 +145,7 @@ export function play(field: HTMLElement, lang: Language, update: (stats: Stats) 
         if (!stats.lives) return
       }
     }
-    if (COLLISIONS) separate(items, width)
+    if (COLLISIONS) separate(items, width, size)
   }
 
   let frame = 0, last = 0, lag = 0
@@ -149,9 +156,20 @@ export function play(field: HTMLElement, lang: Language, update: (stats: Stats) 
       step()
       lag -= STEP
     }
+    const placed: Placement[] = []
     for (const { node, body, width: w } of items) {
       const { x, y } = body.position
-      node.style.transform = `translate3d(${x - w / 2}px,${y - HEIGHT / 2}px,0)`
+      let left = x - w / 2, top = y - size / 2
+      if (touch) {
+        const position = placeCapsule({
+          x: Math.max(0, Math.min(left, width - w)),
+          y: Math.max(0, Math.min(top, height - size)), width: w,
+        }, placed, width, height, size)
+        placed.push(position)
+        left = position.x
+        top = position.y
+      }
+      node.style.transform = `translate3d(${left}px,${top}px,0)`
     }
     if (stats.lives) frame = requestAnimationFrame(draw)
   }
@@ -173,13 +191,16 @@ export function play(field: HTMLElement, lang: Language, update: (stats: Stats) 
     width = w
   }
 
-  window.addEventListener('resize', resize)
+  input.current = press
+  const observer = new ResizeObserver(resize)
+  observer.observe(field)
   window.addEventListener('keydown', keydown)
   document.addEventListener('visibilitychange', visibility)
   visibility()
   return () => {
     cancelAnimationFrame(frame)
-    window.removeEventListener('resize', resize)
+    input.current = null
+    observer.disconnect()
     window.removeEventListener('keydown', keydown)
     document.removeEventListener('visibilitychange', visibility)
     field.replaceChildren()

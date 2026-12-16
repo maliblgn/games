@@ -1,7 +1,7 @@
 import { Home } from '../../hub/Home'
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { initial, play } from './game'
-import { multiplier, type Language } from './rules'
+import { keyboard, multiplier, type Language } from './rules'
 import { Logo, Scenery } from './Scenery'
 import './style.css'
 
@@ -11,12 +11,31 @@ export function getRecord() {
   catch { return 0 }
 }
 
+function Keyboard({ lang, press }: { lang: Language; press: (key: string) => void }) {
+  function key(value: string, label: string) {
+    return <button key={value} onPointerDown={event => {
+      if (event.isPrimary && event.button === 0) press(value)
+    }} onClick={event => {
+      if (event.detail === 0) press(value)
+    }}>{label}</button>
+  }
+  return <div className="type-keys">
+    <div>
+      {keyboard[lang].map(row => <div key={row}>
+        {[...row].map(char => key(char, char.toLocaleUpperCase(lang)))}
+      </div>)}
+      {key('Backspace', lang === 'tr' ? 'Kilidi bırak' : 'Release lock')}
+    </div>
+  </div>
+}
+
 export function GravityType() {
   const [lang, setLang] = useState<Language>('tr')
   const [record, setRecord] = useState(getRecord)
   const [stats, setStats] = useState(initial)
   const [playing, setPlaying] = useState(false)
   const field = useRef<HTMLDivElement>(null)
+  const input = useRef<((key: string) => void) | null>(null)
   const tr = lang === 'tr'
   const over = stats.lives === 0
   const start = () => {
@@ -25,7 +44,7 @@ export function GravityType() {
   }
 
   useEffect(() => {
-    if (playing) return play(field.current!, lang, next => {
+    if (playing) return play(field.current!, lang, input, next => {
       setStats(next)
       if (!next.lives) {
         setPlaying(false)
@@ -57,6 +76,9 @@ export function GravityType() {
         GRAVITY TYPE
       </div>
       {playing ? <>
+        <button className="type-exit" onClick={() => { setStats(initial); setPlaying(false) }}>
+          {tr ? 'Çık' : 'Exit'}
+        </button>
         <span>{tr ? 'PUAN' : 'SCORE'} <strong>{stats.score}</strong></span>
         <span>{tr ? 'KOMBO' : 'COMBO'} {stats.combo} ×{multiplier(stats.combo)}</span>
         <span className="hearts" aria-label={String(stats.lives)}>{'♥'.repeat(stats.lives)}{'♡'.repeat(3 - stats.lives)}</span>
@@ -67,7 +89,10 @@ export function GravityType() {
         {tr ? 'REKOR' : 'BEST'} <strong>{String(record).padStart(6, '0')}</strong>
       </div>}
     </header>
-    {playing ? <div ref={field} className="field absolute inset-x-0 bottom-0 overflow-hidden"/> :
+    {playing ? <>
+      <div ref={field} className="field absolute inset-x-0 bottom-0 overflow-hidden"/>
+      <Keyboard lang={lang} press={key => input.current?.(key)}/>
+    </> :
       <section className="absolute flex flex-col items-center text-center">
         {over ? <>
           <h2>{tr ? 'OYUN BİTTİ' : 'GAME OVER'}</h2>

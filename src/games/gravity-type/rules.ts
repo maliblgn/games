@@ -1,5 +1,31 @@
 export type Language = 'tr' | 'en'
+export const keyboard = {
+  tr: ['qwertyuıopğü', 'asdfghjklşi', 'zxcvbnmöç'],
+  en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+}
 export type Lock = { word: string; typed: number } | null
+
+export type Placement = { x: number; y: number; width: number }
+
+// Keep the flight height when possible, then try the nearest free row.
+export function placeCapsule(item: Placement, placed: Placement[], width: number, height: number, size: number) {
+  const stride = size + 6
+  const rows = [Math.round(item.y), 0, height - size, ...placed.flatMap(p => [p.y - stride, p.y + stride])]
+  rows.sort((a, b) => Math.abs(a - item.y) - Math.abs(b - item.y))
+  for (const y of rows) {
+    if (y < 0 || y + size > height) continue
+    const near = placed.filter(p => Math.abs(p.y - y) < stride)
+    const columns = [Math.round(item.x), ...near.flatMap(p => [p.x - item.width - 8, p.x + p.width + 8])]
+    columns.sort((a, b) => Math.abs(a - item.x) - Math.abs(b - item.x))
+    for (const x of columns) {
+      if (x >= 0 && x + item.width <= width &&
+          near.every(p => x + item.width + 8 <= p.x || p.x + p.width + 8 <= x)) {
+        return { ...item, x, y }
+      }
+    }
+  }
+  return item
+}
 
 export function letter(key: string, language: Language) {
   let lower = key.toLocaleLowerCase(language)

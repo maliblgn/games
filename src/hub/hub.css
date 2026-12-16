@@ -63,7 +63,7 @@
 @media (max-width:750px) {
   .salon { padding:24px 4vw; }
   .salon header { margin-bottom:26px; }
-  .games { grid-template-columns:1fr; max-width:460px; }
+  .games { max-width:460px; }
   .preview { height:140px; }
   .info { padding:14px; }
   .info h2 { line-height:1.15; }
@@ -113,4 +113,22 @@
 .art-kutup b:last-child { left:calc(12% + 7px); top:56%; bottom:auto; width:34px; height:26px; background:#ff546e; clip-path:polygon(0 0,100% 50%,0 100%); box-shadow:none; }
 @keyframes polar { from { translate:-60px 0; } to { translate:50px 0; } }
 @media (max-width:1100px) { .preview { height:120px; } }
-@media (max-width:750px) { .games { grid-template-columns:1fr 1fr; gap:8px; } .preview { height:80px; } .info p { display:none; } }
+@media (max-width:750px), (pointer:coarse) {
+  .salon { padding:max(16px,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right))
+    max(16px,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left)); }
+  .salon aside, .salon kbd, .salon small { display:none; }
+}
+@media (max-width:750px) {
+  .games { gap:8px; }
+  .games a { border-radius:14px; }
+  .preview { height:80px; }
+  .preview span { font-size:11px; padding:1px 6px; }
+  .preview span:first-of-type { left:8%; top:14%; }
+  .preview span:nth-of-type(2) { left:34%; top:46%; }
+  .info { padding:8px 10px; }
+  .info h2 { font-size:clamp(16px,4.5vw,20px); gap:3px; }
+  .info h2 svg { width:19px; height:19px; }
+  .info p { display:none; }
+  .info footer { margin-top:6px; padding-top:5px; gap:4px; font-size:11px; }
+  .info b { overflow-wrap:anywhere; }
+}

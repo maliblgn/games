@@ -1,6 +1,30 @@
 import { expect, test } from 'vitest'
-import { chooseWord, difficulty, letter, multiplier, points, risk, typeKey } from './rules'
+import { chooseWord, difficulty, keyboard, letter, multiplier, placeCapsule, points, risk, typeKey, type Placement } from './rules'
 import { words } from './words'
+
+test.each(['tr', 'en'] as const)('%s ekran klavyesi tüm kelimeleri yazabilir', lang => {
+  const keys = keyboard[lang].join('')
+  expect(new Set(keys).size).toBe(keys.length)
+  for (const char of new Set(words[lang].flat().join(''))) {
+    expect(keys).toContain(char)
+    expect(letter(char.toLocaleUpperCase(lang), lang)).toBe(char)
+  }
+})
+
+test.each([[360, 360], [640, 160]])('%i × %i alanda aynı konumdaki kapsüller ayrılır', (width, height) => {
+  const placed: Placement[] = []
+  for (let i = 0; i < 5; i++) {
+    const box = placeCapsule({ x: width / 2 - 65, y: height - 32, width: 130 }, placed, width, height, 32)
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
+    expect(box.y + 32).toBeLessThanOrEqual(height)
+    for (const p of placed) {
+      expect(Math.abs(p.y - box.y) >= 32 || Math.abs(p.x - box.x) >= 130).toBe(true)
+    }
+    placed.push(box)
+  }
+})
 
 test('Türkçe noktalı ve noktasız harfler', () => {
   expect([...'IıİiÇĞÖŞÜ'].map(k => letter(k, 'tr')).join('')).toBe('ııiiçğöşü')
