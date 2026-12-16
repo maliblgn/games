@@ -1,0 +1,62 @@
+.gravity { color: white; font-family: Consolas, monospace; background: #07051b; --ice: #42fff0; }
+main.gravity { position: relative; height: 100vh; overflow: hidden; }
+.scene {
+  background: radial-gradient(ellipse 70% 42% at 50% 78%, #ff4889, transparent 68%),
+    linear-gradient(#06051b, #171042 40%, #512080 62%, #f04499 80%);
+}
+.scene i { position:absolute; background:#fff; width:2px; height:2px; }
+.scene i:nth-child(7n) { width: 10px; height: 10px; background:#77faff;
+  clip-path: polygon(40% 0,60% 0,60% 40%,100% 40%,100% 60%,60% 60%,60% 100%,40% 100%,40% 60%,0 60%,0 40%,40% 40%); }
+.scene i:nth-child(3n) { background: #ff8af3; }
+.scene img { position:absolute; width:100%; height:47%; bottom:19%; image-rendering:pixelated; }
+.sun {
+  position:absolute; bottom:26%; left:79%; translate:-50% 0; width:min(23vw,36vh); aspect-ratio:1;
+  filter: drop-shadow(0 0 36px #ff488ead);
+}
+.sun::before {
+  content:''; display:block; height:100%; border-radius:50%;
+  background:linear-gradient(#ffda81,#ff757c 35%,#ff2a95 70%,#e538bf);
+  mask:linear-gradient(black 32%,transparent 32%),repeating-linear-gradient(black 0 5%,transparent 5% 6.5%);
+}
+.grid-floor {
+  position:absolute; bottom:0; width:100%; height:19%; stroke:#ab46f6; stroke-width:0.8;
+  background:linear-gradient(#431468,#160a3a 22%,#07051b); border-top:2px solid #ff62df;
+  box-shadow:0 -3px 15px #ff36f785; mask:linear-gradient(black,#000c);
+}
+.gravity header { height: 84px; padding: 0 3.6vw; letter-spacing: 2px; font-weight: bold; }
+.record { color:#ffdc65; font-size:14px; }
+.gravity header strong { color:white; font-size:20px; }
+.gravity section { top:46%; left:50%; translate:-50% -50%; white-space:nowrap; }
+.gravity h1 { width:min(59vw,82vh,790px); transform:skew(-9deg); }
+.gravity h1 svg { fill:white; overflow:visible; filter:drop-shadow(0 4px #9374fe) drop-shadow(0 5px #452499) drop-shadow(0 6px #10072b); }
+.gravity h1 svg + svg { width:69%; margin:1.7vh auto 0; fill:var(--ice);
+  filter:drop-shadow(0 4px #00a7d4) drop-shadow(0 5px #244acc) drop-shadow(0 6px #10072b); }
+.gravity p { margin: 3.2vh 0 4.6vh; font-size:clamp(16px,2.35vh,24px); text-shadow:0 2px 4px #230847; }
+.gravity button { cursor:pointer; font-weight:bold; }
+.gravity button:focus-visible { outline:3px solid white; outline-offset:5px; }
+.languages, .start { width:clamp(270px,37vh,360px); }
+.languages { padding:4px; background:#0f092ae6; border:1px solid #9575dd; border-radius:9px; }
+.languages button { width:50%; color:#c9c0e6; border-radius:5px; padding:0.9vh; }
+.languages button:hover { color:white; }
+.languages [aria-pressed=true] { background:#6539bd; color:white; box-shadow:inset 0 0 0 1px #af88ff; }
+.start { margin-top:2vh; background:var(--ice); color:#100c30; border-radius:8px; height:clamp(54px,7.4vh,75px);
+  font-size:clamp(18px,2.5vh,26px); text-transform:uppercase; letter-spacing:1px;
+  box-shadow:0 5px #008baf,0 9px #150632,0 0 28px #3affec50; }
+.start:hover { background:#9cfff7; }
+.start:active { translate:0 3px; }
+.gravity kbd { font-size:12px; border:1px solid; border-bottom-width:3px; padding:2px 6px; border-radius:4px; }
+.gravity h2 { font-size:9vh; font-weight:900; text-shadow:0 5px #993bda; }
+.results { margin:3vh auto 6vh; font-weight:bold; }
+.results strong { display:block; font-size:5vh; color:var(--ice); }
+.playing .scene { opacity:0.42; }
+.hearts { font:30px Arial; color:#ff528a; letter-spacing:6px; }
+.field { top:84px; }
+.capsule, .burst { position:absolute; border-radius:30px; white-space:nowrap; font:bold 24px/42px Consolas, monospace; }
+.capsule { height:46px; padding:0 22px; border:2px solid #cf8aff; background:#211044; box-shadow:0 0 15px #af47ff8c; }
+.capsule.dim { opacity:0.54; }
+.locked { border-color:var(--ice); box-shadow:0 0 20px #24ffe485,0 0 0 4px #32fcec52; z-index:1; }
+.locked b { color:var(--ice); font-weight:inherit; }
+.burst { translate:-50% -50%; color:var(--ice); text-shadow:0 2px 5px black; animation:pop 720ms forwards; }
+.burst::before { content:''; position:absolute; inset:0; border:2px solid; border-radius:50px; animation:ring 350ms forwards; }
+@keyframes ring { to { scale:1.55; opacity:0; } }
+@keyframes pop { 0% { scale:0.7; } 30% { scale:1.12; } 100% { transform:translateY(-38px); opacity:0; } }
