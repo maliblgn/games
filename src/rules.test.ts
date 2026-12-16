@@ -39,3 +39,8 @@ test('iki dilde de skor arttıkça daha uzun kelimeler sıklaşır', () => {
     expect(pool[last.tier].every(w => w.length >= 8)).toBe(true)
   }
 })
+
+test('accepts the dotless i key in English words', () => {
+  expect(letter('ı', 'en')).toBe('i')
+  expect(letter('ı', 'tr')).toBe('ı')
+})

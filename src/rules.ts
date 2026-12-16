@@ -2,7 +2,9 @@ export type Language = 'tr' | 'en'
 export type Lock = { word: string; typed: number } | null
 
 export function letter(key: string, language: Language) {
-  const lower = key.toLocaleLowerCase(language)
+  let lower = key.toLocaleLowerCase(language)
+  // A Turkish Q layout types dotless i where English words expect i.
+  if (language === 'en' && lower === 'ı') lower = 'i'
   return /^[a-zçğıöşü]$/.test(lower) ? lower : ''
 }
 
