@@ -5,6 +5,9 @@ import { Hub } from './hub/Hub'
 import './style.css'
 
 const GlitchMatrix = lazy(() => import('./games/glitch-matrix/GlitchMatrix'))
+const OrbitPulse = lazy(() => import('./games/orbit-pulse'))
+const Atilim = lazy(() => import('./games/atilim'))
+const exit = () => { location.hash = '/' }
 
 function App() {
   const [route, setRoute] = useState(location.hash)
@@ -16,6 +19,8 @@ function App() {
 
   if (route === '#/gravity-type') return <GravityType/>
   if (route === '#/glitch-matrix') return <Suspense fallback={null}><GlitchMatrix/></Suspense>
+  if (route === '#/orbit-pulse') return <Suspense fallback={null}><OrbitPulse onExit={exit}/></Suspense>
+  if (route === '#/atilim') return <Suspense fallback={null}><Atilim onExit={exit}/></Suspense>
   return <Hub/>
 }
 

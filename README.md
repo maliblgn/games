@@ -1,6 +1,6 @@
 # Neon Salon
 
-Salonda (`#/`) karta tıklayın, 1 veya 2 tuşuna basın ya da ok tuşlarıyla seçip Enter'a basın. Oyunların giriş ve sonuç ekranlarından Ana ekran düğmesi veya Esc ile salona dönebilirsiniz. Tarayıcının geri tuşu önceki adrese döner.
+Salonda (`#/`) karta tıklayın, 1-4 tuşlarından birine basın ya da ok tuşlarıyla seçip Enter'a basın. Oyunların giriş ve sonuç ekranlarından Ana ekran düğmesi veya Esc ile salona dönebilirsiniz. Tarayıcının geri tuşu önceki adrese döner.
 
 ## Çalıştırma
 
@@ -22,3 +22,12 @@ Turkuaz kareleri izleyin. “VERİYİ GERİ YÜKLE” yazısı gelince karelere 
 - Üç canınız var. Hata bir can götürür ve komboyu sıfırlar. Bulunan kareler kalır. Aynı kare bir seviyede yalnızca bir kez can götürür. Erken seçilen hedefi sırası geldiğinde yeniden seçin.
 - Doğru seçim 100 × kombo çarpanı kazandırır. Çarpan ×1'den başlar ve art arda her üç doğru seçimden sonra bir artarak ×5'e ulaşır. Hatasız seviye 500 puan daha kazandırır.
 - Sonuçta ulaştığınız seviye, doğruluk oranı ve skor görünür. Tekrar oyna aynı modda başlatır. Her modun en yüksek seviyesi ve ses tercihi tarayıcıda saklanır.
+
+## Orbit Pulse (`#/orbit-pulse`)
+
+Küre yörüngede dönerken Space'e basın, tıklayın ya da dokunun. Sıradaki çemberin parlayan yayına denk gelirse yerleşir; yayın ortası "Mükemmel" sayılır. Iskalamak oyunu bitirir. Skor 10'dan sonra dikenlerden kaçın.
+
+## Atılım (`#/atilim`)
+
+İmleçle nişan alın, tıklayın ya da Boşluk tuşuna basın. Düşmanların içinden geçerseniz atılım hemen yenilenir; ıskalarsanız 0,8 saniye beklersiniz. Üç canınız var.
+
