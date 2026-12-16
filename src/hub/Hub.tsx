@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ArrowRight, CircleDot, Gamepad2, Keyboard, MousePointer2, Trophy, Zap } from 'lucide-react'
+import { ArrowRight, CircleDot, Gamepad2, Ghost, Keyboard, Magnet, MousePointer2, Orbit, Shield, Trophy, Zap } from 'lucide-react'
 import { Scenery } from '../games/gravity-type/Scenery'
 import { getRecord } from '../games/gravity-type/GravityType'
 import { best } from '../games/glitch-matrix/effects'
@@ -18,7 +18,8 @@ function Preview({ game }: { game: string }) {
     </> : game === 'glitch-matrix' ? <div className="mini">
       {Array.from({length: 16}, (_, i) => <i key={i}/>)}
     </div> : game === 'orbit-pulse' ? <div className="orbit"><i/><i/></div>
-      : <div className="dash"><i/><b/><b/><b/></div>}
+      : game === 'atilim' ? <div className="dash"><i/><b/><b/><b/></div>
+      : <div className={'art art-' + game}><i/><b/><b/><b/></div>}
   </div>
 }
 
@@ -33,7 +34,8 @@ export function Hub() {
       if (number >= 1 && number <= links.length) links[number - 1].click()
       else if (event.key.startsWith('Arrow')) {
         event.preventDefault()
-        const step = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1
+        const columns = getComputedStyle(cards.current!).gridTemplateColumns.split(' ').length
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key] ?? 0
         const focused = [...links].includes(document.activeElement as HTMLAnchorElement)
         links[focused ? (index + step + links.length) % links.length : 0].focus()
       } else if (event.key === 'Enter') {
@@ -55,6 +57,14 @@ export function Hub() {
       description: 'Doğru anda fırla, yörüngeden yörüngeye atla.', record: stored('orbit-pulse:record') + ' puan' },
     { name: 'Atılım', path: 'atilim', input: 'Fare / Boşluk', Icon: Zap,
       description: 'Tek silahın hızın: düşmanların içinden geç.', record: stored('atilim:record') + ' puan' },
+    { name: 'Yankı', path: 'yanki', input: 'Fare / Klavye', Icon: Ghost,
+      description: 'Kendi geçmişinden kaç: her turun sana geri döner.', record: stored('yanki:record') + ' puan' },
+    { name: 'Balyoz', path: 'balyoz', input: 'Fare / Klavye', Icon: Orbit,
+      description: 'Zincirli topu savur, hızıyla ez.', record: stored('balyoz:record') + ' puan' },
+    { name: 'Ayna', path: 'ayna', input: 'Fare + Tık', Icon: Shield,
+      description: 'Mermiyi tam anında sektir, sahibine yolla.', record: stored('ayna:record') + ' puan' },
+    { name: 'Kutup', path: 'kutup', input: 'Tek tuş', Icon: Magnet,
+      description: 'Kutbunu değiştir, dikenlerin arasından süzül.', record: stored('kutup:record') + ' puan' },
   ]
 
   return <main className="salon">
@@ -72,6 +82,6 @@ export function Hub() {
           </div>
         </a>)}
     </div>
-    <aside><kbd>1</kbd>–<kbd>4</kbd> Hızlı seçim <kbd>←</kbd><kbd>→</kbd> Seç <kbd>Enter</kbd> Oyna</aside>
+    <aside><kbd>1</kbd>–<kbd>8</kbd> Hızlı seçim <kbd>←</kbd><kbd>→</kbd> Seç <kbd>Enter</kbd> Oyna</aside>
   </main>
 }

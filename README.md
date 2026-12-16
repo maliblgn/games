@@ -1,6 +1,6 @@
 # Neon Salon
 
-Salonda (`#/`) karta tıklayın, 1-4 tuşlarından birine basın ya da ok tuşlarıyla seçip Enter'a basın. Oyunların giriş ve sonuç ekranlarından Ana ekran düğmesi veya Esc ile salona dönebilirsiniz. Tarayıcının geri tuşu önceki adrese döner.
+Salonda (`#/`) karta tıklayın, 1-8 tuşlarından birine basın ya da ok tuşlarıyla seçip Enter'a basın. Oyunların giriş ve sonuç ekranlarından Ana ekran düğmesi veya Esc ile salona dönebilirsiniz. Tarayıcının geri tuşu önceki adrese döner.
 
 ## Çalıştırma
 
@@ -30,4 +30,20 @@ Küre yörüngede dönerken Space'e basın, tıklayın ya da dokunun. Sıradaki 
 ## Atılım (`#/atilim`)
 
 İmleçle nişan alın, tıklayın ya da Boşluk tuşuna basın. Düşmanların içinden geçerseniz atılım hemen yenilenir; ıskalarsanız 0,8 saniye beklersiniz. Üç canınız var.
+
+## Yankı (`#/yanki`)
+
+İmleç, dokunma ya da WASD ile hareket edip beş enerji çekirdeği toplayın. Her tur bitince o turdaki yolunuz hayalet olarak geri döner. Hayalete değmek oyunu bitirir.
+
+## Balyoz (`#/balyoz`)
+
+Hareket ettikçe zincirli top savrulur. Top yalnız hızlıyken (parlarken) düşmanı ezer; ağır düşman daha yüksek hız ister. Üç canınız var.
+
+## Ayna (`#/ayna`)
+
+Kalkanı imleçle ya da sol-sağ okla mermiye çevirin. Çarpmadan hemen önce tıklarsanız ya da Boşluk'a basarsanız mermi tarete döner. Boşa basmak kısa bir bekleme getirir.
+
+## Kutup (`#/kutup`)
+
+Space, tıklama ya da dokunma kutbu değiştirir ve sizi öbür duvara çeker. Dikenlerden kaçının, küreleri toplayın.
 
