@@ -1,0 +1,86 @@
+.ay-arena {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  color: #edffff;
+  font: 16px/1.6 Arial, sans-serif;
+  background:
+    linear-gradient(#849fff09 1px, transparent 1px) center / 42px 42px,
+    linear-gradient(90deg, #849fff09 1px, transparent 1px) center / 42px 42px,
+    radial-gradient(ellipse at center, #182642, #0b1022 62%, #060817);
+}
+.ay-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.ay-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 4vw;
+}
+.ay-back, .ay-start {
+  cursor: pointer;
+  border: none;
+  font: inherit;
+}
+.ay-back {
+  padding: 6px;
+  background: transparent;
+  color: #c0cce5;
+}
+.ay-record {
+  font: bold 15px monospace;
+  letter-spacing: 2px;
+}
+.ay-back:hover, .ay-accent, .ay-record { color: #55f5ed; }
+.ay-menu {
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 82px 20px 50px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.ay-emblem {
+  width: min(410px, 72vw, 65vh);
+  filter: drop-shadow(0 0 12px #55f5ed55);
+}
+.ay-title {
+  margin: 16px 0;
+  font: 900 clamp(32px, 9vw, 100px)/1 Arial, sans-serif;
+  letter-spacing: .12em;
+  padding-left: .12em;
+  text-shadow: 0 0 36px #55f5ed47;
+}
+.ay-copy {
+  margin: 6px 0 32px;
+  color: #c0cce5;
+  font-size: clamp(16px, 2vw, 19px);
+}
+.ay-start {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  background: #55f5ed;
+  color: #081527;
+  padding: 14px 28px;
+  font-size: 20px;
+  font-weight: 800;
+  border-radius: 12px;
+  box-shadow: 0 0 32px #55f5ed33;
+}
+.ay-start:hover { background: #acfffb; }
+.ay-key {
+  font: bold 12px monospace;
+  border: 1px solid #08152766;
+  border-radius: 5px;
+  padding: 4px 6px;
+}
