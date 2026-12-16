@@ -1,4 +1,4 @@
-import { clamp, damage, difficulty, endpoint, hit, initial, radius, resolveDash, tickCooldown, type Point, type Stats } from './rules'
+import { aimPoint, arena, clamp, damage, difficulty, endpoint, hit, initial, radius, resolveDash, tickCooldown, type Point, type Stats } from './rules'
 import { draw } from './render'
 
 export type Result = Stats & { time: number }
@@ -12,8 +12,9 @@ const duration = 0.085
 export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void) {
   const ctx = canvas.getContext('2d')!
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  let width = canvas.clientWidth
-  let height = canvas.clientHeight
+  const touch = matchMedia('(pointer: coarse)')
+  let view = arena(canvas.clientWidth, canvas.clientHeight, touch.matches)
+  let { width, height } = view
   let player = { x: width / 2, y: height / 2 }
   let aim = { x: player.x + 1, y: player.y }
   let stats = initial
@@ -32,27 +33,32 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   let last = 0
 
   function resize() {
-    width = canvas.clientWidth
-    height = canvas.clientHeight
+    view = arena(canvas.clientWidth, canvas.clientHeight, touch.matches)
+    width = view.width
+    height = view.height
     const ratio = Math.min(window.devicePixelRatio, 2)
-    canvas.width = width * ratio
-    canvas.height = height * ratio
+    canvas.width = canvas.clientWidth * ratio
+    canvas.height = canvas.clientHeight * ratio
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     function constrain(p: Point) {
       p.x = clamp(p.x, radius, width - radius)
       p.y = clamp(p.y, radius, height - radius)
     }
     constrain(player)
-    enemies.forEach(constrain)
+    for (const enemy of enemies) {
+      constrain(enemy)
+      if (enemy.target) constrain(enemy.target)
+    }
     if (dash) {
       constrain(dash.from)
       constrain(dash.to)
     }
   }
 
-  function move(event: MouseEvent) {
+  function move(event: PointerEvent) {
+    if (!event.isPrimary || (event.type === 'pointermove' && event.pointerType !== 'mouse')) return
     const rect = canvas.getBoundingClientRect()
-    aim = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+    aim = aimPoint(event.clientX - rect.left, event.clientY - rect.top, view)
   }
 
   function launch() {
@@ -62,8 +68,8 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     dash = { from: player, to, elapsed: 0, kills: 0 }
   }
 
-  function click(event: MouseEvent) {
-    if (event.button !== 0) return
+  function click(event: PointerEvent) {
+    if (!event.isPrimary || event.button !== 0) return
     move(event)
     launch()
   }
@@ -169,7 +175,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     last = now
     update(dt)
     draw(ctx, {
-      width, height, player, end: endpoint(player, aim, width, height), trail: dash?.from,
+      ...view, player, end: endpoint(player, aim, width, height), trail: dash?.from,
       stats, time, enemies, sparks, shield, shake: motion.matches ? 0 : shake,
     })
     if (!stats.lives) finish({ ...stats, time })
@@ -184,15 +190,15 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
 
   resize()
   visibility()
-  canvas.addEventListener('mousemove', move)
-  canvas.addEventListener('mousedown', click)
+  canvas.addEventListener('pointermove', move)
+  canvas.addEventListener('pointerdown', click)
   window.addEventListener('keydown', key)
   window.addEventListener('resize', resize)
   document.addEventListener('visibilitychange', visibility)
   return () => {
     cancelAnimationFrame(frame)
-    canvas.removeEventListener('mousemove', move)
-    canvas.removeEventListener('mousedown', click)
+    canvas.removeEventListener('pointermove', move)
+    canvas.removeEventListener('pointerdown', click)
     window.removeEventListener('keydown', key)
     window.removeEventListener('resize', resize)
     document.removeEventListener('visibilitychange', visibility)

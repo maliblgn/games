@@ -8,14 +8,19 @@ const drone = new Path2D('M0 -17 L17 0 L0 17 L-17 0 Z M0 -8 L-8 0 L0 8 L8 0 Z')
 const runner = new Path2D('M18 0 L3 14 L-5 14 L9 0 L-5 -14 L3 -14 Z M3 0 L-10 13 L-17 13 L-5 0 L-17 -13 L-10 -13 Z')
 
 type Scene = {
-  width: number, height: number, player: Point, end: Point, trail?: Point,
+  width: number, height: number, scale: number, hud: number, player: Point, end: Point, trail?: Point,
   stats: Stats, time: number, enemies: Enemy[], sparks: Spark[], shield: number, shake: number,
 }
 
 export function draw(c: CanvasRenderingContext2D, scene: Scene) {
   const { width, height, player, end, trail, stats, time, shield, shake } = scene
   const { intensity } = difficulty(stats.score, stats.chain)
-  c.clearRect(0, 0, width, height)
+  const { scale, hud } = scene
+  const w = width * scale
+  c.clearRect(0, 0, w, height * scale + hud)
+  c.save()
+  c.translate(0, hud)
+  c.scale(scale, scale)
   c.fillStyle = `rgba(77, 27, 153, ${0.42 * intensity})`
   c.fillRect(0, 0, width, height)
   c.save()
@@ -78,11 +83,31 @@ export function draw(c: CanvasRenderingContext2D, scene: Scene) {
   c.restore()
 
   c.textAlign = 'center'
-  c.font = 'bold 15px Arial'
+  c.font = hud ? 'bold 22px Arial' : 'bold 15px Arial'
   if (time < 3.5 && !stats.score && stats.lives === 3) {
     c.fillStyle = 'white'
-    c.fillText('Tıkla: içinden geç', width / 2, height / 2 - 55)
+    c.fillText(hud ? 'Dokun ve içinden geç' : 'Tıkla: içinden geç', width / 2, height / 2 - 55)
   }
+  c.restore()
+  c.textAlign = 'center'
+  if (hud) {
+    const column = (w - 56) / 4
+    c.font = 'bold 18px Arial'
+    c.fillStyle = coral
+    c.fillText('♥'.repeat(stats.lives) + '♡'.repeat(3 - stats.lives), 56 + column * 0.5, 33, column - 4)
+    c.fillStyle = 'white'
+    c.font = 'bold 14px Arial'
+    c.fillText(Math.floor(time) + ' sn', w - column / 2, 32, column - 4)
+    c.font = 'bold 11px Arial'
+    c.fillText('PUAN', 56 + column * 1.5, 18)
+    c.fillText('ZİNCİR', 56 + column * 2.5, 18)
+    c.font = 'bold 21px Arial'
+    c.fillText(String(stats.score), 56 + column * 1.5, 41, column - 4)
+    c.fillStyle = lime
+    c.fillText('×' + stats.chain, 56 + column * 2.5, 41, column - 4)
+    return
+  }
+  c.font = 'bold 15px Arial'
   c.fillStyle = '#adb4cd'
   c.fillText('PUAN', width / 2 - 65, 32)
   c.fillText('ZİNCİR', width / 2 + 65, 32)

@@ -6,7 +6,7 @@ const pink = '#ff67cf'
 const gold = '#ffe576'
 
 export function draw(ctx: CanvasRenderingContext2D, unit: number, run: Run, obstacles: Obstacle[],
-  orbs: Orb[], particles: Particle[], trail: number[], time: number, shake: number) {
+  orbs: Orb[], particles: Particle[], trail: number[], time: number, shake: number, touch: boolean) {
   const w = ctx.canvas.clientWidth
   const h = ctx.canvas.clientHeight
   const top = h * 0.74 / unit
@@ -123,22 +123,22 @@ export function draw(ctx: CanvasRenderingContext2D, unit: number, run: Run, obst
   ctx.restore()
 
   ctx.save()
-  const size = Math.min(18, w / 21, h / 18)
+  const size = touch ? Math.min(18, (w - 56) / 20) : Math.min(18, w / 21, h / 18)
   ctx.font = 'bold ' + size + 'px monospace'
   ctx.textAlign = 'center'
   ctx.fillStyle = '#070c1eed'
-  ctx.fillRect(0, 0, w, size * 3)
+  ctx.fillRect(0, 0, w, touch ? 52 : size * 3)
   ctx.fillStyle = '#fff'
-  ctx.fillText('PUAN ' + score(run), w / 2 - size * 3.5, size * 1.85)
+  ctx.fillText('PUAN ' + score(run), touch ? w * 0.45 : w / 2 - size * 3.5, touch ? 32 : size * 1.85, touch ? w * 0.5 : w)
   ctx.fillStyle = gold
-  ctx.fillText('● ' + run.orbs, w / 2 + size * 5, size * 1.85)
+  ctx.fillText('● ' + run.orbs, touch ? w * 0.83 : w / 2 + size * 5, touch ? 32 : size * 1.85, touch ? w * 0.25 : w)
   if (time < 4) {
     ctx.globalAlpha = Math.min(1, 4 - time)
     ctx.fillStyle = '#080e21ef'
     ctx.fillRect(0, h * 0.84, w, size * 3)
     ctx.fillStyle = color
     ctx.font = 'bold ' + size * 0.88 + 'px Arial'
-    ctx.fillText('Boşluk veya dokunuşla kutbunu değiştir', w / 2, h * 0.84 + size * 1.8, w * 0.94)
+    ctx.fillText(touch ? 'Kutbunu değiştirmek için dokun' : 'Boşluk veya dokunuşla kutbunu değiştir', w / 2, h * 0.84 + size * 1.8, w * 0.94)
   }
   ctx.restore()
 }

@@ -5,6 +5,7 @@ export type Particle = { x: number, y: number, vx: number, vy: number, life: num
 
 export function play(canvas: HTMLCanvasElement, finish: (run: Run) => void) {
   const ctx = canvas.getContext('2d')!
+  const touch = matchMedia('(pointer: coarse)')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let run = initial
   let obstacles: Obstacle[] = [{ at: 700, side: -1 }]
@@ -97,7 +98,7 @@ export function play(canvas: HTMLCanvasElement, finish: (run: Run) => void) {
       tick()
       pending -= step
     }
-    draw(ctx, unit, run, obstacles, orbs, particles, trail, time, reduced.matches ? 0 : shake)
+    draw(ctx, unit, run, obstacles, orbs, particles, trail, time, reduced.matches ? 0 : shake, touch.matches)
     if (run.dead && !shake) finish(run)
     else frame = requestAnimationFrame(loop)
   }

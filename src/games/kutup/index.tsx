@@ -76,7 +76,10 @@ export default function Game({ onExit }: { onExit: () => void }) {
   }, [onExit, playing])
 
   return <div className="kt-arena" lang="tr">
-    {playing ? <canvas className="kt-canvas" ref={canvas} aria-label="Kutup oyun alanı"/> : <>
+    {playing ? <>
+      <button className="kt-exit" onClick={() => setPlaying(false)}>Çık</button>
+      <canvas className="kt-canvas" ref={canvas} aria-label="Kutup oyun alanı"/>
+    </> : <>
       <header className="kt-bar">
         <button className="kt-back" onClick={onExit}>← Ana ekran</button>
         <span className="kt-record">REKOR <b className="kt-number">{record}</b></span>
@@ -95,7 +98,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
         <button className="kt-start" onClick={start}>
           {result ? 'Tekrar oyna' : 'Başla'} <kbd className="kt-key">ENTER ↵</kbd>
         </button>
-        <span className="kt-hint">Boşluk tuşuna bas, tıkla veya dokun</span>
+        <span className="kt-hint"><span className="kt-mouse">Boşluk tuşuna bas, tıkla veya dokun</span><span className="kt-touch">Kutbunu değiştirmek için dokun</span></span>
       </div>
     </>}
   </div>

@@ -56,3 +56,9 @@ export function spikeAngle(start: number, travel: number, direction: number) {
 export function collides(travel: number) {
   return travel * 0.4 + 1.6 >= TAU - 0.24
 }
+
+// Leave room for the spike tips and camera shake on both axes.
+export function frameAxis(camera: number, center: number, goal: number, span: number) {
+  const margin = span / 2 - radius - 16
+  return Math.max(Math.max(center, goal) - margin, Math.min(camera, Math.min(center, goal) + margin))
+}

@@ -123,6 +123,7 @@ export default function GlitchMatrix() {
       </>}
       <button className="launch" onClick={() => begin(1)}><Play fill="currentColor"/>{phase === 'intro' ? 'Sisteme Bağlan' : 'Tekrar oyna'}</button>
     </section> : <section className="round">
+      <button className="matrix-exit" onClick={() => setPhase('intro')}>Çık</button>
       <div className="meter">
         <span>Seviye <b>{level}</b></span><span>Skor <b>{score}</b></span>
         <span aria-label={lives + ' can'}>{[1,2,3].map(n => <Heart key={n} size={19} fill={n <= lives ? 'currentColor' : 'none'}/>)}</span>
@@ -139,7 +140,12 @@ export default function GlitchMatrix() {
               className={lit || hit ? 'lit' : trap || miss ? 'danger' : ''}
               animate={{ rotateY: !reduced && (hit || miss) ? 180 : 0 }}
               transition={{ type: 'spring', stiffness: 310, damping: 21 }}
-              onClick={() => choose(i)}>
+              onPointerDown={e => {
+                if (e.isPrimary && e.button === 0 && matchMedia('(pointer: coarse)').matches) choose(i)
+              }}
+              onClick={e => {
+                if (!e.detail || !matchMedia('(pointer: coarse)').matches) choose(i)
+              }}>
               {hit ? <Check style={{transform: reduced ? undefined : 'scaleX(-1)'}}/> : (trap || miss) && <X/>}
             </motion.button>
           })}

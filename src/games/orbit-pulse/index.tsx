@@ -53,12 +53,24 @@ export default function Game({ onExit }: { onExit: () => void }) {
     return () => window.removeEventListener('keydown', key)
   }, [onExit])
 
-  return <div className="op-game" lang="tr" onClick={() => engine.current?.act()}>
+  return <div className="op-game" lang="tr" data-playing={screen === 'playing'}
+    onPointerDown={e => {
+      if (screen !== 'playing' || !e.isPrimary || e.button !== 0 || !matchMedia('(pointer: coarse)').matches) return
+      if (!(e.target as Element).closest('button')) engine.current?.act()
+    }}
+    onClick={() => {
+      if (screen === 'playing' && matchMedia('(pointer: coarse)').matches) return
+      engine.current?.act()
+    }}>
     <canvas ref={canvas} className="op-canvas" aria-label="Yörünge oyun alanı" />
     {screen !== 'playing' && <button className="op-back" onClick={e => {
       e.stopPropagation()
       onExit()
     }}><ArrowLeft size={18}/> Ana ekran</button>}
+    {screen === 'playing' && <button className="op-back op-exit" onClick={e => {
+      e.stopPropagation()
+      engine.current?.back()
+    }}>Çık</button>}
     <button className="op-sound" aria-label={muted ? 'Sesi aç' : 'Sesi kapat'}
       onClick={e => {
         e.stopPropagation()
@@ -72,7 +84,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28 }}>
       {screen === 'intro' ? <>
         <div className="op-title" role="heading" aria-level={1}>ORBIT<span className="op-pulse">PULSE</span></div>
-        <button className="op-play">Oynamak için tıkla veya <kbd className="op-key">SPACE</kbd>'e bas</button>
+        <button className="op-play"><span className="op-mouse">Oynamak için tıkla veya <kbd className="op-key">SPACE</kbd>'e bas</span><span className="op-touch">Başlamak ve atlamak için dokun</span></button>
       </> : <>
         <div className="op-label">OYUN BİTTİ</div>
         <div className="op-score">{stats.score}</div>

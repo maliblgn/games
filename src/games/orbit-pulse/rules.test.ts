@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { award, collides, difficulty, initial, offset, radius, shoot, spacing, spikeAngle, target, TAU } from './rules'
+import { award, collides, difficulty, frameAxis, initial, offset, radius, shoot, spacing, spikeAngle, target, TAU } from './rules'
 
 const origin = { x: 12, y: -40 }
 
@@ -46,4 +46,16 @@ it('caps difficulty and gives a clean first revolution before the spikes', () =>
   }
   expect(collides(TAU)).toBe(false)
   expect(collides(1.8 * TAU)).toBe(true)
+})
+
+it('keeps both rings in frame even when the camera trails a second jump', () => {
+  for (const direction of [-1, 1]) {
+    const center = direction * spacing
+    const goal = center * 2
+    const camera = frameAxis(0, center, goal, 610)
+    for (const point of [center, goal]) {
+      expect(Math.abs(point - camera) + radius + 16).toBeLessThanOrEqual(305)
+    }
+    expect(frameAxis(0, center, goal, 1100)).toBe(0)
+  }
 })

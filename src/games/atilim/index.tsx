@@ -71,7 +71,10 @@ export default function Game({ onExit }: { onExit: () => void }) {
   }, [playing, onExit])
 
   return <div lang="tr" className="at-arena">
-    {playing ? <canvas className="at-canvas" ref={canvas} aria-label="Atılım arenası"/> : <>
+    {playing ? <>
+      <button className="at-exit" onClick={() => setPlaying(false)}>Çık</button>
+      <canvas className="at-canvas" ref={canvas} aria-label="Atılım arenası"/>
+    </> : <>
       <div className="at-bar">
         <button className="at-back" onClick={onExit}><span aria-hidden="true">←</span> Ana ekran</button>
         <div className="at-record">
@@ -92,7 +95,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
           </div>
         </> : <>
           <h1 className="at-title">ATILIM</h1>
-          <p className="at-copy">İmleçle nişan al. Düşmanların içinden geç.<br/>
+          <p className="at-copy"><span className="at-mouse">İmleçle nişan al.</span><span className="at-touch">Dokunduğun yöne atıl.</span> Düşmanların içinden geç.<br/>
             <strong className="at-accent">İsabetle hemen tekrar atıl.</strong> Iskalarsan 0,8 sn beklersin.</p>
         </>}
         <button className="at-start" onClick={start}>
