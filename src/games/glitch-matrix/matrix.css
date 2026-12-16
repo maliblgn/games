@@ -31,7 +31,7 @@
 .round h2 { color:#77edff; margin:2.4vh 0; font-weight:bold; font-size:clamp(19px,4vw,26px); }
 .hints { margin-top:12px; color:#ffa8ee; justify-content:center; gap:8px; height:20px; font-size:14px; }
 .board-wrap { position:relative; margin-bottom:20px; }
-.board { display:grid; aspect-ratio:1; gap:2%; perspective:800px; clip-path:inset(0); }
+.board { display:grid; grid-auto-rows:1fr; aspect-ratio:1; gap:2%; perspective:800px; clip-path:inset(0); }
 .board button {
   background:linear-gradient(140deg,#252535,#161621); border:1px solid #48485d;
   border-radius:clamp(6px,1.8vw,14px); touch-action:manipulation;

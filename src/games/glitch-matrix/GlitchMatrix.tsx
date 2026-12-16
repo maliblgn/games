@@ -104,7 +104,7 @@ export default function GlitchMatrix() {
       <Home/>
       <div className="matrix-mark" aria-hidden="true">{Array.from({length: 9}, (_, i) => <i key={i}/>)}</div>
       {phase === 'intro' ? <>
-        <h1>Glitch <em>Matrix</em></h1>
+        <h1 lang="en">Glitch <em>Matrix</em></h1>
         <p>Yanan kareleri ezberle. Izgara kapandığında aynı kareleri seç.</p>
         <div className="modes">
           {(['classic','ordered'] as const).map(m => <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
