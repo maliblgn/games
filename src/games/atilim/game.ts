@@ -1,0 +1,200 @@
+import { clamp, damage, difficulty, endpoint, hit, initial, radius, resolveDash, tickCooldown, type Point, type Stats } from './rules'
+import { draw } from './render'
+
+export type Result = Stats & { time: number }
+export type Enemy = Point & {
+  size: number, warning: number, runner: boolean, target: Point | null
+}
+export type Spark = Point & { vx: number, vy: number, life: number }
+type Dash = { from: Point, to: Point, elapsed: number, kills: number }
+const duration = 0.085
+
+export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void) {
+  const ctx = canvas.getContext('2d')!
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  let width = canvas.clientWidth
+  let height = canvas.clientHeight
+  let player = { x: width / 2, y: height / 2 }
+  let aim = { x: player.x + 1, y: player.y }
+  let stats = initial
+  let dash: Dash | null = null
+  let enemies: Enemy[] = [{
+    x: player.x + Math.min(185, width * 0.35), y: player.y,
+    size: 15, warning: 0, runner: false, target: null,
+  }]
+  let sparks: Spark[] = []
+  let time = 0
+  let spawnIn = 3.5
+  let shield = 0
+  let freeze = 0
+  let shake = 0
+  let frame = 0
+  let last = 0
+
+  function resize() {
+    width = canvas.clientWidth
+    height = canvas.clientHeight
+    const ratio = Math.min(window.devicePixelRatio, 2)
+    canvas.width = width * ratio
+    canvas.height = height * ratio
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    function constrain(p: Point) {
+      p.x = clamp(p.x, radius, width - radius)
+      p.y = clamp(p.y, radius, height - radius)
+    }
+    constrain(player)
+    enemies.forEach(constrain)
+    if (dash) {
+      constrain(dash.from)
+      constrain(dash.to)
+    }
+  }
+
+  function move(event: MouseEvent) {
+    const rect = canvas.getBoundingClientRect()
+    aim = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+  }
+
+  function launch() {
+    if (document.hidden || dash || stats.cooldown || !stats.lives) return
+    const to = endpoint(player, aim, width, height)
+    if (Math.hypot(to.x - player.x, to.y - player.y) < 1) return
+    dash = { from: player, to, elapsed: 0, kills: 0 }
+  }
+
+  function click(event: MouseEvent) {
+    if (event.button !== 0) return
+    move(event)
+    launch()
+  }
+
+  function key(event: KeyboardEvent) {
+    if (event.code === 'Space') {
+      event.preventDefault()
+      if (!event.repeat) launch()
+    }
+  }
+
+  function spawn(runners: boolean) {
+    const side = Math.floor(Math.random() * 4)
+    const x = side < 2 ? (side ? width - 20 : 20) : 20 + Math.random() * (width - 40)
+    const y = side >= 2 ? (side === 2 ? height - 20 : 20) : 20 + Math.random() * (height - 40)
+    enemies.push({ x, y, size: 15, warning: 0.75, runner: runners && Math.random() < 0.32, target: null })
+  }
+
+  function burst(p: Point) {
+    shake = 0.12
+    for (let i = 0; i < 16; i++) {
+      const angle = Math.random() * Math.PI * 2
+      const speed = 70 + Math.random() * 260
+      sparks.push({ x: p.x, y: p.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 0.3 })
+    }
+  }
+
+  function update(dt: number) {
+    time += dt
+    if (freeze > 0) {
+      freeze -= dt
+      return
+    }
+    shield = Math.max(0, shield - dt)
+    shake = Math.max(0, shake - dt)
+    stats = { ...stats, cooldown: tickCooldown(stats.cooldown, dt) }
+    const level = difficulty(stats.score, stats.chain)
+    const step = dt * (1 + level.intensity * 0.16)
+    if (!enemies.length) spawnIn = Math.min(spawnIn, 0.45)
+    spawnIn -= step
+    if (spawnIn <= 0) {
+      spawn(level.runners)
+      spawnIn = level.interval
+    }
+    sparks = sparks.filter(s => {
+      s.x += s.vx * dt
+      s.y += s.vy * dt
+      s.life -= dt
+      return s.life > 0
+    })
+
+    const previous = player
+    if (dash) {
+      dash.elapsed += step
+      const t = Math.min(1, dash.elapsed / duration)
+      player = {
+        x: dash.from.x + (dash.to.x - dash.from.x) * t,
+        y: dash.from.y + (dash.to.y - dash.from.y) * t,
+      }
+    }
+
+    enemies = enemies.filter(enemy => {
+      if (enemy.warning > 0) {
+        enemy.warning -= step
+        if (enemy.warning <= 0 && enemy.runner) enemy.target = { ...player }
+        return true
+      }
+      const target = enemy.target ?? player
+      const dx = target.x - enemy.x
+      const dy = target.y - enemy.y
+      const distance = Math.hypot(dx, dy)
+      const travel = step * (enemy.runner ? 560 : level.speed)
+      const fraction = Math.min(1, travel / (distance || 1))
+      const before = { x: enemy.x, y: enemy.y }
+      enemy.x += dx * fraction
+      enemy.y += dy * fraction
+      // Sweep in the enemy's frame so fast runners cannot cross between frames.
+      const relativeEnd = { x: player.x - dx * fraction, y: player.y - dy * fraction }
+      if (dash && hit(previous, relativeEnd, before, enemy.size)) {
+        dash.kills++
+        burst(enemy)
+        freeze = 0.045
+        return false
+      }
+      if (!dash && !shield && hit(before, enemy, player, enemy.size)) {
+        stats = damage(stats)
+        shield = 1.2
+        burst(enemy)
+        return false
+      }
+      if (enemy.runner && distance <= travel) enemy.warning = 0.65
+      return true
+    })
+    if (dash && dash.elapsed >= duration) {
+      stats = resolveDash(stats, dash.kills)
+      dash = null
+    }
+  }
+
+  function loop(now: number) {
+    if (document.hidden) return
+    const dt = last ? Math.min((now - last) / 1000, 0.05) : 0
+    last = now
+    update(dt)
+    draw(ctx, {
+      width, height, player, end: endpoint(player, aim, width, height), trail: dash?.from,
+      stats, time, enemies, sparks, shield, shake: motion.matches ? 0 : shake,
+    })
+    if (!stats.lives) finish({ ...stats, time })
+    else frame = requestAnimationFrame(loop)
+  }
+
+  function visibility() {
+    cancelAnimationFrame(frame)
+    last = 0
+    if (!document.hidden) frame = requestAnimationFrame(loop)
+  }
+
+  resize()
+  visibility()
+  canvas.addEventListener('mousemove', move)
+  canvas.addEventListener('mousedown', click)
+  window.addEventListener('keydown', key)
+  window.addEventListener('resize', resize)
+  document.addEventListener('visibilitychange', visibility)
+  return () => {
+    cancelAnimationFrame(frame)
+    canvas.removeEventListener('mousemove', move)
+    canvas.removeEventListener('mousedown', click)
+    window.removeEventListener('keydown', key)
+    window.removeEventListener('resize', resize)
+    document.removeEventListener('visibilitychange', visibility)
+  }
+}

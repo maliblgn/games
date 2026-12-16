@@ -1,0 +1,103 @@
+.at-arena {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: auto;
+  color: #f5f8ff;
+  font: 16px/1.5 Arial, sans-serif;
+  background:
+    linear-gradient(#8397ff0a 1px, transparent 1px) center / 48px 48px,
+    linear-gradient(90deg, #8397ff0a 1px, transparent 1px) center / 48px 48px,
+    radial-gradient(ellipse at 50% 43%, #202943, #0d1022 65%, #080a16);
+}
+.at-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.at-bar, .at-record, .at-back, .at-menu, .at-start, .at-results {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.at-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  justify-content: space-between;
+  padding: 24px 3vw;
+}
+.at-record {
+  gap: 10px;
+  font: bold 13px monospace;
+  letter-spacing: 2px;
+  color: #c0ff49;
+}
+.at-value {
+  font-size: 21px;
+  color: white;
+}
+.at-start, .at-back {
+  cursor: pointer;
+  border: 0;
+  font-family: inherit;
+}
+.at-back {
+  gap: 10px;
+  color: #d5dbef;
+  background: transparent;
+  font-size: 16px;
+  padding: 8px;
+}
+.at-back:hover { color: #c0ff49; }
+.at-menu {
+  box-sizing: border-box;
+  min-height: 100%;
+  flex-direction: column;
+  text-align: center;
+  padding: 76px 16px 44px;
+}
+.at-emblem {
+  width: min(88vw, 77vh, 660px);
+  overflow: visible;
+  filter: drop-shadow(0 0 22px #c0ff4930);
+}
+.at-title {
+  margin: 0;
+  padding-right: .1em;
+  font: 1000 clamp(72px, min(20vw, 19vh), 164px)/1 Arial, sans-serif;
+  letter-spacing: -.065em;
+  transform: skew(-12deg) scaleX(1.08);
+  -webkit-text-stroke: .032em;
+  text-shadow: 0 .045em #64749b, 0 .08em #07091b;
+}
+.at-over { font-size: clamp(42px, min(12vw, 12vh), 104px); }
+.at-copy, .at-results {
+  font-size: clamp(15px, 2.2vh, 20px);
+  color: #c4cce3;
+  line-height: 1.65;
+  margin: 4vh 0;
+  gap: 5vw;
+}
+.at-accent, .at-stat { color: #c0ff49; }
+.at-stat { display: block; font: bold 30px monospace; }
+.at-start {
+  gap: 30px;
+  min-width: 268px;
+  padding: 16px 30px;
+  background: #c0ff49;
+  color: #101628;
+  font-size: 23px;
+  font-weight: 900;
+  border-radius: 9px;
+  box-shadow: 0 5px #75ac19, 0 6px 38px #bfff4920;
+}
+.at-start:hover { background: #d6ff83; }
+.at-start:active { transform: translateY(3px); }
+.at-key {
+  padding: 4px 7px;
+  border: 1px solid #253c2280;
+  border-radius: 4px;
+  font: bold 12px monospace;
+}
+.at-hint { margin-top: 25px; font-size: 14px; color: #a5aec9; }
