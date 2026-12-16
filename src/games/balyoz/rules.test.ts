@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  difficulty, follow, heavyThreshold, initial, playerSpeed, reach, resolve,
+  arena, difficulty, drag, follow, heavyThreshold, initial, playerSpeed, reach, resolve,
   speed, step, swing, threshold,
 } from './rules'
 
@@ -74,4 +74,19 @@ describe('çarpışma', () => {
     expect(difficulty(500).interval).toBeLessThan(difficulty(0).interval)
     expect(difficulty(500).pace).toBeGreaterThan(difficulty(0).pace)
   })
+})
+
+it('keeps the field between the HUD and hint in both orientations', () => {
+  for (const [w, h] of [[360, 640], [640, 360]]) {
+    const { bounds, scale, top } = arena(w, h, true)
+    expect(bounds.width * scale).toBeCloseTo(w)
+    expect(bounds.height * scale + top + 36).toBeCloseTo(h)
+    expect(bounds.height).toBeGreaterThanOrEqual(400)
+  }
+  expect(arena(800, 600, false).bounds).toEqual(bounds)
+})
+
+it('maps finger deltas to world units and clamps the player', () => {
+  expect(drag(player, { x: 20, y: -30 }, bounds, .5)).toEqual({ x: 440, y: 240 })
+  expect(drag(player, { x: 500, y: -500 }, bounds, 1)).toEqual({ x: 788, y: 12 })
 })

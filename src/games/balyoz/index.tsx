@@ -73,7 +73,10 @@ export default function Game({ onExit }: { onExit: () => void }) {
   }, [playing, onExit])
 
   return <div className="by-arena" lang="tr">
-    {playing ? <canvas className="by-canvas" ref={canvas} aria-label="Balyoz arenası"/> : <>
+    {playing ? <div className="by-play">
+      <canvas className="by-canvas" ref={canvas} aria-label="Balyoz arenası"/>
+      <button className="by-exit" aria-label="Oyun menüsüne dön" onClick={() => setPlaying(false)}>←</button>
+    </div> : <>
       <div className="by-bar">
         <button className="by-back" onClick={onExit}>← Ana ekran</button>
         <div className="by-record">REKOR <b className="by-value">{record}</b></div>
@@ -94,7 +97,10 @@ export default function Game({ onExit }: { onExit: () => void }) {
         <button className="by-start" onClick={start}>
           {result ? 'Tekrar oyna' : 'Başla'} <kbd className="by-key">ENTER ↵</kbd>
         </button>
-        <div className="by-hint">Fare, dokunmatik ekran, WASD veya ok tuşlarıyla hareket et</div>
+        <div className="by-hint">
+          <span className="by-desktop">Fare, dokunmatik ekran, WASD veya ok tuşlarıyla hareket et</span>
+          <span className="by-touch">Hareket etmek için ekranın herhangi bir yerinde sürükle.</span>
+        </div>
       </div>
     </>}
   </div>

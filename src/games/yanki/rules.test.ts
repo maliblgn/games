@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collect, distance, grace, initial, move, replay, spawn, type Ghost } from './rules'
+import { collect, distance, drag, grace, initial, move, replay, spawn, type Ghost } from './rules'
 
 const field = { width: 800, height: 400 }
 const a = { x: 0.2, y: 0.5 }
@@ -69,4 +69,10 @@ describe('Yankı', () => {
     const fallback = spawn(b, [ghost], field, [a, b])
     for (const p of [a, b]) expect(distance(fallback, p, field)).toBeGreaterThan(72)
   })
+})
+
+it('maps finger deltas to the scaled field and stops at its edges', () => {
+  expect(drag(a, { x: 40, y: -50 }, field, .5).x).toBeCloseTo(.3)
+  expect(drag(a, { x: 40, y: -50 }, field, .5).y).toBe(.25)
+  expect(drag(b, { x: 400, y: -200 }, field, .5)).toEqual({ x: 1, y: 0 })
 })

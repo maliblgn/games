@@ -7,16 +7,17 @@ const rose = '#ff507b'
 const gold = '#ffe471'
 
 export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
-  state: Round, path: Point[], core: Point, ticks: number, sparks: Spark[], shake: number, dead: boolean) {
+  state: Round, path: Point[], core: Point, ticks: number, sparks: Spark[], shake: number, dead: boolean, mobile: boolean) {
   const { width, height } = field
   const w = (width + 48) * scale
   ctx.clearRect(0, 0, w, (height + 48) * scale + 60)
   ctx.save()
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'center'
-  const gap = Math.min(160, w / 3)
+  const center = w / 2 + (mobile ? 26 : 0)
+  const gap = Math.min(160, (w - (mobile ? 52 : 0)) / 3)
   function stat(label: string, value: number, offset: number, color: string) {
-    const x = w / 2 + offset * gap
+    const x = center + offset * gap
     ctx.fillStyle = '#bdc3db'
     ctx.font = 'bold 11px monospace'
     ctx.fillText(label, x, 17)
@@ -29,7 +30,7 @@ export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
   stat('HAYALET', state.ghosts.length, 1, rose)
   for (let i = 0; i < goal; i++) {
     ctx.fillStyle = i < state.collected ? gold : '#484965'
-    ctx.fillRect(w / 2 + (i - 2) * 15 - 5, 55, 10, 3)
+    ctx.fillRect(center + (i - 2) * 15 - 5, 55, 10, 3)
   }
 
   ctx.translate(0, 60)

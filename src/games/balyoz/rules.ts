@@ -75,3 +75,14 @@ export function resolve(stats: Stats, player: Point, ball: Ball, enemies: Enemy[
   }
   return { stats: next, survivors, killed }
 }
+
+export function arena(width: number, height: number, mobile: boolean) {
+  const top = mobile ? 60 : 0
+  const available = height - top - (mobile ? 36 : 0)
+  const scale = mobile ? Math.max(.01, Math.min(1, width / 480, available / 400)) : 1
+  return { width, height, top, scale, bounds: { width: width / scale, height: available / scale } }
+}
+
+export function drag(target: Point, delta: Point, bounds: Bounds, scale: number): Point {
+  return inside({ x: target.x + delta.x / scale, y: target.y + delta.y / scale }, playerRadius, bounds)
+}

@@ -6,7 +6,7 @@ const gold = '#ffcb71'
 const white = '#edffff'
 export type Effect = Burst & { age: number }
 
-export function draw(c: CanvasRenderingContext2D, w: number, h: number, s: State, effects: Effect[], reduce: boolean) {
+export function draw(c: CanvasRenderingContext2D, w: number, h: number, s: State, effects: Effect[], reduce: boolean, mobile: boolean) {
   c.clearRect(0, 0, w, h)
   const scale = Math.min(w / 655, h / 810)
   const margin = Math.min(32, w * .05, h * .055)
@@ -32,18 +32,21 @@ export function draw(c: CanvasRenderingContext2D, w: number, h: number, s: State
 
   c.textBaseline = 'middle'
   c.textAlign = 'left'
-  label('CAN', margin, margin, rose)
+  const left = mobile ? 56 : margin
+  const center = w / 2 + (left - margin) / 2
+  label('CAN', left, margin, rose)
   for (let i = 0; i < 3; i++) {
     c.fillStyle = i < s.lives ? rose : '#383450'
-    c.fillRect(margin + (2.4 + i) * font, margin - font * .4, font * .7, font * .8)
+    c.fillRect(left + (2.4 + i) * font, margin - font * .4, font * .7, font * .8)
   }
   c.textAlign = 'right'
   label(s.score + ' PUAN', w - margin, margin)
   c.textAlign = 'center'
-  label('DALGA ' + s.wave, w / 2, margin, cyan)
+  label('DALGA ' + s.wave, center, margin, cyan)
   const hint = s.pause ? 'Dalga tamamlandı' : effects.some(e => e.kind === 'reflect') ? 'Tam sektirme ×' + s.combo :
     s.target !== null ? 'Kalkanı sabit tut' :
     s.cooldown ? 'Bekle…' : s.turrets.some(t => ready(s, t)) ? 'Şimdi sektir!' :
+    s.time < 840 && mobile ? 'Mermi turkuaz olunca SEKTİR’e dokun.' :
     s.time < 840 ? 'Mermi turkuaz olunca tıkla veya Boşluk’a bas.' :
     'KOMBO ×' + Math.max(1, s.combo)
   label(hint, w / 2, h - margin, s.cooldown ? gold : cyan, font * .88)

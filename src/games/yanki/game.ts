@@ -1,4 +1,4 @@
-import { collect, coreRadius, distance, hz, initial, move, radius, replay, spawn, type Point } from './rules'
+import { collect, coreRadius, drag, distance, hz, initial, move, radius, replay, spawn, type Point } from './rules'
 import { draw, type Spark } from './render'
 
 export type Result = { round: number, score: number }
@@ -11,6 +11,8 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   const ctx = canvas.getContext('2d')!
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const keys = new Set<string>()
+  const mobile = matchMedia('(pointer: coarse)')
+  let finger: (Point & { id: number }) | null = null
   let aim: Point | null = null
   let player = { x: 0.5, y: 0.5 }
   let path = [player]
@@ -23,6 +25,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   let ticks = 0
 
   function resize() {
+    if (finger) endDrag()
     const w = canvas.clientWidth
     const h = canvas.clientHeight
     const ratio = Math.min(devicePixelRatio, 2)
@@ -46,12 +49,32 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   let core = nextCore()
 
   function point(event: PointerEvent) {
-    if (!event.isPrimary) return
+    if (!event.isPrimary || document.hidden) return
+    if (event.pointerType === 'touch') {
+      const current = { id: event.pointerId, x: event.clientX, y: event.clientY }
+      if (event.type === 'pointerdown') {
+        canvas.setPointerCapture(event.pointerId)
+        aim = player
+      } else {
+        if (finger?.id !== event.pointerId) return
+        const delta = { x: current.x - finger.x, y: current.y - finger.y }
+        aim = drag(aim ?? player, delta, field, scale)
+      }
+      finger = current
+      return
+    }
+    if (finger) return
     const rect = canvas.getBoundingClientRect()
     aim = {
       x: ((event.clientX - rect.left) / scale - 24) / field.width,
       y: ((event.clientY - rect.top - 60) / scale - 24) / field.height,
     }
+  }
+
+  function endDrag(event?: PointerEvent) {
+    if (event && event.pointerId !== finger?.id) return
+    finger = null
+    aim = null
   }
 
   function key(event: KeyboardEvent) {
@@ -65,7 +88,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
 
   function clearInput() {
     keys.clear()
-    aim = null
+    endDrag()
   }
 
   function burst(at: Point, color: string) {
@@ -122,7 +145,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
       step()
       pending--
     }
-    draw(ctx, field, scale, state, path, core, ticks, sparks, motion.matches ? 0 : shake, dead)
+    draw(ctx, field, scale, state, path, core, ticks, sparks, motion.matches ? 0 : shake, dead, mobile.matches)
     if (dead && !sparks.length) finish({ round: state.round, score: state.score })
     else frame = requestAnimationFrame(loop)
   }
@@ -138,6 +161,8 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   const options = { signal: listeners.signal }
   canvas.addEventListener('pointerdown', point, options)
   canvas.addEventListener('pointermove', point, options)
+  canvas.addEventListener('pointerup', endDrag, options)
+  canvas.addEventListener('pointercancel', endDrag, options)
   window.addEventListener('keydown', key, options)
   window.addEventListener('keyup', key, options)
   window.addEventListener('blur', clearInput, options)

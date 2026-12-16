@@ -84,3 +84,62 @@
   border-radius: 5px;
   padding: 4px 6px;
 }
+
+.ay-play {
+  height: 100%;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.ay-exit, .ay-touch, .ay-reflect { display: none; }
+
+@media (pointer: coarse) {
+  .ay-arena {
+    box-sizing: border-box;
+    height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overscroll-behavior: none;
+  }
+  .ay-bar {
+    inset: env(safe-area-inset-top) env(safe-area-inset-right) auto env(safe-area-inset-left);
+    padding-block: 8px;
+  }
+  .ay-back, .ay-start { min-height: 44px; }
+  .ay-key, .ay-desktop { display: none; }
+  .ay-touch { display: inline; }
+  .ay-exit {
+    display: block;
+    position: absolute;
+    top: 6px;
+    left: 4px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #55ffec66;
+    border-radius: 12px;
+    background: #10162d;
+    color: #55ffec;
+    font-size: 24px;
+  }
+  .ay-canvas { height: calc(100% - 80px); }
+  .ay-reflect {
+    display: block;
+    position: absolute;
+    bottom: 10px;
+    right: 5%;
+    width: 46%;
+    height: 60px;
+    border-radius: 16px;
+    background: #55f5ed;
+    color: #081527;
+    font: bold 20px Arial, sans-serif;
+    box-shadow: 0 4px #178a91;
+  }
+  .ay-reflect:active { transform: translateY(3px); background: #edffff; }
+}
+
+@media (pointer: coarse) and (orientation: landscape) {
+  .ay-canvas { width: calc(100% - 128px); height: 100%; }
+  .ay-reflect { width: 116px; right: 6px; bottom: 12%; }
+}

@@ -3,13 +3,15 @@ import { draw, type Effect } from './render'
 
 export type Result = { score: number, wave: number }
 
-export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void) {
+export function play(canvas: HTMLCanvasElement, reflect: HTMLButtonElement, finish: (result: Result) => void) {
   const ctx = canvas.getContext('2d')!
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let state = initial()
   let effects: Effect[] = []
   let width = 0, height = 0
   let frame = 0, last = performance.now(), remainder = 0
+  const mobile = matchMedia('(pointer: coarse)')
+  let finger: number | null = null
   const held = new Set<string>()
 
   function resize() {
@@ -37,19 +39,36 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
 
   function loop(now: number) {
     update(now)
-    draw(ctx, width, height, state, effects, motion.matches)
+    draw(ctx, width, height, state, effects, motion.matches, mobile.matches)
     if (state.lives) frame = requestAnimationFrame(loop)
     else finish({ score: state.score, wave: state.wave })
   }
 
   function pointer(event: PointerEvent) {
-    if (document.hidden || !event.isPrimary) return
+    if (document.hidden) return
+    if (event.pointerType === 'touch') {
+      if (event.type === 'pointerdown' && finger === null) {
+        finger = event.pointerId
+        canvas.setPointerCapture(finger)
+      }
+      if (finger !== event.pointerId) return
+    } else if (!event.isPrimary || finger !== null) return
     update(performance.now())
     const rect = canvas.getBoundingClientRect()
     const x = event.clientX - rect.left - width / 2
     const y = event.clientY - rect.top - height / 2
     if (x || y) state.angle = Math.atan2(y, x)
-    if (event.type === 'pointerdown' && event.button === 0) state = press(state)
+    if (event.pointerType !== 'touch' && event.type === 'pointerdown' && event.button === 0) state = press(state)
+  }
+
+  function release(event: PointerEvent) {
+    if (event.pointerId === finger) finger = null
+  }
+
+  function deflect(event: PointerEvent) {
+    if (document.hidden || event.button !== 0) return
+    update(performance.now())
+    state = press(state)
   }
 
   function key(event: KeyboardEvent) {
@@ -63,6 +82,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   }
 
   function resetInput() {
+    finger = null
     held.clear()
     last = performance.now()
   }
@@ -78,6 +98,9 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   document.addEventListener('visibilitychange', resetInput, options)
   canvas.addEventListener('pointermove', pointer, options)
   canvas.addEventListener('pointerdown', pointer, options)
+  canvas.addEventListener('pointerup', release, options)
+  canvas.addEventListener('pointercancel', release, options)
+  reflect.addEventListener('pointerdown', deflect, options)
   return () => {
     cancelAnimationFrame(frame)
     controller.abort()

@@ -1,5 +1,5 @@
 import {
-  ballRadius, difficulty, follow, initial, inside, playerRadius, playerSpeed, radius,
+  arena, ballRadius, difficulty, drag, follow, initial, inside, playerRadius, playerSpeed, radius,
   reach, resolve, speed, step, swing, threshold, type Ball, type Enemy, type Point, type Stats,
 } from './rules'
 import { draw } from './render'
@@ -13,8 +13,11 @@ const directions: Record<string, number[]> = {
 export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) {
   const ctx = canvas.getContext('2d')!
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  const bounds = { width: canvas.clientWidth, height: canvas.clientHeight }
+  const mobile = matchMedia('(pointer: coarse)')
+  let view = arena(canvas.clientWidth, canvas.clientHeight, mobile.matches)
+  let bounds = view.bounds
   const keys = new Set<string>()
+  let finger: (Point & { id: number }) | null = null
   let aim: Point | null = null
   let player = { x: bounds.width / 2, y: bounds.height / 2 }
   let ball: Ball = { x: player.x + reach, y: player.y, vx: 0, vy: 0 }
@@ -30,11 +33,23 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
   let accumulator = 0
 
   function resize() {
-    bounds.width = canvas.clientWidth
-    bounds.height = canvas.clientHeight
+    if (finger) endDrag()
+    const previous = bounds
+    view = arena(canvas.clientWidth, canvas.clientHeight, mobile.matches)
+    bounds = view.bounds
+    if (mobile.matches) {
+      const dx = ball.x - player.x
+      const dy = ball.y - player.y
+      for (const point of [player, ...enemies]) {
+        point.x *= bounds.width / previous.width
+        point.y *= bounds.height / previous.height
+      }
+      ball.x = player.x + dx
+      ball.y = player.y + dy
+    }
     const ratio = Math.min(window.devicePixelRatio, 2)
-    canvas.width = bounds.width * ratio
-    canvas.height = bounds.height * ratio
+    canvas.width = view.width * ratio
+    canvas.height = view.height * ratio
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     player = inside(player, playerRadius, bounds)
     Object.assign(ball, inside(ball, ballRadius, bounds))
@@ -45,7 +60,31 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
 
   function pointer(event: PointerEvent) {
     if (!event.isPrimary || document.hidden) return
-    aim = { x: event.clientX, y: event.clientY }
+    if (event.pointerType === 'touch') {
+      const current = { id: event.pointerId, x: event.clientX, y: event.clientY }
+      if (event.type === 'pointerdown') {
+        canvas.setPointerCapture(event.pointerId)
+        aim = player
+      } else {
+        if (finger?.id !== event.pointerId) return
+        const delta = { x: current.x - finger.x, y: current.y - finger.y }
+        aim = drag(aim ?? player, delta, bounds, view.scale)
+      }
+      finger = current
+      return
+    }
+    if (finger) return
+    const rect = canvas.getBoundingClientRect()
+    aim = {
+      x: (event.clientX - rect.left) / view.scale,
+      y: (event.clientY - rect.top - view.top) / view.scale,
+    }
+  }
+
+  function endDrag(event?: PointerEvent) {
+    if (event && event.pointerId !== finger?.id) return
+    finger = null
+    aim = null
   }
 
   function key(event: KeyboardEvent) {
@@ -124,13 +163,13 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
       accumulator -= step
       if (!stats.lives) return finish(stats)
     }
-    draw(ctx, bounds, player, ball, enemies, sparks, trail, stats, elapsed, motion.matches ? 0 : shake)
+    draw(ctx, view, player, ball, enemies, sparks, trail, stats, elapsed, motion.matches ? 0 : shake)
     frame = requestAnimationFrame(loop)
   }
 
   function resetInput() {
     keys.clear()
-    aim = null
+    endDrag()
   }
 
   function visibility() {
@@ -148,6 +187,8 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
   window.addEventListener('keyup', key)
   canvas.addEventListener('pointerdown', pointer)
   canvas.addEventListener('pointermove', pointer)
+  canvas.addEventListener('pointerup', endDrag)
+  canvas.addEventListener('pointercancel', endDrag)
   document.addEventListener('visibilitychange', visibility)
   return () => {
     cancelAnimationFrame(frame)
@@ -157,6 +198,8 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
     window.removeEventListener('keyup', key)
     canvas.removeEventListener('pointerdown', pointer)
     canvas.removeEventListener('pointermove', pointer)
+    canvas.removeEventListener('pointerup', endDrag)
+    canvas.removeEventListener('pointercancel', endDrag)
     document.removeEventListener('visibilitychange', visibility)
   }
 }
