@@ -1,0 +1,86 @@
+.op-game {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #050508;
+  color: #f4fbff;
+  font: 16px/1.3 "Segoe UI", Arial, sans-serif;
+  user-select: none;
+  touch-action: manipulation;
+  cursor: pointer;
+  --edge: clamp(14px, 4vmin, 40px);
+}
+.op-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.op-back, .op-sound, .op-play, .op-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font: 600 14px "Segoe UI", Arial, sans-serif;
+  color: inherit;
+  background: #0e1c2bd9;
+  border: 1px solid #a5deff40;
+  border-radius: 30px;
+  cursor: pointer;
+  padding: 0 18px;
+  height: 44px;
+}
+.op-back, .op-sound { position: absolute; z-index: 2; top: var(--edge); }
+.op-back { left: var(--edge); }
+.op-sound { right: var(--edge); width: 44px; padding: 0; }
+.op-panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.op-title {
+  font: 1000 min(15vw, 13vh, 108px)/0.86 "Arial Black", Arial, sans-serif;
+  letter-spacing: -0.055em;
+  transform: skew(-10deg) scaleX(1.13);
+  text-shadow: 0 0 36px #73beff45;
+  margin-top: 2vh;
+}
+.op-pulse {
+  display: block;
+  color: #38bdf8;
+  background: linear-gradient(#adf5ff 4%, #38bdf8 52%, #087bd9);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding: 0.03em 0.12em 0.1em;
+}
+.op-play {
+  margin-top: min(5vh, 36px);
+  font-size: clamp(13px, 2.1vmin, 17px);
+  gap: 4px;
+  background: #050b15bf;
+  border-color: transparent;
+}
+.op-key {
+  padding: 4px 9px;
+  color: #87dfff;
+  border: 1px solid #38bdf888;
+  border-bottom-width: 3px;
+  background: #102a42;
+  border-radius: 6px;
+  font: bold 0.86em Consolas, monospace;
+  letter-spacing: 1px;
+}
+.op-record, .op-stats, .op-retry { display: flex; align-items: center; }
+.op-record { gap: 8px; color: #b2c7dd; font-size: 14px; margin-top: 2vh; }
+.op-number, .op-record svg { color: #facc15; }
+.op-number { font-size: 19px; }
+.op-end { background: #050508b8; }
+.op-label { color: #9edfff; letter-spacing: 0.32em; font-weight: 700; }
+.op-score { font: 900 min(16vh, 104px)/1.1 Arial, sans-serif; }
+.op-stats { gap: 30px; color: #afc6df; margin: 3vh 0; font-size: 14px; }
+.op-value { display: block; font-size: 26px; color: #fff; }
+.op-retry { background: #38bdf8; color: #051426; padding: 0 30px; font-size: 16px; }
+.op-game button:hover, .op-game button:focus-visible { border-color: #7dd3fc; box-shadow: 0 0 18px #38bdf839; }
+@media (max-height: 440px) {
+  .op-stats, .op-record, .op-play { margin: 4px 0; }
+  .op-score { font-size: 44px; }
+}
