@@ -79,7 +79,7 @@ export function draw(c: CanvasRenderingContext2D, scene: Scene) {
 
   c.textAlign = 'center'
   c.font = 'bold 15px Arial'
-  if (time < 3.5 && !stats.score) {
+  if (time < 3.5 && !stats.score && stats.lives === 3) {
     c.fillStyle = 'white'
     c.fillText('Tıkla: içinden geç', width / 2, height / 2 - 55)
   }

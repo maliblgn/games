@@ -102,6 +102,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     stats = { ...stats, cooldown: tickCooldown(stats.cooldown, dt) }
     const level = difficulty(stats.score, stats.chain)
     const step = dt * (1 + level.intensity * 0.16)
+    if (!enemies.length) spawnIn = Math.min(spawnIn, 0.45)
     spawnIn -= step
     if (spawnIn <= 0) {
       spawn(level.runners)
