@@ -90,24 +90,24 @@ main.gravity { position: relative; height: 100vh; overflow: hidden; }
   .gravity .field { position:relative; inset:auto; flex:1; }
   .gravity .capsule, .gravity .burst { font-size:16px; line-height:28px; }
   .gravity .capsule { height:32px; padding:0 9px; }
-  .type-keys { display:block; container-type:inline-size; background:#100c30; padding:4px 0; }
-  .type-keys > div {
-    width:min(100%,760px); margin:auto; display:grid; grid-template-columns:repeat(8,1fr);
-  }
-  .type-keys > div > div { display:contents; }
+  /* A positioned box keeps the keys above the absolutely placed scenery. */
+  .type-keys { display:block; position:relative; z-index:2; background:#100c30; padding:6px 2px max(6px, env(safe-area-inset-bottom)); }
+  .type-keys > div { width:min(100%,760px); margin:auto; display:flex; flex-direction:column; gap:5px; }
+  .type-keys > div > div { display:flex; justify-content:center; gap:3px; }
   .type-keys button {
-    background:#302258; color:white; border:1px solid #100c30; border-radius:7px;
+    background:#302258; color:white; border:0; border-radius:6px;
     box-shadow:inset 0 -3px #211442; font-size:18px;
   }
-  .type-keys button:nth-child(n+9) { order:1; }
-  .type-keys > div > button { order:2; grid-column:1/-1; color:var(--ice); font-size:14px; }
-  .gravity:lang(en) .type-keys > div > button { grid-column:3/-1; }
+  .gravity .type-keys > div > div > button { flex:1 1 0; min-width:0; max-width:56px; min-height:46px; padding:0; }
+  .type-keys > div > button { color:var(--ice); font-size:14px; }
   .type-keys button:active { color:#100c30; background:var(--ice); }
-  @container (min-width:528px) {
-    .type-keys > div { grid-template-columns:repeat(12,1fr); }
-    .type-keys > div > div { display:flex; grid-column:1/-1; }
-    .type-keys > div > div:last-of-type { grid-column:1/10; }
-    .type-keys button { flex:1; }
-    .gravity:lang(en) .type-keys > div > button, .type-keys > div > button { grid-column:10/-1; }
-  }
+}
+
+/* Short landscape screens: give the falling words most of the height. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .gravity.playing header { height:48px; min-height:48px; }
+  .gravity .type-keys { padding-block:3px max(3px, env(safe-area-inset-bottom)); }
+  .gravity .type-keys > div { gap:3px; position:relative; }
+  .gravity .type-keys > div > div > button { min-height:32px; font-size:15px; }
+  .gravity .type-keys > div > button { position:absolute; right:0; bottom:0; width:76px; min-height:32px; font-size:11px; }
 }
