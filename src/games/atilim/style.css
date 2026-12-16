@@ -101,3 +101,44 @@
   font: bold 12px monospace;
 }
 .at-hint { margin-top: 25px; font-size: 14px; color: #a5aec9; }
+
+.at-touch, .at-exit { display: none; }
+@media (pointer: coarse) {
+  .at-arena {
+    height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .at-arena:has(.at-canvas) { overflow: hidden; touch-action: none; }
+  .at-canvas { touch-action: none; }
+  .at-bar {
+    top: env(safe-area-inset-top);
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
+    padding: 8px 3vw;
+  }
+  .at-back { min-height: 44px; }
+  .at-exit {
+    display: block;
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 4px);
+    left: calc(env(safe-area-inset-left) + 4px);
+    width: 48px;
+    height: 44px;
+    border: 1px solid #ffffff55;
+    border-radius: 10px;
+    background: #101628;
+  }
+  .at-touch { display: inline; }
+  .at-mouse, .at-key, .at-hint { display: none; }
+  .at-results { gap: 3vw; font-size: 13px; }
+  .at-stat { font-size: clamp(18px, 5vw, 26px); white-space: nowrap; }
+}
+@media (pointer: coarse) and (max-height: 540px) {
+  .at-emblem { display: none; }
+  .at-title { font-size: 48px; }
+  .at-menu { padding: 62px 16px 16px; }
+  .at-copy, .at-results { margin: 14px 0; }
+}

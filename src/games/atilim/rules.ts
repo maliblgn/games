@@ -54,3 +54,13 @@ export function difficulty(score: number, chain: number) {
     intensity: Math.min(chain / 12, 1),
   }
 }
+
+export function arena(w: number, h: number, touch: boolean) {
+  const hud = touch ? 54 : 0
+  const scale = touch ? clamp(Math.min(w, h - hud) / 540, 0.55, 1) : 1
+  return { width: w / scale, height: (h - hud) / scale, scale, hud }
+}
+
+export function aimPoint(x: number, y: number, view: ReturnType<typeof arena>) {
+  return { x: x / view.scale, y: (y - view.hud) / view.scale }
+}

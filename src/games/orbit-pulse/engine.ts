@@ -1,6 +1,6 @@
 import { createSound } from './audio'
 import { painter } from './draw'
-import { award, collides, difficulty, initial, offset, radius, shoot, spikeAngle, target, TAU, type Point } from './rules'
+import { award, collides, difficulty, frameAxis, initial, offset, radius, shoot, spikeAngle, target, TAU, type Point } from './rules'
 
 export type Screen = 'intro' | 'playing' | 'over'
 
@@ -9,6 +9,7 @@ export function run(canvas: HTMLCanvasElement, audible: boolean,
   const c = canvas.getContext('2d')!
   const draw = painter(c)
   const sound = createSound()
+  const touch = matchMedia('(pointer: coarse)')
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const origin = { x: 0, y: 0 }
   let screen: Screen = 'intro'
@@ -87,6 +88,12 @@ export function run(canvas: HTMLCanvasElement, audible: boolean,
       camera = { ...camera, [axis]: camera[axis] + velocity[axis] * dt }
     }
     const scale = Math.min(w, h) / 610
+    if (touch.matches && scale > 0) {
+      camera = {
+        x: frameAxis(camera.x, center.x, goal.x, w / scale),
+        y: frameAxis(camera.y, center.y, goal.y, h / scale),
+      }
+    }
     c.scale(scale, scale)
     c.translate(-camera.x, -camera.y)
     const age = effect ? (now - effect.time) / 1000 : Infinity
@@ -136,6 +143,11 @@ export function run(canvas: HTMLCanvasElement, audible: boolean,
   frame = requestAnimationFrame(tick)
   return {
     act,
+    back() {
+      screen = 'intro'
+      flight = effect = undefined
+      update(screen, initial)
+    },
     mute(muted: boolean) {
       audible = !muted
       if (muted) sound.close()

@@ -102,3 +102,37 @@
   .kt-copy { margin: 10px 0 16px; font-size: 15px; }
   .kt-menu { padding-bottom: 14px; }
 }
+
+.kt-touch, .kt-exit { display: none; }
+@media (pointer: coarse) {
+  .kt-arena {
+    height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .kt-arena:has(.kt-canvas) { overflow: hidden; touch-action: none; }
+  .kt-canvas { touch-action: none; }
+  .kt-bar {
+    top: env(safe-area-inset-top);
+    left: env(safe-area-inset-left);
+    right: env(safe-area-inset-right);
+    padding: 8px 3vw;
+  }
+  .kt-back { min-height: 44px; }
+  .kt-exit {
+    display: block;
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 4px);
+    left: calc(env(safe-area-inset-left) + 4px);
+    width: 48px;
+    height: 44px;
+    border: 1px solid #ffffff55;
+    border-radius: 10px;
+    background: #101628;
+  }
+  .kt-touch { display: inline; }
+  .kt-mouse, .kt-key { display: none; }
+  .kt-menu { padding-top: 64px; }
+}

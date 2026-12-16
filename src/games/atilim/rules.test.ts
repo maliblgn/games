@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { damage, difficulty, endpoint, hit, initial, resolveDash, tickCooldown } from './rules'
+import { aimPoint, arena, damage, difficulty, endpoint, hit, initial, resolveDash, tickCooldown } from './rules'
 
 const start = { x: 50, y: 50 }
 const end = { x: 150, y: 150 }
@@ -45,4 +45,18 @@ test('difficulty ramps up, unlocks runners and remains bounded', () => {
   expect(late.speed).toBeGreaterThan(early.speed)
   expect(late.intensity).toBeGreaterThan(early.intensity)
   expect(difficulty(99999, 99)).toEqual(late)
+})
+
+test('touch aim and dash range follow the scaled arena below the HUD', () => {
+  for (const [w, h] of [[360, 640], [430, 932], [640, 360]]) {
+    const view = arena(w, h, true)
+    const player = { x: view.width / 2, y: view.height / 2 }
+    const aim = aimPoint(w / 2 + 50, (h + view.hud) / 2, view)
+    const to = endpoint(player, aim, view.width, view.height)
+    expect(to.y).toBeCloseTo(player.y)
+    expect((aim.x - player.x) * view.scale).toBeCloseTo(50)
+    expect((to.x - player.x) * view.scale).toBeLessThan(280)
+    expect(to.x).toBeLessThan(view.width)
+  }
+  expect(arena(800, 600, false)).toEqual({ width: 800, height: 600, scale: 1, hud: 0 })
 })
