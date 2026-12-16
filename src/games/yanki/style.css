@@ -96,3 +96,42 @@
   padding: 4px 7px;
 }
 .yk-hint { color: #a5aec9; margin-top: 20px; font-size: 14px; }
+
+.yk-play {
+  height: 100%;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.yk-exit, .yk-touch { display: none; }
+
+@media (pointer: coarse) {
+  .yk-root {
+    box-sizing: border-box;
+    height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    overscroll-behavior: none;
+  }
+  .yk-bar {
+    inset: env(safe-area-inset-top) env(safe-area-inset-right) auto env(safe-area-inset-left);
+    padding-block: 8px;
+  }
+  .yk-back, .yk-start { min-height: 44px; }
+  .yk-key, .yk-desktop { display: none; }
+  .yk-touch { display: inline; }
+  .yk-exit {
+    display: block;
+    position: absolute;
+    top: 6px;
+    left: 4px;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #55ffec66;
+    border-radius: 12px;
+    background: #10162d;
+    color: #55ffec;
+    font-size: 24px;
+  }
+}

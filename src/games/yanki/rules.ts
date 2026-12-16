@@ -63,3 +63,10 @@ export function spawn(player: Point, ghosts: Ghost[], field: Field, candidates: 
   }
   return best
 }
+
+export function drag(target: Point, delta: Point, field: Field, scale: number): Point {
+  return {
+    x: Math.max(0, Math.min(1, target.x + delta.x / (scale * field.width))),
+    y: Math.max(0, Math.min(1, target.y + delta.y / (scale * field.height))),
+  }
+}

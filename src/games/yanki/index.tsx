@@ -75,7 +75,10 @@ export default function Game({ onExit }: { onExit: () => void }) {
   }, [playing, onExit])
 
   return <div className="yk-root" lang="tr">
-    {playing ? <canvas className="yk-canvas" ref={canvas} aria-label="Yankı arenası"/> : <>
+    {playing ? <div className="yk-play">
+      <canvas className="yk-canvas" ref={canvas} aria-label="Yankı arenası"/>
+      <button className="yk-exit" aria-label="Oyun menüsüne dön" onClick={() => setPlaying(false)}>←</button>
+    </div> : <>
       <div className="yk-bar">
         <button className="yk-back" onClick={onExit}>← Ana ekran</button>
         <span className="yk-record">REKOR <b className="yk-number">{record}</b></span>
@@ -94,7 +97,10 @@ export default function Game({ onExit }: { onExit: () => void }) {
         <button className="yk-start" onClick={start}>
           {result ? 'Tekrar oyna' : 'Başla'} <kbd className="yk-key">ENTER ↵</kbd>
         </button>
-        <div className="yk-hint">İmleç, dokunma, WASD veya ok tuşlarıyla hareket et</div>
+        <div className="yk-hint">
+          <span className="yk-desktop">İmleç, dokunma, WASD veya ok tuşlarıyla hareket et</span>
+          <span className="yk-touch">Hareket etmek için ekranın herhangi bir yerinde sürükle.</span>
+        </div>
       </div>
     </>}
   </div>

@@ -15,6 +15,8 @@ export default function Game({ onExit }: { onExit: () => void }) {
   const [playing, setPlaying] = useState(false)
   const [result, setResult] = useState<Result | null>(null)
 
+  const reflect = useRef<HTMLButtonElement>(null)
+
   function start() {
     setResult(null)
     setPlaying(true)
@@ -22,7 +24,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
 
   useEffect(() => {
     if (!playing) return
-    return play(canvas.current!, end => {
+    return play(canvas.current!, reflect.current!, end => {
       setPlaying(false)
       setResult(end)
       if (end.score > record) {
@@ -49,7 +51,11 @@ export default function Game({ onExit }: { onExit: () => void }) {
   }, [playing, onExit])
 
   return <div className="ay-arena" lang="tr">
-    {playing ? <canvas ref={canvas} className="ay-canvas" aria-label="Ayna oyun alanı"/> : <>
+    {playing ? <div className="ay-play">
+      <canvas ref={canvas} className="ay-canvas" aria-label="Ayna oyun alanı"/>
+      <button className="ay-exit" aria-label="Oyun menüsüne dön" onClick={() => setPlaying(false)}>←</button>
+      <button className="ay-reflect" ref={reflect}>SEKTİR</button>
+    </div> : <>
       <div className="ay-bar">
         <button className="ay-back" onClick={onExit}>← Ana ekran</button>
         <span className="ay-record">REKOR {record}</span>
@@ -72,8 +78,11 @@ export default function Game({ onExit }: { onExit: () => void }) {
         </svg>
         <h1 className="ay-title">{result ? 'OYUN BİTTİ' : 'AYNA'}</h1>
         {result ? <p className="ay-copy">Dalga {result.wave} · <strong className="ay-accent">{result.score} puan</strong></p> :
-          <p className="ay-copy">Kalkanı imleçle veya yön tuşlarıyla mermiye çevir.<br/>
-            Çarpmadan hemen önce <strong className="ay-accent">tıkla veya Boşluk’a bas</strong>, mermiyi geri gönder.</p>}
+          <p className="ay-copy"><span className="ay-desktop">Kalkanı imleçle veya yön tuşlarıyla mermiye çevir.<br/>
+            Çarpmadan hemen önce <strong className="ay-accent">tıkla veya Boşluk’a bas</strong>, mermiyi geri gönder.</span>
+            <span className="ay-touch">Kalkanı çevirmek için sürükle.<br/>
+              Mermi turkuaz olunca <strong className="ay-accent">SEKTİR</strong> düğmesine dokun.</span>
+          </p>}
         <button className="ay-start" onClick={start}>
           {result ? 'Tekrar oyna' : 'Başla'} <kbd className="ay-key">ENTER ↵</kbd>
         </button>

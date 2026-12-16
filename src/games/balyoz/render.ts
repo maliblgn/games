@@ -1,6 +1,6 @@
 import type { Spark } from './game'
 import {
-  heavyThreshold, radius, speed, threshold, type Ball, type Bounds, type Enemy, type Point, type Stats,
+  type arena, heavyThreshold, radius, speed, threshold, type Ball, type Enemy, type Point, type Stats,
 } from './rules'
 
 const cyan = '#51ffea'
@@ -10,7 +10,7 @@ const dark = '#0c1024'
 const tau = 2 * Math.PI
 
 export function draw(
-  ctx: CanvasRenderingContext2D, { width, height }: Bounds, player: Point, ball: Ball,
+  ctx: CanvasRenderingContext2D, { width, height, top, scale }: ReturnType<typeof arena>, player: Point, ball: Ball,
   enemies: Enemy[], sparks: Spark[], trail: Point[], stats: Stats, elapsed: number, shake: number,
 ) {
   function circle(p: Point, r: number, fill: string, stroke: string) {
@@ -33,6 +33,8 @@ export function draw(
 
   ctx.clearRect(0, 0, width, height)
   ctx.save()
+  ctx.translate(0, top)
+  ctx.scale(scale, scale)
   if (shake) ctx.translate((Math.random() - 0.5) * shake * 80, (Math.random() - 0.5) * shake * 80)
   for (const e of enemies) {
     const color = e.heavy ? gold : red
@@ -109,7 +111,7 @@ export function draw(
   ctx.restore()
 
   ctx.save()
-  const center = width / 2
+  const center = width / 2 + (top ? 26 : 0)
   ctx.fillStyle = '#070b1dcc'
   ctx.fillRect(center - 124, 9, 248, 37)
   for (let i = 0; i < 3; i++) {
@@ -128,8 +130,9 @@ export function draw(
   if (elapsed < 5 || enemies.some(e => e.heavy && e.warning > 0)) {
     const heavy = elapsed >= 5
     ctx.fillStyle = '#070b1deb'
-    ctx.fillRect(center - 190, height - 68, 380, 36)
-    label(heavy ? 'Ağır düşman için topu altın renge ulaştır' : 'Daire çiz • Top parlayınca vur', center, height - 49, 15, heavy ? gold : cyan)
+    const hintY = height - (top ? 18 : 49)
+    ctx.fillRect(width / 2 - 190, hintY - 18, 380, 36)
+    label(heavy ? 'Ağır düşman için topu altın renge ulaştır' : 'Daire çiz • Top parlayınca vur', width / 2, hintY, 15, heavy ? gold : cyan)
   }
   ctx.restore()
 }
