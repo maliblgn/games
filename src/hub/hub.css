@@ -160,3 +160,31 @@
   .salon header { gap:10px; }
   .salon h1 { font-size:8vw; }
 }
+
+.salon-tabs { display:flex; gap:6px; padding:4px; margin-bottom:2vh; border:1px solid #ffffff22; border-radius:12px; background:#0f0d20; }
+.salon-tabs button { display:flex; align-items:center; gap:8px; min-height:44px; padding:0 18px; border:0; border-radius:8px; background:transparent; color:#acaac7; }
+.salon-tabs [aria-pressed=true] { background:#2b2450; color:white; }
+/* Five duel cards: one row on wide screens. */
+.games.games-versus { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.art-tug-of-type i { left:12%; right:12%; top:50%; height:3px; background:linear-gradient(90deg,#38bdf8,#f43f5e); }
+.art-tug-of-type b { left:calc(50% - 16px); top:calc(50% - 15px); width:32px; height:32px; border-radius:50%; background:#fff; box-shadow:0 0 24px #a78bfa; animation:drift 1.4s ease-in-out infinite alternate; }
+.art-tug-of-type b:nth-of-type(2) { left:8%; top:calc(50% - 9px); width:18px; height:18px; border-radius:4px; background:#38bdf8; box-shadow:none; animation:none; }
+.art-tug-of-type b:last-child { left:auto; right:8%; top:calc(50% - 9px); width:18px; height:18px; border-radius:4px; background:#f43f5e; box-shadow:none; animation:none; }
+.art-neon-sumo i { left:calc(50% - 46px); top:calc(50% - 46px); width:92px; height:92px; border-radius:50%; border:2px solid #ffffff55; }
+.art-neon-sumo b { left:calc(50% - 30px); top:calc(50% - 6px); width:22px; height:22px; border-radius:50%; background:#06b6d4; box-shadow:0 0 16px #06b6d4; }
+.art-neon-sumo b:nth-of-type(2) { left:calc(50% + 8px); background:#d946ef; box-shadow:0 0 16px #d946ef; }
+.art-neon-sumo b:last-child { display:none; }
+.art-lazer-hokeyi i { left:50%; top:0; bottom:0; width:2px; background:#ffffff33; }
+.art-lazer-hokeyi b { left:14%; top:28%; width:8px; height:40%; border-radius:4px; background:#10b981; box-shadow:0 0 14px #10b981; }
+.art-lazer-hokeyi b:nth-of-type(2) { left:auto; right:14%; top:40%; background:#a855f7; box-shadow:0 0 14px #a855f7; }
+.art-lazer-hokeyi b:last-child { left:56%; top:42%; width:14px; height:14px; border-radius:50%; background:#facc15; box-shadow:0 0 18px #facc15; animation:drift 1.2s ease-in-out infinite alternate; }
+.art-quick-draw i { left:30%; right:30%; top:50%; height:3px; background:#a3e635; box-shadow:0 0 16px #a3e635; }
+.art-quick-draw b { left:18%; top:34%; width:20px; height:44%; border-radius:10px 10px 3px 3px; background:#3b82f6; }
+.art-quick-draw b:nth-of-type(2) { left:auto; right:18%; background:#ef4444; }
+.art-quick-draw b:last-child { display:none; }
+.art-duvar-duellosu i { left:calc(50% - 44px); top:calc(50% - 44px); width:88px; height:88px; background:repeating-linear-gradient(#334155 0 18px,transparent 18px 22px),repeating-linear-gradient(90deg,#334155 0 18px,transparent 18px 22px); background-blend-mode:multiply; border-radius:6px; }
+.art-duvar-duellosu b { left:calc(50% - 8px); top:calc(50% + 26px); width:14px; height:14px; border-radius:50%; background:#38bdf8; box-shadow:0 0 12px #38bdf8; }
+.art-duvar-duellosu b:nth-of-type(2) { top:calc(50% - 40px); background:#fb923c; box-shadow:0 0 12px #fb923c; }
+.art-duvar-duellosu b:last-child { left:calc(50% - 24px); top:calc(50% - 2px); width:46px; height:5px; border-radius:3px; background:#facc15; box-shadow:0 0 10px #facc15; }
+@media (max-width:1100px) { .games.games-versus { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:750px) { .games.games-versus { grid-template-columns:1fr 1fr; } }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, CircleDot, Gamepad2, Ghost, Keyboard, Magnet, MousePointer2, Orbit, Settings, Shield, Trophy, Zap } from 'lucide-react'
+import { ArrowRight, CircleDot, Crosshair, Disc3, Gamepad2, Ghost, Keyboard, LayoutGrid, Magnet, MousePointer2, Orbit, Settings, Shield, Swords, Trophy, Users, Zap } from 'lucide-react'
 import { Scenery } from '../games/gravity-type/Scenery'
 import { readRecord, resetRecords } from '../shared/records'
 import { updateSettings, useSettings } from '../shared/settings'
@@ -18,7 +18,20 @@ function Preview({ game }: { game: string }) {
   </div>
 }
 
+type Tab = 'solo' | 'versus'
+
+function savedTab(): Tab {
+  try { return sessionStorage.getItem('salon:tab') === 'versus' ? 'versus' : 'solo' }
+  catch { return 'solo' }
+}
+
 export function Hub() {
+  const [tab, setTab] = useState<Tab>(savedTab)
+  function choose(next: Tab) {
+    setTab(next)
+    try { sessionStorage.setItem('salon:tab', next) }
+    catch { /* The tab just resets on return. */ }
+  }
   const settings = useSettings()
   const dialog = useRef<HTMLDialogElement>(null)
   const [notice, setNotice] = useState('')
@@ -66,6 +79,20 @@ export function Hub() {
       description: 'Kutbunu değiştir, dikenlerin arasından süzül.', record: readRecord('kutup:record') + ' puan' },
   ]
 
+  const duels = [
+    { name: 'Tug-of-Type', path: 'tug-of-type', input: 'Ortak klavye', Icon: Keyboard,
+      description: 'Kelime yaz, plazma küresini rakibe it.', record: '' },
+    { name: 'Neon Sumo', path: 'neon-sumo', input: 'Tek tuş', Icon: Disc3,
+      description: 'Atıl, çarp, rakibi arenadan dışarı it.', record: '' },
+    { name: 'Lazer Hokeyi', path: 'lazer-hokeyi', input: 'Tuşlar / Dokunma', Icon: Swords,
+      description: 'Falsolu vuruşlarla yedi gole ulaş.', record: '' },
+    { name: 'Quick-Draw', path: 'quick-draw', input: 'Tek tuş', Icon: Crosshair,
+      description: 'Sahte uyarıya kanma, ilk sen ateş et.', record: '' },
+    { name: 'Duvar Düellosu', path: 'duvar-duellosu', input: 'Fare / Dokunma', Icon: LayoutGrid,
+      description: 'Duvar ör, yolu uzat, karşıya ilk sen geç.', record: '' },
+  ]
+  const shown = tab === 'solo' ? games : duels
+
   return <main className="salon" data-reduced={settings.reducedMotion}>
     <header><Gamepad2 size={34}/><h1>Neon <em>Salon</em></h1>
       <button className="salon-settings" aria-label="Ayarlar" title="Ayarlar"
@@ -86,8 +113,12 @@ export function Hub() {
       <p role="status">{notice}</p>
       <button onClick={() => dialog.current?.close()}>Kapat</button>
     </dialog>
-    <div ref={cards} className="games">
-      {games.map(({name, path, input, Icon, description, record}, i) =>
+    <nav className="salon-tabs">
+      <button aria-pressed={tab === 'solo'} onClick={() => choose('solo')}><Gamepad2 size={17}/> Tek kişilik</button>
+      <button aria-pressed={tab === 'versus'} onClick={() => choose('versus')}><Users size={17}/> İki kişilik</button>
+    </nav>
+    <div ref={cards} className={'games games-' + tab}>
+      {shown.map(({name, path, input, Icon, description, record}, i) =>
         <a href={'#/' + path} key={path}>
           <Preview game={path}/>
           <kbd>{i + 1}</kbd>
@@ -95,10 +126,11 @@ export function Hub() {
             <small><Icon size={17}/>{input}</small>
             <h2>{name}<ArrowRight/></h2>
             <p>{description}</p>
-            <footer><Trophy size={16}/> Rekor <b>{record}</b></footer>
+            <footer>{tab === 'solo' ? <><Trophy size={16}/> Rekor <b>{record}</b></>
+              : <><Users size={16}/> {path === 'lazer-hokeyi' || path === 'duvar-duellosu' ? '1-2 kişi' : '2 kişi'}</>}</footer>
           </div>
         </a>)}
     </div>
-    <aside><kbd>1</kbd>–<kbd>8</kbd> Hızlı seçim <kbd>←</kbd><kbd>→</kbd> Seç <kbd>Enter</kbd> Oyna</aside>
+    <aside><kbd>1</kbd>–<kbd>{shown.length}</kbd> Hızlı seçim <kbd>←</kbd><kbd>→</kbd> Seç <kbd>Enter</kbd> Oyna</aside>
   </main>
 }

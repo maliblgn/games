@@ -11,6 +11,15 @@ const Yanki = lazy(() => import('./games/yanki'))
 const Balyoz = lazy(() => import('./games/balyoz'))
 const Ayna = lazy(() => import('./games/ayna'))
 const Kutup = lazy(() => import('./games/kutup'))
+const DuvarDuellosu = lazy(() => import('./games/duvar-duellosu'))
+const LazerHokeyi = lazy(() => import('./games/lazer-hokeyi'))
+const NeonSumo = lazy(() => import('./games/neon-sumo'))
+const QuickDraw = lazy(() => import('./games/quick-draw'))
+const TugOfType = lazy(() => import('./games/tug-of-type'))
+const versus = {
+  '#/tug-of-type': TugOfType, '#/neon-sumo': NeonSumo, '#/lazer-hokeyi': LazerHokeyi,
+  '#/quick-draw': QuickDraw, '#/duvar-duellosu': DuvarDuellosu,
+}
 const exit = () => { location.hash = '/' }
 
 function App() {
@@ -29,6 +38,8 @@ function App() {
   if (route === '#/balyoz') return <Suspense fallback={null}><Balyoz onExit={exit}/></Suspense>
   if (route === '#/ayna') return <Suspense fallback={null}><Ayna onExit={exit}/></Suspense>
   if (route === '#/kutup') return <Suspense fallback={null}><Kutup onExit={exit}/></Suspense>
+  const Versus = versus[route as keyof typeof versus]
+  if (Versus) return <Suspense fallback={null}><Versus onExit={exit}/></Suspense>
   return <Hub/>
 }
 

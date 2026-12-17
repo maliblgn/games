@@ -47,3 +47,9 @@ Kalkanı imleçle ya da sol-sağ okla mermiye çevirin. Çarpmadan hemen önce t
 
 Space, tıklama ya da dokunma kutbu değiştirir ve sizi öbür duvara çeker. Dikenlerden kaçının, küreleri toplayın.
 
+## İki kişilik oyunlar
+
+Ana ekranda "İki kişilik" sekmesinde: Tug-of-Type (`#/tug-of-type`, ortak klavyede kelime düellosu), Neon Sumo (`#/neon-sumo`, W ve yukarı ok), Lazer Hokeyi (`#/lazer-hokeyi`, W/S ve oklar, bilgisayar rakip seçeneği), Quick-Draw (`#/quick-draw`, refleks düellosu) ve Duvar Düellosu (`#/duvar-duellosu`, sıra tabanlı, bot seçeneği).
+
+Her oyunda Esc duraklatır. Ses, titreşim ve hareketi azaltma ayarları ana ekrandadır.
+
