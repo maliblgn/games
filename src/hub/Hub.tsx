@@ -3,6 +3,7 @@ import { ArrowRight, CircleDot, Crosshair, Disc3, Gamepad2, Ghost, Keyboard, Lay
 import { Scenery } from '../games/gravity-type/Scenery'
 import { readRecord, resetRecords } from '../shared/records'
 import { updateSettings, useSettings } from '../shared/settings'
+import { AccountMenu } from '../online/AccountMenu'
 import './hub.css'
 
 function Preview({ game }: { game: string }) {
@@ -38,7 +39,7 @@ export function Hub() {
   const cards = useRef<HTMLDivElement>(null)
   useEffect(() => {
     function key(event: KeyboardEvent) {
-      if (dialog.current?.open || (event.key === 'Enter' && event.target instanceof HTMLButtonElement)) return
+      if (document.querySelector('dialog[open]') || (event.key === 'Enter' && event.target instanceof HTMLButtonElement)) return
       if (event.altKey || event.metaKey || event.ctrlKey || event.repeat) return
       const links = cards.current!.querySelectorAll('a')
       const index = Math.max(0, [...links].indexOf(document.activeElement as HTMLAnchorElement))
@@ -98,6 +99,10 @@ export function Hub() {
       <button className="salon-settings" aria-label="Ayarlar" title="Ayarlar"
         onClick={() => dialog.current?.showModal()}><Settings size={22}/></button>
     </header>
+    <div className="account-bar">
+      <AccountMenu/>
+      <a className="board-link" href="#/skorlar"><Trophy size={18}/> Skor tabloları</a>
+    </div>
     <dialog ref={dialog} className="salon-options" aria-labelledby="options-title" onClose={() => setNotice('')}>
       <h2 id="options-title">Ayarlar</h2>
       <label>Ses<input type="checkbox" checked={settings.sound}

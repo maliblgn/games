@@ -7,12 +7,17 @@ const keys = [
 ] as const
 type RecordKey = typeof keys[number]
 
+// Every finished run passes through saveRecord, so the online leaderboard listens here.
+let listener: ((key: RecordKey, score: number) => void) | undefined
+export const onScore = (next: typeof listener) => { listener = next }
+
 export function readRecord(key: RecordKey) {
   const value = Number(read(key))
   return Number.isFinite(value) && value > 0 ? value : 0
 }
 
 export function saveRecord(key: RecordKey, score: number) {
+  listener?.(key, score)
   const previous = readRecord(key)
   const isNew = Number.isFinite(score) && score > previous
   if (isNew) write(key, String(score))
