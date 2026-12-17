@@ -6,6 +6,14 @@ import { type Link, type OnlineGame, type Room, roomError } from './rooms'
 import { connect } from './transport'
 
 const games: Record<OnlineGame, { name: string, Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
+  'tug-of-type': {
+    name: 'Tug-of-Type',
+    Game: lazy(() => import('../games/tug-of-type').then(m => ({ default: m.Online }))),
+  },
+  'quick-draw': {
+    name: 'Quick-Draw',
+    Game: lazy(() => import('../games/quick-draw').then(m => ({ default: m.Online }))),
+  },
   'duvar-duellosu': {
     name: 'Duvar Düellosu',
     Game: lazy(() => import('../games/duvar-duellosu').then(m => ({ default: m.Online }))),
@@ -130,7 +138,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
     if (id) await supabase.rpc('report_match', { p_room: room.id, p_round: round, p_winner: id })
   }
   return <>
-    <Suspense fallback={null}><Game key={rival.id} link={{ ...link, side, names, report }} onExit={onExit}/></Suspense>
+    <Suspense fallback={null}><Game key={rival.id} link={{ ...link, roomId: room.id, side, names, report }} onExit={onExit}/></Suspense>
     {!here && <p className="room-lost" role="status">Rakibin bağlantısı koptu, bekleniyor…</p>}
   </>
 }
