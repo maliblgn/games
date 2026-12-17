@@ -54,5 +54,6 @@ function App() {
 }
 
 reportScores()
-if (!location.hash) history.replaceState(null, '', '#/')
+// The sivlilik subdomain opens straight into its game.
+if (!location.hash) history.replaceState(null, '', location.hostname.startsWith('sivlilik.') ? '#/sivlilik' : '#/')
 createRoot(document.getElementById('root')!).render(<AuthGate><App/></AuthGate>)
