@@ -1,4 +1,4 @@
-import { aimPoint, arena, clamp, damage, difficulty, endpoint, hit, initial, radius, resolveDash, tickCooldown, type Point, type Stats } from './rules'
+import { aimPoint, arena, clamp, damage, difficulty, dragThreshold, endpoint, hit, initial, radius, release, resolveDash, tickCooldown, timeScale, type Point, type Stats } from './rules'
 import { draw } from './render'
 
 export type Result = Stats & { time: number }
@@ -31,6 +31,8 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   let shake = 0
   let frame = 0
   let last = 0
+  // One finger at a time: hold, drag to aim, lift to dash.
+  let press: { id: number, x: number, y: number, dx: number, dy: number, held: number, aimed: boolean } | null = null
 
   function resize() {
     view = arena(canvas.clientWidth, canvas.clientHeight, touch.matches)
@@ -55,10 +57,37 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     }
   }
 
-  function move(event: PointerEvent) {
-    if (!event.isPrimary || (event.type === 'pointermove' && event.pointerType !== 'mouse')) return
+  function pointAt(event: PointerEvent) {
     const rect = canvas.getBoundingClientRect()
     aim = aimPoint(event.clientX - rect.left, event.clientY - rect.top, view)
+  }
+
+  function move(event: PointerEvent) {
+    if (press?.id === event.pointerId) {
+      press.dx = event.clientX - press.x
+      press.dy = event.clientY - press.y
+      if (Math.hypot(press.dx, press.dy) >= dragThreshold) press.aimed = true
+    } else if (event.isPrimary && event.pointerType === 'mouse') pointAt(event)
+  }
+
+  // The direction follows the drag, not the finger, so the thumb never hides the target.
+  function follow() {
+    if (press?.aimed && Math.hypot(press.dx, press.dy) >= dragThreshold)
+      aim = { x: player.x + press.dx * 10, y: player.y + press.dy * 10 }
+  }
+
+  function lift(event: PointerEvent) {
+    if (press?.id !== event.pointerId) return
+    move(event)
+    const action = release(press.dx, press.dy, press.aimed)
+    if (action === 'tap') pointAt(event)
+    else follow()
+    press = null
+    if (action !== 'cancel') launch()
+  }
+
+  function drop(event?: PointerEvent) {
+    if (!event || press?.id === event.pointerId) press = null
   }
 
   function launch() {
@@ -69,9 +98,14 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   }
 
   function click(event: PointerEvent) {
-    if (!event.isPrimary || event.button !== 0) return
-    move(event)
-    launch()
+    if (event.pointerType === 'mouse') {
+      if (event.button !== 0) return
+      pointAt(event)
+      launch()
+    } else if (!press && event.isPrimary) {
+      canvas.setPointerCapture(event.pointerId)
+      press = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, dy: 0, held: 0, aimed: false }
+    }
   }
 
   function key(event: KeyboardEvent) {
@@ -173,10 +207,12 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     if (document.hidden) return
     const dt = last ? Math.min((now - last) / 1000, 0.05) : 0
     last = now
-    update(dt)
+    if (press) press.held += dt
+    update(dt * (press ? timeScale(press.held, !stats.cooldown && !dash) : 1))
+    follow()
     draw(ctx, {
       ...view, player, end: endpoint(player, aim, width, height), trail: dash?.from,
-      stats, time, enemies, sparks, shield, shake: motion.matches ? 0 : shake,
+      stats, time, enemies, sparks, shield, shake: motion.matches ? 0 : shake, aiming: !!press?.aimed,
     })
     if (!stats.lives) finish({ ...stats, time })
     else frame = requestAnimationFrame(loop)
@@ -185,6 +221,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   function visibility() {
     cancelAnimationFrame(frame)
     last = 0
+    drop()
     if (!document.hidden) frame = requestAnimationFrame(loop)
   }
 
@@ -192,6 +229,8 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   visibility()
   canvas.addEventListener('pointermove', move)
   canvas.addEventListener('pointerdown', click)
+  canvas.addEventListener('pointerup', lift)
+  canvas.addEventListener('pointercancel', drop)
   window.addEventListener('keydown', key)
   window.addEventListener('resize', resize)
   document.addEventListener('visibilitychange', visibility)
@@ -199,6 +238,8 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     cancelAnimationFrame(frame)
     canvas.removeEventListener('pointermove', move)
     canvas.removeEventListener('pointerdown', click)
+    canvas.removeEventListener('pointerup', lift)
+    canvas.removeEventListener('pointercancel', drop)
     window.removeEventListener('keydown', key)
     window.removeEventListener('resize', resize)
     document.removeEventListener('visibilitychange', visibility)

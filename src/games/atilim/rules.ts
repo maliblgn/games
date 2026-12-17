@@ -64,3 +64,20 @@ export function arena(w: number, h: number, touch: boolean) {
 export function aimPoint(x: number, y: number, view: ReturnType<typeof arena>) {
   return { x: x / view.scale, y: (y - view.hud) / view.scale }
 }
+
+// Finger travel, in screen pixels, that turns a tap into aiming.
+export const dragThreshold = 16
+export const slowFactor = 0.35
+export const slowLimit = 1.5
+const holdDelay = 0.12
+
+// Slow motion only helps a ready dash and runs out, so holding cannot stall the game.
+export function timeScale(held: number, ready: boolean) {
+  return ready && held > holdDelay && held <= holdDelay + slowLimit ? slowFactor : 1
+}
+
+export function release(dx: number, dy: number, aimed: boolean) {
+  if (Math.hypot(dx, dy) >= dragThreshold) return 'aimed'
+  return aimed ? 'cancel' : 'tap'
+}
+

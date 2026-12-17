@@ -9,7 +9,7 @@ const runner = new Path2D('M18 0 L3 14 L-5 14 L9 0 L-5 -14 L3 -14 Z M3 0 L-10 13
 
 type Scene = {
   width: number, height: number, scale: number, hud: number, player: Point, end: Point, trail?: Point,
-  stats: Stats, time: number, enemies: Enemy[], sparks: Spark[], shield: number, shake: number,
+  stats: Stats, time: number, enemies: Enemy[], sparks: Spark[], shield: number, shake: number, aiming: boolean,
 }
 
 export function draw(c: CanvasRenderingContext2D, scene: Scene) {
@@ -38,9 +38,9 @@ export function draw(c: CanvasRenderingContext2D, scene: Scene) {
   c.moveTo(player.x, player.y)
   c.lineTo((trail ?? end).x, (trail ?? end).y)
   c.strokeStyle = trail ? lime : stats.cooldown ? '#ffffff44' : '#c0ff49aa'
-  c.lineWidth = trail ? 9 : 1.5
+  c.lineWidth = trail ? 9 : scene.aiming ? 4 : 1.5
   c.stroke()
-  if (!trail) ring(end, 4, stats.cooldown ? '#ffffff55' : lime)
+  if (!trail) ring(end, scene.aiming ? 11 : 4, stats.cooldown ? '#ffffff55' : lime)
   for (const e of scene.enemies) {
     c.save()
     const color = e.runner ? '#ffb34a' : coral
@@ -86,7 +86,7 @@ export function draw(c: CanvasRenderingContext2D, scene: Scene) {
   c.font = hud ? 'bold 22px Arial' : 'bold 15px Arial'
   if (time < 3.5 && !stats.score && stats.lives === 3) {
     c.fillStyle = 'white'
-    c.fillText(hud ? 'Dokun ve içinden geç' : 'Tıkla: içinden geç', width / 2, height / 2 - 55)
+    c.fillText(hud ? 'Basılı tut, sürükle, bırak' : 'Tıkla: içinden geç', width / 2, height / 2 - 55)
   }
   c.restore()
   c.textAlign = 'center'

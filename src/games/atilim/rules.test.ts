@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { aimPoint, arena, damage, difficulty, endpoint, hit, initial, resolveDash, tickCooldown } from './rules'
+import { aimPoint, arena, damage, difficulty, endpoint, hit, initial, release, resolveDash, slowFactor, tickCooldown, timeScale } from './rules'
 
 const start = { x: 50, y: 50 }
 const end = { x: 150, y: 150 }
@@ -60,3 +60,17 @@ test('touch aim and dash range follow the scaled arena below the HUD', () => {
   }
   expect(arena(800, 600, false)).toEqual({ width: 800, height: 600, scale: 1, hud: 0 })
 })
+
+test('a short touch taps, a drag aims and dragging back cancels', () => {
+  expect(release(3, 4, false)).toBe('tap')
+  expect(release(0, -40, true)).toBe('aimed')
+  expect(release(2, 2, true)).toBe('cancel')
+})
+
+test('slow motion needs a held, ready dash and runs out', () => {
+  expect(timeScale(0.05, true)).toBe(1)
+  expect(timeScale(0.5, true)).toBe(slowFactor)
+  expect(timeScale(0.5, false)).toBe(1)
+  expect(timeScale(2, true)).toBe(1)
+})
+

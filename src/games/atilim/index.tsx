@@ -95,7 +95,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
           </div>
         </> : <>
           <h1 className="at-title">ATILIM</h1>
-          <p className="at-copy"><span className="at-mouse">İmleçle nişan al.</span><span className="at-touch">Dokunduğun yöne atıl.</span> Düşmanların içinden geç.<br/>
+          <p className="at-copy"><span className="at-mouse">İmleçle nişan al.</span><span className="at-touch">Basılı tut, sürükleyip nişan al, bırak.</span> Düşmanların içinden geç.<br/>
             <strong className="at-accent">İsabetle hemen tekrar atıl.</strong> Iskalarsan 0,8 sn beklersin.</p>
         </>}
         <button className="at-start" onClick={start}>
