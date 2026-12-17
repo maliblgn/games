@@ -5,7 +5,9 @@ import { vibrate } from '../../shared/feedback'
 import { PauseControl } from '../../shared/screens'
 import { useSettings } from '../../shared/settings'
 import { breezeSound, chime, melody, silence, turnSound, thud, whistle } from './audio'
+import type { Link } from '../../online/rooms'
 import * as art from './draw'
+import { useSivlilikOnline } from './online'
 import {
   arm, botChoice, botPower, fly, GOAL, HEIGHT, HOMES, initial, points, powers, shoot, WIDTH, windOf,
   type Flight, type Level, type Power, type Side, type State,
@@ -21,6 +23,7 @@ const skills: Record<Power, { name: string, Icon: typeof Flame }> = {
 }
 const levels: Level[] = ['Kolay', 'Orta', 'Zor']
 type Setup = { bot: Side | null, level: Level }
+type Online = { net: ReturnType<typeof useSivlilikOnline>, side: Side, names: [string, string] }
 
 export default function Game({ onExit }: { onExit: () => void }) {
   const [solo, setSolo] = useState(true)
@@ -63,12 +66,19 @@ export default function Game({ onExit }: { onExit: () => void }) {
         <button className="sv-start" onClick={() => { turnSound(0); setRound(1) }}>
           Şivlilik Başlasın <ChevronRight size={22}/>
         </button>
+        <a className="sv-room" href="#/oda/sivlilik"><Users size={18}/> İki ayrı cihazdan oda kur</a>
       </motion.div>
     </section>
   </main>
 }
 
 const sides = [0, 1] as const
+
+export function Online({ link, onExit }: { link: Link, onExit: () => void }) {
+  const net = useSivlilikOnline(link)
+  return <Match key={net.round} setup={{ bot: null, level: 'Orta' }} online={{ net, side: link.side, names: link.names }}
+    onExit={onExit} restart={net.rematch}/>
+}
 
 function Backdrop() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -100,9 +110,11 @@ function Portrait({ side }: { side: Side }) {
   return <span className="sv-face" aria-hidden="true"><canvas width="280" height="280" ref={ref}/></span>
 }
 
-function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, restart: () => void }) {
+function Match({ setup, online, onExit, restart }: {
+  setup: Setup, online?: Online, onExit: () => void, restart: () => void
+}) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [state, setState] = useState<State>(() => initial(Math.random() * 2 ** 32 >>> 0))
+  const [state, setState] = useState<State>(() => online?.net.state ?? initial(Math.random() * 2 ** 32 >>> 0))
   const [flying, setFlying] = useState(false)
   const [message, setMessage] = useState('')
   const [paused, setPaused] = useState(false)
@@ -110,13 +122,17 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
   const [popup, setPopup] = useState<{ label: string, score: number, x: number } | null>(null)
   const [finished, setFinished] = useState(false)
   const meter = useRef<HTMLDivElement>(null)
-  const human = state.winner === null && !flying && !paused && state.turn !== setup.bot
+  const human = state.winner === null && !flying && !paused &&
+    (online ? online.net.canAct && state.turn === online.side : state.turn !== setup.bot)
+  const net = useRef(online?.net)
+  net.current = online?.net
+  const isOnline = !!online
 
   // The animation loop reads and writes this without re-rendering React every frame.
   const world = useRef({
     state, paused, reduced, time: 0, charge: -1, cheer: [0, 0], shake: 0, wait: 0,
     shot: null as null | { flight: Flight, power: number },
-    sparks: [] as art.Spark[], threw: [-9, -9],
+    sparks: [] as art.Spark[], threw: [-9, -9], played: 0,
     poses: [{ action: 'idle', since: 0 }, { action: 'idle', since: 0 }] as { action: art.Action, since: number }[],
   })
   world.current.reduced = reduced
@@ -126,16 +142,24 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
     setState(next)
   }, [])
 
-  const throwTreat = useCallback((power: number) => {
+  const animate = useCallback((side: Side, power: number, wind: number, big: boolean) => {
     const w = world.current
-    if (w.shot || w.state.winner !== null) return
-    w.shot = { flight: fly(w.state.turn, power, windOf(w.state), w.state.armed === 'big'), power }
-    w.threw[w.state.turn] = w.time
+    w.shot = { flight: fly(side, power, wind, big), power }
+    w.threw[side] = w.time
     w.charge = -1
     setFlying(true)
     setMessage('')
     whistle()
   }, [])
+
+  const throwTreat = useCallback((power: number) => {
+    const w = world.current
+    if (w.shot || w.state.winner !== null) return
+    if (net.current) {
+      w.charge = -1
+      net.current.shoot(power)
+    } else animate(w.state.turn, power, windOf(w.state), w.state.armed === 'big')
+  }, [animate])
 
   useEffect(() => {
     const ctx = canvas.current!.getContext('2d')!
@@ -164,6 +188,7 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
         x: Math.min(82, Math.max(18, at.x / WIDTH * 100)),
       })
       w.shot = null
+      net.current?.land(w.played)
       w.wait = end === 'hit' ? 1.05 : .8
       progress = 0
       commit(next)
@@ -183,6 +208,18 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
       const closeHit = path && w.shot?.flight.end === 'hit' && progress >= path.length - 9
       const sceneDt = !w.reduced && (closeHit || w.shake > .21) ? dt * .36 : dt
       w.time += sceneDt
+      const room = net.current
+      if (room && !w.shot && w.wait <= 0) {
+        const next = room.shot
+        // A landed shot stays listed until React re-renders, so it is skipped by id.
+        if (!next) {
+          if (w.state !== room.state) commit(room.state)
+        } else if (next.id > w.played) {
+          w.played = next.id
+          commit(next.before)
+          animate(next.side, next.power, next.wind, next.big)
+        }
+      }
       if (w.wait > 0) {
         w.wait -= dt
         if (w.wait <= 0) {
@@ -281,7 +318,7 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
       cancelAnimationFrame(frame)
       silence()
     }
-  }, [setup.bot, setup.level, commit, throwTreat])
+  }, [setup.bot, setup.level, commit, throwTreat, animate])
 
   useEffect(() => {
     if (!sound || paused) silence()
@@ -291,6 +328,7 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
   const press = useCallback(() => {
     const w = world.current
     if (w.paused || w.wait > 0 || w.shot || w.state.winner !== null || w.state.turn === setup.bot || w.charge >= 0) return
+    if (net.current && !net.current.canAct) return
     w.charge = 0
   }, [setup.bot])
   const release = useCallback(() => {
@@ -340,7 +378,8 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
         <Portrait side={side}/>
         <div className="sv-name">
           <b>{names[side]}</b>
-          <small><em>Neşe · </em>{setup.bot === side ? 'Bot · ' + setup.level : setup.bot === null ? side + 1 + '. oyuncu' : 'Sen'}</small>
+          <small><em>Neşe · </em>{online ? (online.side === side ? 'Sen · ' : '') + online.names[side]
+            : setup.bot === side ? 'Bot · ' + setup.level : setup.bot === null ? side + 1 + '. oyuncu' : 'Sen'}</small>
         </div>
         <div className="sv-bar" role="progressbar" aria-label={names[side] + ' neşe'} aria-valuenow={state.bars[side]}>
           <motion.i animate={{ width: state.bars[side] / GOAL * 100 + '%' }} initial={false}
@@ -355,7 +394,13 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
           const label = name + (used ? ' · Kullanıldı' : armed ? ' · Etkin' : '')
           return <button key={p} title={label} aria-label={label} data-armed={armed} data-used={used}
             disabled={!human || state.turn !== side || !!state.armed || used}
-            onClick={e => { e.currentTarget.blur(); commit(arm(world.current.state, p)); setMessage(name); chime(false) }}>
+            onClick={e => {
+              e.currentTarget.blur()
+              if (online) online.net.arm(p)
+              else commit(arm(world.current.state, p))
+              setMessage(name)
+              chime(false)
+            }}>
             <Icon size={16}/><span>{name}</span></button>
         })}</div>
       </section>)}
@@ -375,12 +420,14 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
     </div>
     <div className="sv-hold" {...controls}>
       <div ref={meter}/>
-      <span>{flying ? popup ? popup.label : 'İkram havada…' : <>
+      <span>{state.winner !== null ? 'Gece tamamlandı' : flying ? popup ? popup.label : 'İkram havada…' : <>
         {message ? message + ' · ' : human && <kbd>Boşluk</kbd>}
-        {human ? 'Basılı tut, gücü ayarla, bırak' : 'Bot hazırlanıyor…'}
+        {human ? 'Basılı tut, gücü ayarla, bırak' : isOnline ? 'Rakibin sırası…' : 'Bot hazırlanıyor…'}
       </>}</span>
     </div>
-    {winner === null && <PauseControl onPause={onPause} onRestart={restart} onExit={onExit}/>}
+    {winner === null && (online ? <button className="salon-pause" aria-label="Odadan çık" onClick={() => {
+      if (window.confirm('Odadan çıkılsın mı?')) onExit()
+    }}><ArrowLeft size={21}/></button> : <PauseControl onPause={onPause} onRestart={restart} onExit={onExit}/>)}
     {finished && winner !== null && <div className="sv-finale">
       <Lanterns finale/>
       <motion.section className={'sv-p' + winner} initial={reduced ? false : { opacity: 0, y: 40, scale: .9 }}

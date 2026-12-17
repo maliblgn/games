@@ -446,3 +446,15 @@
   .sv-name small { font-size: 9px; }
   .sv-cards strong { font-size: 13px; }
 }
+
+.sv .sv-room {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid #fef3c742;
+  border-radius: 12px;
+  color: #fef3c7;
+  background: #151d3acc;
+}
