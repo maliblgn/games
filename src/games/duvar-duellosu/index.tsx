@@ -82,6 +82,13 @@ const legal = (actions: Action[]) => {
   let state = initial()
   return actions.every(action => state !== (state = play(state, action)))
 }
+const rules = {
+  legal,
+  turn: (actions: Action[]) => {
+    const state = replay(actions)
+    return state.winner === null ? state.turn : null
+  },
+}
 
 function Match({ level, timed, onExit, restart, link }: Props & {
   level: Level | null, timed: boolean, restart: () => void, link?: Link
@@ -138,18 +145,19 @@ function Match({ level, timed, onExit, restart, link }: Props & {
 
   const send = link?.send
   const listen = link?.listen
+  const side = link?.side
   useEffect(() => {
     if (!send || !listen) return
     const stop = listen(message => {
       const incoming = message as Turns<Action>
       if (!Array.isArray(incoming?.actions)) return
-      const next = merge(latest.current, incoming, legal)
+      const next = merge(latest.current, incoming, side ? 0 : 1, rules)
       if (next !== latest.current) commit(next)
       else if (isStale(latest.current, incoming)) send(latest.current)
     })
     send(latest.current)
     return stop
-  }, [send, listen, commit])
+  }, [send, listen, side, commit])
 
   const report = useRef(link?.report)
   report.current = link?.report

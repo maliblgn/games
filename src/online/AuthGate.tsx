@@ -11,7 +11,7 @@ export function Privacy() {
     <summary>Hangi bilgiler saklanır?</summary>
     <p>Kullanıcı adın, avatarın, şifrenin geri çevrilemez özeti, skorların ve maç sonuçların Frankfurt'taki
       sunucuda saklanır. Kullanıcı adı, avatar ve skorlar diğer oyunculara görünür. E-posta istenmez.
-      Kayıt sırasında kötüye kullanımı sınırlamak için IP adresinin özeti kısa süreli tutulur.
+      Kayıt sırasında kötüye kullanımı sınırlamak için IP adresinin özeti geçici olarak tutulur ve sonraki kayıtlarda silinir.
       Hesabını menüden sildiğinde profilin ve skorların da silinir.</p>
   </details>
 }

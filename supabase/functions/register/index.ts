@@ -2,8 +2,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const DOMAIN = 'users.games.muhammedalibilgin.com'
-const LIMIT_PER_HOUR = 8
-const GLOBAL_LIMIT_PER_HOUR = 200
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -33,14 +31,9 @@ Deno.serve(async (req: Request) => {
   const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',').pop()?.trim() ?? 'unknown'
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret.slice(-16) + ip))
   const ipHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
-  const since = new Date(Date.now() - 3600_000).toISOString()
-  await admin.from('signup_attempts').delete().lt('created_at', since)
-  const { count } = await admin.from('signup_attempts')
-    .select('*', { count: 'exact', head: true }).eq('ip_hash', ipHash)
-  if ((count ?? 0) >= LIMIT_PER_HOUR) return reply(429, 'rate')
-  const total = await admin.from('signup_attempts').select('*', { count: 'exact', head: true })
-  if ((total.count ?? 0) >= GLOBAL_LIMIT_PER_HOUR) return reply(429, 'rate')
-  await admin.from('signup_attempts').insert({ ip_hash: ipHash })
+  const slot = await admin.rpc('take_signup_slot', { p_ip_hash: ipHash })
+  if (slot.error) return reply(503, 'busy')
+  if (!slot.data) return reply(429, 'rate')
 
   const { data: taken } = await admin.from('profiles').select('id').eq('username', username).maybeSingle()
   if (taken) return reply(409, 'taken')

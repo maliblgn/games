@@ -5,6 +5,6 @@ export const colors = { cyan: '#68f6ff', violet: '#cba3ff', lime: '#c0ff49', amb
 
 export function Avatar({ value, size = 22 }: { value: string, size?: number }) {
   const [icon, color] = value.split('-')
-  const Icon = icons[icon as keyof typeof icons] ?? Gamepad2
-  return <Icon size={size} color={colors[color as keyof typeof colors] ?? colors.cyan} aria-hidden="true"/>
+  const Icon = Object.hasOwn(icons, icon) ? icons[icon as keyof typeof icons] : Gamepad2
+  return <Icon size={size} color={Object.hasOwn(colors, color) ? colors[color as keyof typeof colors] : colors.cyan} aria-hidden="true"/>
 }

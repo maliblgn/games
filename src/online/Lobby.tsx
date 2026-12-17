@@ -96,7 +96,10 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
         setHere(!!id)
         if (!id || id === asked) return
         asked = id
-        supabase.from('profiles').select('username').eq('id', id).maybeSingle().then(({ data }) => {
+        // Presence keys are chosen by the client, so only the other member of the room row counts.
+        supabase.from('rooms').select('host_id, guest_id').eq('id', room.id).maybeSingle().then(async ({ data: row }) => {
+          if (!row || id !== (side ? row.host_id : row.guest_id)) return
+          const { data } = await supabase.from('profiles').select('username').eq('id', id).maybeSingle()
           if (current) setRival({ id, name: data?.username ?? 'Rakip' })
         })
       },
@@ -105,7 +108,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
       current = false
       channel.current?.close()
     }
-  }, [room, profile.id])
+  }, [room, profile.id, side])
 
   const invite = `${location.origin}/#/oda/${room.game}/${room.code}`
   const { Game } = games[room.game]
@@ -131,6 +134,6 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
   }
   return <>
     <Suspense fallback={null}><Game key={rival.id} link={{ ...link, side, names, report }} onExit={onExit}/></Suspense>
-    {!here && <p className="room-lost" role="status">Rakibin bağlantısı koptu, bekleniyor…</p>}
+    {!here && <p className="room-lost" role="status">Rakip ayrıldı ya da bağlantısı koptu.</p>}
   </>
 }
