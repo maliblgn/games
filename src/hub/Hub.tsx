@@ -82,7 +82,7 @@ export function Hub() {
   ]
 
   const duels = [
-    { name: 'Tug-of-Type', path: 'tug-of-type', input: 'Ortak klavye', Icon: Keyboard,
+    { name: 'Tug-of-Type', path: 'tug-of-type', input: 'Klavye', Icon: Keyboard,
       description: 'Kelime yaz, plazma küresini rakibe it.', record: '' },
     { name: 'Neon Sumo', path: 'neon-sumo', input: 'Tek tuş', Icon: Disc3,
       description: 'Atıl, çarp, rakibi arenadan dışarı it.', record: '' },

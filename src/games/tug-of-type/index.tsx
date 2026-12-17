@@ -7,8 +7,11 @@ import { PauseControl, VersusResult } from '../../shared/screens'
 import { useSettings } from '../../shared/settings'
 import { goal, keys, newRound, owner, pick, press, target, wpm, type Language, type Round } from './rules'
 import './style.css'
+import type { Link } from '../../online/rooms'
+import { useDuel } from '../../online/duel'
+import { lobby, playTug, preview } from './online'
 
-function Arena({ round, still }: { round: Round, still: boolean }) {
+function Arena({ round, still, link }: { round: Round, still: boolean, link?: Link }) {
   const { players, position, winner } = round
   const pushes = players[0].completed + players[1].completed
   return <div className={"tug-field" + (pushes ? pushes % 2 ? " tug-odd" : " tug-even" : "") + (winner !== null ? " tug-win" : "")}>
@@ -23,7 +26,7 @@ function Arena({ round, still }: { round: Round, still: boolean }) {
     </div>
     <div className="tug-pair">
       {players.map((p, i) => <section key={i} className={'tug-card tug-p' + i}>
-        <b>{i + 1}. OYUNCU</b>
+        <b>{link ? link.side === i ? 'SEN' : link.names[i] : (i + 1) + '. OYUNCU'}</b>
         <div className="tug-word" key={p.completed}>
           <div key={p.errors} className={p.clean ? undefined : 'tug-miss'}>
             <span>{p.word.slice(0, p.typed)}</span><u>{p.word[p.typed]}</u>{p.word.slice(p.typed + 1)}
@@ -34,6 +37,60 @@ function Arena({ round, still }: { round: Round, still: boolean }) {
           <>Seri {p.combo}/3</>}</div>
       </section>)}
     </div>
+  </div>
+}
+
+export function Online({ link, onExit }: { link: Link, onExit: () => void }) {
+  const [game, act] = useDuel(link, lobby, playTug, preview)
+  const [language, setLanguage] = useState<Language>('tr')
+  const [best, setBest] = useState<3 | 5>(3)
+  const { reducedMotion } = useSettings()
+  const { field, scores, winner } = game
+  const playing = field?.winner === null
+  useEffect(() => {
+    if (!playing) return
+    function key(e: KeyboardEvent) {
+      if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || !owner(e.key, game.language)) return
+      e.preventDefault()
+      if (!e.repeat) act({ key: e.key })
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [playing, act, game.language])
+
+  return <div lang="tr" className={'tug-root tug-online' + (reducedMotion ? ' tug-still' : '')}>
+    <button className="tug-back" onClick={onExit}>Odadan çık</button>
+    {!field ? <main className="tug-menu">
+      <h1><span className="tug-p0">TUG</span><small>OF</small><span className="tug-p1">TYPE</span></h1>
+      <p>{link.names.join(' · ')}<br/>Kendi kelimeni yaz, küreyi rakibe it. Üç hatasız kelimeden sonra itişin ikiye katlanır.</p>
+      {link.side ? game.ready ? <p>Oda sahibi bekleniyor…</p> :
+        <button className="tug-start" onClick={() => act('ready')}>Hazırım</button> : <>
+        <div className="tug-options">
+          <fieldset><legend>Kelime dili</legend>{(['tr','en'] as const).map(lang =>
+            <button key={lang} aria-pressed={language === lang} onClick={() => setLanguage(lang)}>
+              {lang === 'tr' ? 'Türkçe' : 'İngilizce'}</button>)}</fieldset>
+          <fieldset><legend>Tur sayısı</legend>{([3,5] as const).map(n =>
+            <button key={n} aria-pressed={best === n} onClick={() => setBest(n)}>{n === 3 ? '3’te 2' : '5’te 3'}</button>)}</fieldset>
+        </div>
+        <button className="tug-start" disabled={!game.ready} onClick={() => act({ language, best })}>
+          {game.ready ? 'Düelloyu Başlat' : 'Rakip bekleniyor…'}</button>
+      </>}
+    </main> : <>
+      <div className="tug-hud">{scores.join(' – ')} · İlk {target(game.best)} tur</div>
+      <Arena key={game.step} round={field} still={reducedMotion} link={link}/>
+      {playing ? <input autoFocus autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false}
+        lang={game.language} aria-label="Kelimeyi yaz" placeholder="Klavyeyi açmak için dokun"
+        onPaste={e => e.preventDefault()} onChange={e => {
+          if ((e.nativeEvent as InputEvent).isComposing) return
+          for (const key of e.target.value) if (owner(key, game.language)) act({ key })
+          e.target.value = ''
+        }}/> : <div className="salon-overlay"><section className="salon-panel">
+        <h2>{link.names[field.winner!]} {winner === null ? 'turu aldı' : 'maçı kazandı'}</h2>
+        <p>{scores.join(' – ')}</p>
+        <button onClick={() => act('next')}>{winner === null ? 'Sonraki tur' : 'Rövanş'}</button>
+        <button onClick={onExit}>Odadan çık</button>
+      </section></div>}
+    </>}
   </div>
 }
 

@@ -102,4 +102,6 @@
 @keyframes qd-impact { 10% { transform: translateY(-5px); box-shadow: inset 0 0 40vw #ffffffae; } 40% { transform: translateY(4px); } }
 
 .qd-tap { display:none; }
+.qd-online .qd-side b { overflow-wrap:anywhere; font-size:clamp(14px,2.8vw,26px) }
+.qd-leave { position:absolute; top:8px; left:50%; transform:translateX(-50%); padding:10px; font-size:13px }
 @media (pointer:coarse) { .qd-key { display:none; } .qd-tap { display:inline; } }
