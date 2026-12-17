@@ -1,11 +1,15 @@
+import { sound, vibrate } from '../../shared/feedback'
+import { getSettings } from '../../shared/settings'
 import { HZ, initial, press, step } from './rules'
 import { draw, type Effect } from './render'
 
-export type Result = { score: number, wave: number }
+export type Result = { score: number, wave: number, best: number }
 
 export function play(canvas: HTMLCanvasElement, reflect: HTMLButtonElement, finish: (result: Result) => void) {
   const ctx = canvas.getContext('2d')!
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let paused = false
+  let best = 0
   let state = initial()
   let effects: Effect[] = []
   let width = 0, height = 0
@@ -24,7 +28,7 @@ export function play(canvas: HTMLCanvasElement, reflect: HTMLButtonElement, fini
   }
 
   function update(now: number) {
-    if (document.hidden || !state.lives) return
+    if (paused || document.hidden || !state.lives) return
     remainder += Math.min(100, Math.max(0, now - last)) * HZ / 1000
     last = Math.max(now, last)
     while (remainder >= 1 && state.lives) {
@@ -33,19 +37,30 @@ export function play(canvas: HTMLCanvasElement, reflect: HTMLButtonElement, fini
       const next = step({ ...state, angle: state.angle + turn * 5 / HZ })
       state = next.state
       effects = effects.filter(e => ++e.age < 36)
-      for (const burst of next.bursts) effects.push({ ...burst, age: 0 })
+      for (const burst of next.bursts) {
+        effects.push({ ...burst, age: 0 })
+        if (burst.kind === 'hit') {
+          sound('error')
+          vibrate('error')
+        } else if (burst.kind === 'reflect') {
+          best = Math.max(best, state.combo)
+          sound('hit')
+          vibrate('hit')
+        } else if (burst.kind === 'break') sound('score')
+      }
     }
   }
 
   function loop(now: number) {
+    if (paused || document.hidden) return
     update(now)
-    draw(ctx, width, height, state, effects, motion.matches, mobile.matches)
+    draw(ctx, width, height, state, effects, motion.matches || getSettings().reducedMotion, mobile.matches)
     if (state.lives) frame = requestAnimationFrame(loop)
-    else finish({ score: state.score, wave: state.wave })
+    else finish({ score: state.score, wave: state.wave, best })
   }
 
   function pointer(event: PointerEvent) {
-    if (document.hidden) return
+    if (paused || document.hidden) return
     if (event.pointerType === 'touch') {
       if (event.type === 'pointerdown' && finger === null) {
         finger = event.pointerId
@@ -66,13 +81,13 @@ export function play(canvas: HTMLCanvasElement, reflect: HTMLButtonElement, fini
   }
 
   function deflect(event: PointerEvent) {
-    if (document.hidden || event.button !== 0) return
+    if (paused || document.hidden || event.button !== 0) return
     update(performance.now())
     state = press(state)
   }
 
   function key(event: KeyboardEvent) {
-    if (document.hidden || !['ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) return
+    if (paused || document.hidden || !['ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) return
     event.preventDefault()
     if (event.repeat) return
     update(performance.now())
@@ -87,6 +102,15 @@ export function play(canvas: HTMLCanvasElement, reflect: HTMLButtonElement, fini
     last = performance.now()
   }
 
+  function setPaused(value: boolean) {
+    if (paused === value) return
+    paused = value
+    reflect.disabled = paused
+    cancelAnimationFrame(frame)
+    resetInput()
+    if (!paused) frame = requestAnimationFrame(loop)
+  }
+
   resize()
   frame = requestAnimationFrame(loop)
   const controller = new AbortController()
@@ -95,14 +119,15 @@ export function play(canvas: HTMLCanvasElement, reflect: HTMLButtonElement, fini
   window.addEventListener('keydown', key, options)
   window.addEventListener('keyup', key, options)
   window.addEventListener('blur', resetInput, options)
-  document.addEventListener('visibilitychange', resetInput, options)
   canvas.addEventListener('pointermove', pointer, options)
   canvas.addEventListener('pointerdown', pointer, options)
   canvas.addEventListener('pointerup', release, options)
   canvas.addEventListener('pointercancel', release, options)
   reflect.addEventListener('pointerdown', deflect, options)
-  return () => {
+  function stop() {
+    reflect.disabled = false
     cancelAnimationFrame(frame)
     controller.abort()
   }
+  return { setPaused, stop }
 }

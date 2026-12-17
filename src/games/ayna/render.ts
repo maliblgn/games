@@ -32,7 +32,7 @@ export function draw(c: CanvasRenderingContext2D, w: number, h: number, s: State
 
   c.textBaseline = 'middle'
   c.textAlign = 'left'
-  const left = mobile ? 56 : margin
+  const left = 56
   const center = w / 2 + (left - margin) / 2
   label('CAN', left, margin, rose)
   for (let i = 0; i < 3; i++) {
@@ -120,7 +120,7 @@ export function draw(c: CanvasRenderingContext2D, w: number, h: number, s: State
   dot(0, 0, 7, white)
   c.restore()
   if (s.cooldown) arc(24, gold, 3, 0, 2 * Math.PI * s.cooldown / COOLDOWN)
-  for (const e of effects) {
+  if (!reduce) for (const e of effects) {
     c.save()
     c.rotate(e.angle)
     c.translate(e.radius, 0)

@@ -1,64 +1,66 @@
-import { useEffect, useRef, useState } from 'react'
+import { sound } from '../../shared/feedback'
+import { readRecord, saveRecord } from '../../shared/records'
+import { PauseControl, ResultScreen } from '../../shared/screens'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { play, type Result } from './game'
 import './style.css'
 
-const key = 'ayna:record'
-
-function readRecord() {
-  try { return Number(localStorage.getItem(key)) || 0 }
-  catch { return 0 }
-}
+const recordKey = 'ayna:record'
 
 export default function Game({ onExit }: { onExit: () => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const [record, setRecord] = useState(readRecord)
-  const [playing, setPlaying] = useState(false)
-  const [result, setResult] = useState<Result | null>(null)
-
+  const [round, setRound] = useState(0)
+  const [result, setResult] = useState<(Result & { record: number, isNew: boolean }) | null>(null)
+  const playing = round > 0 && !result
   const reflect = useRef<HTMLButtonElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const engine = useRef<ReturnType<typeof play> | null>(null)
+  const pause = useCallback((paused: boolean) => engine.current?.setPaused(paused), [])
 
   function start() {
+    sound('start')
     setResult(null)
-    setPlaying(true)
+    setRound(n => n + 1)
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!playing) return
-    return play(canvas.current!, reflect.current!, end => {
-      setPlaying(false)
-      setResult(end)
-      if (end.score > record) {
-        setRecord(end.score)
-        try { localStorage.setItem(key, String(end.score)) }
-        catch { /* Rekor oturum boyunca bellekte kalır. */ }
-      }
+    const game = play(canvas.current!, reflect.current!, next => {
+      const best = saveRecord(recordKey, next.score)
+      sound(best.isNew ? 'record' : 'end')
+      setResult({ ...next, ...best })
     })
-  }, [playing, record])
+    engine.current = game
+    return () => {
+      game.stop()
+      engine.current = null
+    }
+  }, [playing, round])
 
   useEffect(() => {
-    function handle(event: KeyboardEvent) {
+    function key(event: KeyboardEvent) {
       if (event.repeat) return
       if (event.key === 'Escape') {
-        if (playing) setPlaying(false)
-        else onExit()
+        if (!playing) onExit()
       } else if (!playing && event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault()
         start()
       }
     }
-    window.addEventListener('keydown', handle)
-    return () => window.removeEventListener('keydown', handle)
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
   }, [playing, onExit])
 
   return <div className="ay-arena" lang="tr">
     {playing ? <div className="ay-play">
       <canvas ref={canvas} className="ay-canvas" aria-label="Ayna oyun alanı"/>
-      <button className="ay-exit" aria-label="Oyun menüsüne dön" onClick={() => setPlaying(false)}>←</button>
+      <PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>
       <button className="ay-reflect" ref={reflect}>SEKTİR</button>
-    </div> : <>
+    </div> : result ? <ResultScreen score={result.score} record={result.record} isNew={result.isNew}
+      stats={{ Dalga: result.wave, 'En uzun kombo': '×' + result.best }}
+      onRestart={start} onExit={onExit}/> : <>
       <div className="ay-bar">
         <button className="ay-back" onClick={onExit}>← Ana ekran</button>
-        <span className="ay-record">REKOR {record}</span>
+        <span className="ay-record">REKOR {readRecord(recordKey)}</span>
       </div>
       <div className="ay-menu">
         <svg className="ay-emblem" viewBox="0 0 400 156" fill="none" aria-hidden="true">
@@ -76,15 +78,14 @@ export default function Game({ onExit }: { onExit: () => void }) {
           <circle cx="147" cy="78" r="8" fill="#fff"/>
           <circle cx="253" cy="78" r="8" fill="#fff"/>
         </svg>
-        <h1 className="ay-title">{result ? 'OYUN BİTTİ' : 'AYNA'}</h1>
-        {result ? <p className="ay-copy">Dalga {result.wave} · <strong className="ay-accent">{result.score} puan</strong></p> :
-          <p className="ay-copy"><span className="ay-desktop">Kalkanı imleçle veya yön tuşlarıyla mermiye çevir.<br/>
-            Çarpmadan hemen önce <strong className="ay-accent">tıkla veya Boşluk’a bas</strong>, mermiyi geri gönder.</span>
-            <span className="ay-touch">Kalkanı çevirmek için sürükle.<br/>
-              Mermi turkuaz olunca <strong className="ay-accent">SEKTİR</strong> düğmesine dokun.</span>
-          </p>}
+        <h1 className="ay-title">AYNA</h1>
+        <p className="ay-copy"><span className="ay-desktop">Kalkanı imleçle veya yön tuşlarıyla mermiye çevir.<br/>
+          Çarpmadan hemen önce <strong className="ay-accent">tıkla veya Boşluk’a bas</strong>, mermiyi geri gönder.</span>
+          <span className="ay-touch">Kalkanı çevirmek için sürükle.<br/>
+            Mermi turkuaz olunca <strong className="ay-accent">SEKTİR</strong> düğmesine dokun.</span>
+        </p>
         <button className="ay-start" onClick={start}>
-          {result ? 'Tekrar oyna' : 'Başla'} <kbd className="ay-key">ENTER ↵</kbd>
+          Başla <kbd className="ay-key">ENTER ↵</kbd>
         </button>
       </div>
     </>}
