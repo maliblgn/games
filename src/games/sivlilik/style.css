@@ -54,22 +54,11 @@
   48% { transform: translate(26px, -56dvh) rotate(8deg); }
   100% { transform: translate(-12px, -120dvh) rotate(-4deg) scale(.6); opacity: .4; }
 }
-.sv-back, .sv-row, .sv-row button, .sv-cards small, .sv-start {
+.sv-row, .sv-row button, .sv-cards small, .sv-start {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-}
-.sv-back {
-  position: absolute;
-  top: max(10px, env(safe-area-inset-top));
-  left: max(12px, env(safe-area-inset-left));
-  font-size: 13px;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--edge);
-  border-radius: 24px;
-  background: #0d1228b3;
 }
 .sv-menu section { width: min(92%, 440px); }
 .sv-title small::before, .sv-title small::after {
@@ -402,7 +391,6 @@
   .sv-cards .sv-face { width: min(27vw, 14dvh); }
   .sv-cards button { padding: 10px 0 8px; gap: 3px; }
   .sv-title h1 { font-size: min(17vw, 10dvh); }
-  .sv-back { top: 4px; min-height: 34px; }
 }
 @media (max-height: 560px) and (min-width: 500px) {
   .sv-menu { padding: 0; }
