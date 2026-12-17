@@ -2,7 +2,9 @@ import { ARCH, GROUND, HEIGHT, HOMES, LAUNCH_Y, WIDTH, type Point, type Side } f
 
 type Ctx = CanvasRenderingContext2D
 type Fill = string | CanvasGradient
-export type Mood = { cheer: number, charge: number, active: boolean }
+export type Action = 'idle' | 'aim' | 'charge' | 'throw' | 'happy' | 'win' | 'lose'
+// age is the number of seconds since the action began.
+export type Pose = { action: Action, age: number, charge: number }
 
 const unit = (i: number, k: number) => Math.abs((Math.sin(i * 127.1 + k * 311.7) * 43758.5453) % 1)
 
@@ -128,7 +130,11 @@ export function ground(ctx: Ctx) {
 }
 
 // Side 0 is Mevlana, side 1 is Sultan Alaeddin; the second is mirrored to face left.
-export function character(ctx: Ctx, side: Side, time: number, mood: Mood) {
+export function character(ctx: Ctx, side: Side, time: number, pose: Pose) {
+  const mood = {
+    cheer: pose.action === 'happy' || pose.action === 'win' ? Math.max(.1, 1.5 - pose.age % 1.5) : 0,
+    charge: pose.charge, active: pose.action === 'aim' || pose.action === 'charge',
+  }
   const jump = mood.cheer > 0 ? Math.abs(Math.sin(mood.cheer * 9)) * 26 * Math.min(1, mood.cheer) : 0
   ctx.save()
   ctx.translate(HOMES[side], GROUND - jump + Math.sin(time * 2 + side * 2) * 1.5)

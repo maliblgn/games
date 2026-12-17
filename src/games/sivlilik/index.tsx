@@ -67,7 +67,8 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
   const world = useRef({
     state, paused, reduced, time: 0, charge: -1, cheer: [0, 0], shake: 0, wait: 0,
     shot: null as null | { flight: Flight, power: number },
-    sparks: [] as art.Spark[],
+    sparks: [] as art.Spark[], threw: [-9, -9],
+    poses: [{ action: 'idle', since: 0 }, { action: 'idle', since: 0 }] as { action: art.Action, since: number }[],
   })
   world.current.reduced = reduced
 
@@ -80,6 +81,7 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
     const w = world.current
     if (w.shot || w.state.winner !== null) return
     w.shot = { flight: fly(w.state.turn, power, windOf(w.state), w.state.armed === 'big'), power }
+    w.threw[w.state.turn] = w.time
     w.charge = -1
     setFlying(true)
     setMessage('')
@@ -162,7 +164,13 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
       art.arch(ctx)
       for (const side of [0, 1] as Side[]) {
         const active = !over && state.turn === side
-        art.character(ctx, side, w.time, { cheer: w.cheer[side], charge: active ? Math.max(0, w.charge) : 0, active })
+        const action: art.Action = over ? (state.winner === side ? 'win' : 'lose')
+          : w.cheer[side] > 0 ? 'happy' : w.time - w.threw[side] < .6 ? 'throw'
+            : !active ? 'idle' : w.charge >= 0 ? 'charge' : 'aim'
+        const pose = w.poses[side]
+        if (pose.action !== action) w.poses[side] = { action, since: w.time }
+        art.character(ctx, side, w.time, { action, age: w.time - w.poses[side].since,
+          charge: active ? Math.max(0, w.charge) : 0 })
       }
       if (!over && !w.shot) {
         const y = 288 + Math.sin(w.time * 5) * 4, x = HOMES[state.turn]
