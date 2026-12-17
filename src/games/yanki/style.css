@@ -1,4 +1,5 @@
 .yk-root {
+  --salon-accent: #55ffec;
   position: fixed;
   inset: 0;
   overflow: auto;
@@ -40,7 +41,7 @@
   padding: 8px;
   font-size: 16px;
 }
-.yk-back:hover, .yk-score { color: #55ffec; }
+.yk-back:hover { color: #55ffec; }
 .yk-record {
   color: #55ffec;
   gap: 10px;
@@ -65,17 +66,12 @@
   letter-spacing: -.055em;
   text-shadow: 0 4px #28a3ae, 0 9px #226175, 0 15px #17364f;
 }
-.yk-over {
-  font-size: clamp(36px, 10vw, 88px);
-  text-shadow: 0 4px #bf345c, 0 9px #632349;
-}
 .yk-copy {
   margin: 36px 0 28px;
   color: #dce0f5;
   font-size: clamp(16px, 2vw, 20px);
   line-height: 1.6;
 }
-.yk-score { font-size: 26px; }
 .yk-core { color: #ffe471; }
 .yk-danger { color: #ff7398; }
 .yk-start {
@@ -105,7 +101,17 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.yk-exit, .yk-touch { display: none; }
+.yk-play .salon-pause {
+  top: 6px;
+  left: 4px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #55ffec66;
+  border-radius: 12px;
+  background: #10162d;
+  color: var(--salon-accent);
+}
+.yk-touch { display: none; }
 
 @media (pointer: coarse) {
   .yk-root {
@@ -121,17 +127,4 @@
   .yk-back, .yk-start { min-height: 44px; }
   .yk-key, .yk-desktop { display: none; }
   .yk-touch { display: inline; }
-  .yk-exit {
-    display: block;
-    position: absolute;
-    top: 6px;
-    left: 4px;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #55ffec66;
-    border-radius: 12px;
-    background: #10162d;
-    color: #55ffec;
-    font-size: 24px;
-  }
 }

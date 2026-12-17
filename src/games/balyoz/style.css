@@ -1,4 +1,5 @@
 .by-arena {
+  --salon-accent: #51ffea;
   position: fixed;
   inset: 0;
   isolation: isolate;
@@ -17,7 +18,7 @@
   cursor: crosshair;
   touch-action: none;
 }
-.by-bar, .by-record, .by-back, .by-menu, .by-start, .by-results {
+.by-bar, .by-record, .by-back, .by-menu, .by-start {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -73,16 +74,13 @@
   -webkit-text-stroke: .032em;
   text-shadow: 0 .045em #64749b, 0 .08em #07091b;
 }
-.by-over { font-size: clamp(34px, min(11vw, 12vh), 104px); }
-.by-copy, .by-results {
+.by-copy {
   font-size: clamp(15px, 2.2vh, 20px);
   color: #c4cce3;
   line-height: 1.65;
   margin: 4vh 0;
-  gap: 5vw;
 }
-.by-accent, .by-stat { color: #51ffea; }
-.by-stat { display: block; font: bold 30px monospace; }
+.by-accent { color: #51ffea; }
 .by-start {
   gap: 30px;
   min-width: min(268px, 90vw);
@@ -122,7 +120,17 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.by-exit, .by-touch { display: none; }
+.by-play .salon-pause {
+  top: 6px;
+  left: 4px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #55ffec66;
+  border-radius: 12px;
+  background: #10162d;
+  color: var(--salon-accent);
+}
+.by-touch { display: none; }
 
 @media (pointer: coarse) {
   .by-arena {
@@ -138,17 +146,4 @@
   .by-back, .by-start { min-height: 44px; }
   .by-key, .by-desktop { display: none; }
   .by-touch { display: inline; }
-  .by-exit {
-    display: block;
-    position: absolute;
-    top: 6px;
-    left: 4px;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #55ffec66;
-    border-radius: 12px;
-    background: #10162d;
-    color: #55ffec;
-    font-size: 24px;
-  }
 }

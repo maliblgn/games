@@ -7,15 +7,16 @@ const rose = '#ff507b'
 const gold = '#ffe471'
 
 export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
-  state: Round, path: Point[], core: Point, ticks: number, sparks: Spark[], shake: number, dead: boolean, mobile: boolean) {
+  state: Round, path: Point[], core: Point, ticks: number, sparks: Spark[], shake: number, dead: boolean, mobile: boolean, reducedMotion: boolean) {
   const { width, height } = field
   const w = (width + 48) * scale
   ctx.clearRect(0, 0, w, (height + 48) * scale + 60)
   ctx.save()
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'center'
-  const center = w / 2 + (mobile ? 26 : 0)
-  const gap = Math.min(160, (w - (mobile ? 52 : 0)) / 3)
+  const inset = mobile || w < 584 ? 52 : 0
+  const center = (w + inset) / 2
+  const gap = Math.min(160, (w - inset) / 3)
   function stat(label: string, value: number, offset: number, color: string) {
     const x = center + offset * gap
     ctx.fillStyle = '#bdc3db'
@@ -43,7 +44,7 @@ export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
     ctx.fillStyle = '#dbdef9'
     ctx.fillText('5 çekirdek topla. Sonraki turda izinden kaç!', width / 2, 26)
   }
-  if (shake) ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake)
+  if (!reducedMotion && shake) ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake)
 
   function circle(r: number, fill: boolean) {
     ctx.beginPath()
@@ -57,7 +58,7 @@ export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
   ctx.strokeStyle = ctx.shadowColor = gold
   ctx.shadowBlur = 15
   ctx.lineWidth = 1.5
-  circle(16 + Math.sin(ticks / 10) * 2, false)
+  circle(reducedMotion ? 16 : 16 + Math.sin(ticks / 10) * 2, false)
   ctx.rotate(Math.PI / 4)
   ctx.fillStyle = gold
   const side = coreRadius * Math.SQRT2
@@ -71,7 +72,7 @@ export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
     ctx.save()
     ctx.fillStyle = ctx.strokeStyle = color
     const opacity = safe ? 0.34 : 1
-    for (let i = Math.min(index, 18); i > 0; i--) {
+    for (let i = reducedMotion ? 0 : Math.min(index, 18); i > 0; i--) {
       const p = points[index - i]
       ctx.globalAlpha = opacity * (19 - i) / 65
       ctx.beginPath()
