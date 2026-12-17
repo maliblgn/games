@@ -1,0 +1,70 @@
+.lh-root {
+  --salon-accent: #facc15;
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  color: #e8e6f3;
+  background:
+    linear-gradient(#ffffff06 1px, transparent 1px) center / 38px 38px,
+    linear-gradient(90deg,#ffffff06 1px, transparent 1px) center / 38px 38px,
+    radial-gradient(ellipse at left center,#10b98120,transparent 60%),
+    radial-gradient(ellipse at right center,#a855f729,transparent 60%),#09090b;
+  font: 16px/1.45 Arial,sans-serif;
+}
+.lh-root button { min-height: 44px; cursor: pointer; }
+.lh-back {
+  align-self: flex-start;
+  padding: 0 18px;
+  margin-top: env(safe-area-inset-top);
+}
+.lh-menu {
+  width: min(92%, 460px);
+  margin: auto;
+  display: grid;
+  gap: clamp(8px,1.5vh,16px);
+  padding: 12px 0 32px;
+  text-align: center;
+  color: #cdcbd9;
+}
+.lh-mark { width: 84%; margin: auto; filter: drop-shadow(0 0 10px #facc1555); }
+.lh-title {
+  font: italic 1000 clamp(30px,11vw,60px)/1 Arial,sans-serif;
+  letter-spacing: -.055em;
+  color: white;
+}
+.lh-guide, .lh-bar, .lh-toggle, .lh-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lh-guide, .lh-bar { padding: 0 5%; font: bold clamp(14px,4vw,21px) monospace; }
+.lh-guide b:first-child, .lh-bar b:first-child { color: #40e8af; }
+.lh-guide b:last-child, .lh-bar b:last-child { color: #d29aff; }
+.lh-options button, .lh-toggle, .lh-start {
+  border-radius: 12px;
+  border: 1px solid #ffffff38;
+  background: #191922;
+  flex: 1;
+  padding: 8px;
+}
+.lh-options button[aria-pressed=true], .lh-toggle[aria-checked=true] b { color: #facc15; border-color: #facc15; }
+.lh-toggle { padding-inline: 16px; }
+.lh-start { background: #facc15; color: #15120b; font-size: 21px; font-weight: 800; }
+.lh-menu button:hover, .lh-back:hover { filter: brightness(1.25); }
+.lh-root .salon-pause { left: 50%; transform: translateX(-50%); }
+.lh-bar { flex: none; height: 52px; margin-top: env(safe-area-inset-top); }
+.lh-field {
+  display: block;
+  margin: auto;
+  flex: none;
+  width: min(100%, calc((100dvh - 52px - env(safe-area-inset-top)) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  touch-action: none;
+  user-select: none;
+}
+@media (max-height: 540px) {
+  .lh-mark { display: none; }
+}
