@@ -6,6 +6,10 @@ import { type Link, type OnlineGame, type Room, roomError } from './rooms'
 import { connect } from './transport'
 
 const games: Record<OnlineGame, { name: string, Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
+  sivlilik: {
+    name: 'Şivlilik Gökyüzü',
+    Game: ({ onExit }) => <main className="board">Çevrimiçi oyun henüz hazır değil.<button onClick={onExit}>Odadan çık</button></main>,
+  },
   'tug-of-type': {
     name: 'Tug-of-Type',
     Game: lazy(() => import('../games/tug-of-type').then(m => ({ default: m.Online }))),
