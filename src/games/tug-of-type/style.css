@@ -1,0 +1,91 @@
+.tug-root {
+  --salon-accent:#75deff;
+  position:fixed; inset:0; overflow:auto; display:flex; flex-direction:column;
+  padding: max(14px,env(safe-area-inset-top)) 4vw max(18px,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at left,#38bdf81c,transparent 60%),
+    radial-gradient(ellipse at right,#f43f5e1c,transparent 60%), #09090b;
+  color:#f5f7ff; text-align:center; isolation:isolate;
+}
+.tug-root::before {
+  content:""; position:fixed; inset:0; z-index:-1;
+  background:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);
+  background-size:42px 42px;
+}
+.tug-p0 { --team:#38bdf8; color:var(--team) }
+.tug-p1 { --team:#f43f5e; color:var(--team) }
+.tug-menu { margin:auto; display:grid; gap:clamp(12px,2.6vh,30px); width:min(810px,100%); justify-items:center }
+.tug-menu button,.tug-notice,.tug-combo { display:flex; align-items:center; justify-content:center; gap:8px }
+.tug-menu button { min-height:44px; border-radius:9px; padding:0 14px }
+.tug-menu button:hover { box-shadow:0 0 0 1px white }
+.tug-back { justify-self:start; color:#c8d1e3 }
+.tug-menu h1 { font:italic 1000 clamp(42px,10vw,106px)/1 Arial,sans-serif; letter-spacing:-.065em }
+.tug-menu h1 span { text-shadow:0 0 36px color-mix(in srgb,currentColor 35%,transparent) }
+.tug-menu small { font-size:.4em; margin:0 .3em; vertical-align:middle; letter-spacing:-.04em }
+.tug-menu p { font:16px/1.55 Arial,sans-serif; color:#d8dfef; max-width:620px }
+.tug-notice { color:#ffe293 }
+.tug-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; gap:3vw }
+.tug-card {
+  padding:clamp(14px,3vh,32px) 4px; border-top:3px solid; border-radius:12px;
+  background:linear-gradient(color-mix(in srgb,var(--team) 14%,#0c0e17),#0c0e17);
+  box-shadow:inset 0 0 0 1px #ffffff17;
+}
+.tug-card b { display:block; font-size:clamp(11px,1.7vw,17px); letter-spacing:.08em; margin-bottom:12px }
+.tug-row { display:flex; gap:4px; justify-content:center; margin-top:4px }
+.tug-row kbd { width:clamp(22px,4vw,36px); line-height:2; border:1px solid; border-bottom-width:3px; border-radius:5px }
+.tug-options { display:flex; flex-wrap:wrap; justify-content:center; gap:14px 36px }
+.tug-options legend { margin:auto auto 6px; font-size:14px; color:#b6bfd3 }
+.tug-options button { display:inline-flex; background:#202435; margin:0 3px; min-width:84px }
+.tug-options button[aria-pressed=true] { color:#0a1022; background:#caf0ff }
+.tug-start { background:#fafaff; color:#0a1022; font-size:19px; width:min(100%,380px); height:56px }
+.tug-hud { display:flex; margin:42px auto 0; width:min(900px,100%); justify-content:space-evenly; align-items:center; font-weight:bold; font-size:clamp(11px,2vw,24px) }
+.tug-hud b { font-size:2em; vertical-align:middle }
+.tug-field { width:min(1140px,100%); margin:auto; padding-bottom:5vh; --kick:3px }
+.tug-track {
+  position:relative; height:clamp(96px,27vh,300px); overflow:hidden;
+  background:linear-gradient(90deg,transparent 49.9%,#ffffff38 50%,transparent 50.1%);
+  border-inline:6px solid; border-left-color:#38bdf8; border-right-color:#f43f5e;
+  margin:5vh 0; display:flex; align-items:center;
+}
+.tug-core,.tug-beam,.tug-orb { position:absolute }
+.tug-core { display:grid; place-items:center; width:0; height:0 }
+.tug-beam { width:100vw; background:white; box-shadow:0 0 6px 3px,0 0 22px 5px }
+.tug-beam.tug-p0 { right:0 }
+.tug-beam.tug-p1 { left:0 }
+.tug-orb {
+  width:clamp(36px,6vw,76px); aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle at 42% 35%,white 23%,#e5dcff 42%,#9674ff 66%,white);
+  box-shadow:0 0 16px white,0 0 50px 12px #9b60ff,-36px 0 25px -12px #38bdf8,36px 0 25px -12px #f43f5e;
+}
+.tug-word { position:relative; font-size:clamp(22px,6vw,84px); font-weight:bold; color:#a6acbe }
+.tug-word span { color:var(--team); text-shadow:0 0 16px }
+.tug-word u { color:white; text-underline-offset:.14em }
+.tug-combo { margin-top:12px; color:#ffcf70; font-weight:bold }
+.tug-miss { animation:tug-miss .32s }
+.tug-burst { position:absolute; inset:0; animation:tug-burst .32s both; color:white; text-shadow:0 0 24px var(--team) }
+.tug-left::before,.tug-right::before { background:linear-gradient(var(--angle,90deg),#f43f5e66,transparent 45%); animation:tug-pulse .65s infinite alternate }
+.tug-right { --angle:270deg }
+.tug-win { --kick:14px }
+.tug-odd { animation:tug-push .23s }
+.tug-even { animation:tug-pull .23s }
+@keyframes tug-push { 25%,75% { transform:translateX(var(--kick)) } 50% { transform:translateX(calc(-1 * var(--kick))) } }
+@keyframes tug-pull { 25%,75% { transform:translateX(calc(-1 * var(--kick))) } 50% { transform:translateX(var(--kick)) } }
+@keyframes tug-miss { 25% { transform:translateX(-5px) } 50% { transform:translateX(5px); background:#ff123788 } }
+@keyframes tug-burst { to { transform:scale(2) rotate(50deg); opacity:0 } }
+@keyframes tug-pulse { to { opacity:.38 } }
+.tug-still::before,.tug-still .tug-field { animation:none }
+.tug-still .tug-burst { display:none }
+.tug-still .tug-miss { animation:none; outline:2px solid #ff5267 }
+@media (max-width:560px) {
+  .tug-menu .tug-pair { grid-template-columns:1fr }
+  .tug-options { flex-direction:column }
+  .tug-word { font-size:5.5vw }
+  .tug-hud span { display:grid }
+  .tug-hud b { grid-row:1 }
+}
+@media (max-height:500px) {
+  .tug-hud { margin-top:0; width:78% }
+  .tug-track { height:72px; margin:12px 0 }
+  .tug-word { font-size:min(5vw,10vh) }
+  .tug-field { padding-bottom:0 }
+  .tug-card b,.tug-combo { margin:0 }
+}
