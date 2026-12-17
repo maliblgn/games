@@ -14,6 +14,14 @@ const games: Record<OnlineGame, { name: string, Game: ComponentType<{ link: Link
     name: 'Quick-Draw',
     Game: lazy(() => import('../games/quick-draw').then(m => ({ default: m.Online }))),
   },
+  'lazer-hokeyi': {
+    name: 'Lazer Hokeyi',
+    Game: lazy(() => import('../games/lazer-hokeyi').then(m => ({ default: m.Online }))),
+  },
+  'neon-sumo': {
+    name: 'Neon Sumo',
+    Game: lazy(() => import('../games/neon-sumo').then(m => ({ default: m.Online }))),
+  },
   'duvar-duellosu': {
     name: 'Duvar Düellosu',
     Game: lazy(() => import('../games/duvar-duellosu').then(m => ({ default: m.Online }))),

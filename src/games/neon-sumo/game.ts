@@ -1,3 +1,4 @@
+import type { SumoState } from './snapshot'
 import Matter from 'matter-js'
 import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
@@ -9,8 +10,8 @@ const step = 1 / 120
 type Spark = { x: number, y: number, vx: number, vy: number, life: number, color: string }
 export type Score = { points: number[], hits: number }
 
-export function play(canvas: HTMLCanvasElement, goal: number, update: (s: Score) => void, finish: (s: Score) => void) {
-  const ctx = canvas.getContext('2d')!
+export function play(canvas: HTMLCanvasElement, goal: number, update: (s: Score) => void, finish: (s: Score) => void, manual = false) {
+  const draw = renderer(canvas)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const engine = Engine.create()
   engine.gravity.y = 0
@@ -125,6 +126,72 @@ export function play(canvas: HTMLCanvasElement, goal: number, update: (s: Score)
     }
   }
 
+  function loop(now: number) {
+    const dt = last ? Math.min(.1, (now - last) / 1000) : 0
+    last = now
+    if (advance(dt)) {
+      sound('end')
+      finish({ points, hits })
+      return
+    }
+    paint()
+    frame = requestAnimationFrame(loop)
+  }
+
+  function advance(dt: number) {
+    reduced = getSettings().reducedMotion || motion.matches
+    bank += dt
+    while (bank >= step) {
+      bank -= step
+      if (tick()) return true
+    }
+  }
+
+  function paint() {
+    draw({ bodies, pilots, time, end, shake, sparks, reduced })
+  }
+
+  if (!manual) {
+    frame = requestAnimationFrame(loop)
+    window.addEventListener('keydown', key)
+    canvas.addEventListener('pointerdown', pointer)
+  }
+  return {
+    paint, launch, advance,
+    snapshot(): SumoState {
+      return { points, hits, time, freeze, shake, end, intermission, pilots,
+        bodies: bodies.map(b => ({ position: b.position, velocity: Body.getVelocity(b) })) }
+    },
+    restore(s: SumoState) {
+      points[0] = s.points[0]
+      points[1] = s.points[1]
+      ;({ hits, time, freeze, shake, end, intermission, pilots } = s)
+      bodies.forEach((b, i) => {
+        Body.setPosition(b, s.bodies[i].position)
+        Body.setVelocity(b, s.bodies[i].velocity)
+      })
+    },
+    setPaused(value: boolean) {
+      if (paused === value) return
+      paused = value
+      last = 0
+      if (paused) cancelAnimationFrame(frame)
+      else frame = requestAnimationFrame(loop)
+    },
+    stop() {
+      if (!manual) {
+        cancelAnimationFrame(frame)
+        window.removeEventListener('keydown', key)
+        canvas.removeEventListener('pointerdown', pointer)
+      }
+      Events.off(engine, 'collisionStart', collision)
+      Engine.clear(engine)
+    },
+  }
+}
+
+export function renderer(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d')!
   function ring(r: number, color: string, width: number, arc = Math.PI * 2) {
     ctx.beginPath()
     ctx.arc(0, 0, r, -Math.PI / 2, arc - Math.PI / 2)
@@ -133,7 +200,10 @@ export function play(canvas: HTMLCanvasElement, goal: number, update: (s: Score)
     ctx.stroke()
   }
 
-  function draw() {
+  return function draw({ bodies, pilots, time, end, shake, sparks, reduced }:
+    Pick<SumoState, 'pilots' | 'time' | 'end' | 'shake'> & {
+      bodies: { position: Matter.Vector }[], sparks: Spark[], reduced: boolean
+    }) {
     const w = canvas.clientWidth, h = canvas.clientHeight
     const ratio = Math.min(devicePixelRatio, 2)
     if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
@@ -194,40 +264,5 @@ export function play(canvas: HTMLCanvasElement, goal: number, update: (s: Score)
     ctx.font = 'bold 21px monospace'
     ctx.fillStyle = edge
     ctx.fillText(time >= 10 ? 'DARALIYOR' : 'DARALMA · ' + Math.ceil(10 - Math.max(time, 0)) + ' sn', 0, 310)
-  }
-
-  function loop(now: number) {
-    reduced = getSettings().reducedMotion || motion.matches
-    if (last) bank += Math.min(.1, (now - last) / 1000)
-    last = now
-    while (bank >= step) {
-      bank -= step
-      if (tick()) {
-        sound('end')
-        finish({ points, hits })
-        return
-      }
-    }
-    draw()
-    frame = requestAnimationFrame(loop)
-  }
-  frame = requestAnimationFrame(loop)
-  window.addEventListener('keydown', key)
-  canvas.addEventListener('pointerdown', pointer)
-  return {
-    setPaused(value: boolean) {
-      if (paused === value) return
-      paused = value
-      last = 0
-      if (paused) cancelAnimationFrame(frame)
-      else frame = requestAnimationFrame(loop)
-    },
-    stop() {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('keydown', key)
-      canvas.removeEventListener('pointerdown', pointer)
-      Events.off(engine, 'collisionStart', collision)
-      Engine.clear(engine)
-    },
   }
 }

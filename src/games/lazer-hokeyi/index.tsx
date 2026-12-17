@@ -1,3 +1,5 @@
+import { ArenaGame, type Props } from '../../online/ArenaGame'
+import { hockey } from './online'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { sound } from '../../shared/feedback'
 import { PauseControl, VersusResult } from '../../shared/screens'
@@ -82,4 +84,8 @@ export default function Game({ onExit }: { onExit: () => void }) {
       </main>
     </>}
   </div>
+}
+
+export function Online(props: Props) {
+  return <ArenaGame {...props} create={hockey} hockey/>
 }
