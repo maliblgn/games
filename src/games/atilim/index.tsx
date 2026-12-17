@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { sound } from '../../shared/feedback'
+import { readRecord, saveRecord } from '../../shared/records'
+import { PauseControl, ResultScreen } from '../../shared/screens'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { play, type Result } from './game'
 import './style.css'
 
 const recordKey = 'atilim:record'
-function readRecord() {
-  try { return Number(localStorage.getItem(recordKey)) || 0 }
-  catch { return 0 }
-}
 
 function Emblem() {
   return <svg className="at-emblem" viewBox="0 0 660 170" aria-hidden="true">
@@ -32,35 +31,38 @@ function Emblem() {
 }
 
 export default function Game({ onExit }: { onExit: () => void }) {
-  const [record, setRecord] = useState(readRecord)
-  const [playing, setPlaying] = useState(false)
-  const [result, setResult] = useState<Result | null>(null)
+  const [round, setRound] = useState(0)
+  const [result, setResult] = useState<(Result & { record: number, isNew: boolean }) | null>(null)
+  const playing = round > 0 && !result
   const canvas = useRef<HTMLCanvasElement>(null)
+  const engine = useRef<ReturnType<typeof play> | null>(null)
+  const pause = useCallback((paused: boolean) => engine.current?.setPaused(paused), [])
 
   function start() {
+    sound('start')
     setResult(null)
-    setPlaying(true)
+    setRound(n => n + 1)
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!playing) return
-    return play(canvas.current!, next => {
-      setResult(next)
-      setPlaying(false)
-      if (next.score > record) {
-        setRecord(next.score)
-        try { localStorage.setItem(recordKey, String(next.score)) }
-        catch { /* Keep the record in memory when storage is blocked. */ }
-      }
+    const game = play(canvas.current!, next => {
+      const best = saveRecord(recordKey, next.score)
+      sound(best.isNew ? 'record' : 'end')
+      setResult({ ...next, ...best })
     })
-  }, [playing, record])
+    engine.current = game
+    return () => {
+      game.stop()
+      engine.current = null
+    }
+  }, [playing, round])
 
   useEffect(() => {
     function key(event: KeyboardEvent) {
       if (event.repeat) return
       if (event.key === 'Escape') {
-        if (playing) setPlaying(false)
-        else onExit()
+        if (!playing) onExit()
       } else if (!playing && event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault()
         start()
@@ -72,34 +74,27 @@ export default function Game({ onExit }: { onExit: () => void }) {
 
   return <div lang="tr" className="at-arena">
     {playing ? <>
-      <button className="at-exit" onClick={() => setPlaying(false)}>Çık</button>
+      <PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>
       <canvas className="at-canvas" ref={canvas} aria-label="Atılım arenası"/>
-    </> : <>
+    </> : result ? <ResultScreen score={result.score} record={result.record} isNew={result.isNew}
+      stats={{ 'En uzun zincir': '×' + result.best, 'Hayatta kalma': result.time.toFixed(1).replace('.', ',') + ' sn' }}
+      onRestart={start} onExit={onExit}/> : <>
       <div className="at-bar">
         <button className="at-back" onClick={onExit}><span aria-hidden="true">←</span> Ana ekran</button>
         <div className="at-record">
           <svg width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <path d="M6 3H18V9A6 6 0 0 1 6 9Z M6 5H2Q2 12 7 12 M18 5H22Q22 12 17 12 M12 15V21 M7 21H17"/>
           </svg>
-          REKOR <b className="at-value">{record}</b>
+          REKOR <b className="at-value">{readRecord(recordKey)}</b>
         </div>
       </div>
       <div className="at-menu">
         <Emblem/>
-        {result ? <>
-          <h1 className="at-title at-over">OYUN BİTTİ</h1>
-          <div className="at-results">
-            <div>Puan<b className="at-stat">{result.score}</b></div>
-            <div>En uzun zincir<b className="at-stat">×{result.best}</b></div>
-            <div>Hayatta kalma<b className="at-stat">{result.time.toFixed(1).replace('.', ',')} sn</b></div>
-          </div>
-        </> : <>
-          <h1 className="at-title">ATILIM</h1>
-          <p className="at-copy"><span className="at-mouse">İmleçle nişan al.</span><span className="at-touch">Basılı tut, sürükleyip nişan al, bırak.</span> Düşmanların içinden geç.<br/>
+        <h1 className="at-title">ATILIM</h1>
+        <p className="at-copy"><span className="at-mouse">İmleçle nişan al.</span><span className="at-touch">Basılı tut, sürükleyip nişan al, bırak.</span> Düşmanların içinden geç.<br/>
             <strong className="at-accent">İsabetle hemen tekrar atıl.</strong> Iskalarsan 0,8 sn beklersin.</p>
-        </>}
         <button className="at-start" onClick={start}>
-          {result ? 'Tekrar oyna' : 'Başla'} <kbd className="at-key">ENTER ↵</kbd>
+          Başla <kbd className="at-key">ENTER ↵</kbd>
         </button>
         <div className="at-hint">Atılmak için tıkla veya Boşluk tuşuna bas</div>
       </div>

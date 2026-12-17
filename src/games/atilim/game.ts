@@ -1,3 +1,5 @@
+import { sound, vibrate } from '../../shared/feedback'
+import { getSettings } from '../../shared/settings'
 import { aimPoint, arena, clamp, damage, difficulty, dragThreshold, endpoint, hit, initial, radius, release, resolveDash, tickCooldown, timeScale, type Point, type Stats } from './rules'
 import { draw } from './render'
 
@@ -30,6 +32,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   let freeze = 0
   let shake = 0
   let frame = 0
+  let paused = true
   let last = 0
   // One finger at a time: hold, drag to aim, lift to dash.
   let press: { id: number, x: number, y: number, dx: number, dy: number, held: number, aimed: boolean } | null = null
@@ -63,6 +66,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   }
 
   function move(event: PointerEvent) {
+    if (paused) return
     if (press?.id === event.pointerId) {
       press.dx = event.clientX - press.x
       press.dy = event.clientY - press.y
@@ -91,13 +95,14 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   }
 
   function launch() {
-    if (document.hidden || dash || stats.cooldown || !stats.lives) return
+    if (paused || document.hidden || dash || stats.cooldown || !stats.lives) return
     const to = endpoint(player, aim, width, height)
     if (Math.hypot(to.x - player.x, to.y - player.y) < 1) return
     dash = { from: player, to, elapsed: 0, kills: 0 }
   }
 
   function click(event: PointerEvent) {
+    if (paused) return
     if (event.pointerType === 'mouse') {
       if (event.button !== 0) return
       pointAt(event)
@@ -109,7 +114,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   }
 
   function key(event: KeyboardEvent) {
-    if (event.code === 'Space') {
+    if (!paused && !(event.target instanceof HTMLButtonElement) && event.code === 'Space') {
       event.preventDefault()
       if (!event.repeat) launch()
     }
@@ -123,6 +128,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   }
 
   function burst(p: Point) {
+    if (motion.matches || getSettings().reducedMotion) return
     shake = 0.12
     for (let i = 0; i < 16; i++) {
       const angle = Math.random() * Math.PI * 2
@@ -184,12 +190,16 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
       const relativeEnd = { x: player.x - dx * fraction, y: player.y - dy * fraction }
       if (dash && hit(previous, relativeEnd, before, enemy.size)) {
         dash.kills++
+        sound('hit')
+        vibrate('hit')
         burst(enemy)
         freeze = 0.045
         return false
       }
       if (!dash && !shield && hit(before, enemy, player, enemy.size)) {
         stats = damage(stats)
+        sound('error')
+        vibrate('error')
         shield = 1.2
         burst(enemy)
         return false
@@ -198,13 +208,14 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
       return true
     })
     if (dash && dash.elapsed >= duration) {
+      if (dash.kills) sound('score')
       stats = resolveDash(stats, dash.kills)
       dash = null
     }
   }
 
   function loop(now: number) {
-    if (document.hidden) return
+    if (paused || document.hidden) return
     const dt = last ? Math.min((now - last) / 1000, 0.05) : 0
     last = now
     if (press) press.held += dt
@@ -218,23 +229,24 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     else frame = requestAnimationFrame(loop)
   }
 
-  function visibility() {
+  function setPaused(value: boolean) {
+    if (value === paused) return
+    paused = value
     cancelAnimationFrame(frame)
     last = 0
     drop()
-    if (!document.hidden) frame = requestAnimationFrame(loop)
+    if (!paused) frame = requestAnimationFrame(loop)
   }
 
   resize()
-  visibility()
+  setPaused(false)
   canvas.addEventListener('pointermove', move)
   canvas.addEventListener('pointerdown', click)
   canvas.addEventListener('pointerup', lift)
   canvas.addEventListener('pointercancel', drop)
   window.addEventListener('keydown', key)
   window.addEventListener('resize', resize)
-  document.addEventListener('visibilitychange', visibility)
-  return () => {
+  function stop() {
     cancelAnimationFrame(frame)
     canvas.removeEventListener('pointermove', move)
     canvas.removeEventListener('pointerdown', click)
@@ -242,6 +254,6 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     canvas.removeEventListener('pointercancel', drop)
     window.removeEventListener('keydown', key)
     window.removeEventListener('resize', resize)
-    document.removeEventListener('visibilitychange', visibility)
   }
+  return { setPaused, stop }
 }

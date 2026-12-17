@@ -1,3 +1,4 @@
+import { getSettings, updateSettings, useSettings } from '../../shared/settings'
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowLeft, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react'
@@ -21,11 +22,10 @@ export default function Game({ onExit }: { onExit: () => void }) {
   const [screen, setScreen] = useState<Screen>('intro')
   const [stats, setStats] = useState(initial)
   const [record, setRecord] = useState(() => Number(read('record')) || 0)
-  const [muted, setMuted] = useState(() => read('muted') === 'true')
-  const soundOff = useRef(muted)
+  const muted = !useSettings().sound
 
   useEffect(() => {
-    const game = run(canvas.current!, !soundOff.current, (next, result) => {
+    const game = run(canvas.current!, getSettings().sound, (next, result) => {
       setScreen(next)
       setStats(result)
       if (next === 'over') {
@@ -75,10 +75,8 @@ export default function Game({ onExit }: { onExit: () => void }) {
       onClick={e => {
         e.stopPropagation()
         e.currentTarget.blur()
-        soundOff.current = !muted
+        updateSettings({ sound: muted })
         engine.current?.mute(!muted)
-        setMuted(!muted)
-        save('muted', String(!muted))
       }}>{muted ? <VolumeX size={21}/> : <Volume2 size={21}/>}</button>
     {screen !== 'playing' && <motion.div className={screen === 'intro' ? 'op-panel' : 'op-panel op-end'}
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.28 }}>

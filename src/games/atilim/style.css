@@ -1,4 +1,5 @@
 .at-arena {
+  --salon-accent: #c0ff49;
   position: fixed;
   inset: 0;
   isolation: isolate;
@@ -16,7 +17,7 @@
   height: 100%;
   cursor: crosshair;
 }
-.at-bar, .at-record, .at-back, .at-menu, .at-start, .at-results {
+.at-bar, .at-record, .at-back, .at-menu, .at-start {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -71,16 +72,14 @@
   -webkit-text-stroke: .032em;
   text-shadow: 0 .045em #64749b, 0 .08em #07091b;
 }
-.at-over { font-size: clamp(42px, min(12vw, 12vh), 104px); }
-.at-copy, .at-results {
+.at-copy {
   font-size: clamp(15px, 2.2vh, 20px);
   color: #c4cce3;
   line-height: 1.65;
   margin: 4vh 0;
   gap: 5vw;
 }
-.at-accent, .at-stat { color: #c0ff49; }
-.at-stat { display: block; font: bold 30px monospace; }
+.at-accent { color: #c0ff49; }
 .at-start {
   gap: 30px;
   min-width: 268px;
@@ -102,7 +101,7 @@
 }
 .at-hint { margin-top: 25px; font-size: 14px; color: #a5aec9; }
 
-.at-touch, .at-exit { display: none; }
+.at-touch { display: none; }
 @media (pointer: coarse) {
   .at-arena {
     height: 100dvh;
@@ -111,7 +110,7 @@
     user-select: none;
     -webkit-user-select: none;
   }
-  .at-arena:has(.at-canvas) { overflow: hidden; touch-action: none; }
+  .at-arena:has(.at-canvas) { overflow: hidden; }
   .at-canvas { touch-action: none; }
   .at-bar {
     top: env(safe-area-inset-top);
@@ -120,25 +119,15 @@
     padding: 8px 3vw;
   }
   .at-back { min-height: 44px; }
-  .at-exit {
-    display: block;
-    position: absolute;
-    top: calc(env(safe-area-inset-top) + 4px);
-    left: calc(env(safe-area-inset-left) + 4px);
-    width: 48px;
-    height: 44px;
-    border: 1px solid #ffffff55;
-    border-radius: 10px;
-    background: #101628;
-  }
   .at-touch { display: inline; }
   .at-mouse, .at-key, .at-hint { display: none; }
-  .at-results { gap: 3vw; font-size: 13px; }
-  .at-stat { font-size: clamp(18px, 5vw, 26px); white-space: nowrap; }
 }
 @media (pointer: coarse) and (max-height: 540px) {
   .at-emblem { display: none; }
   .at-title { font-size: 48px; }
   .at-menu { padding: 62px 16px 16px; }
-  .at-copy, .at-results { margin: 14px 0; }
+  .at-copy { margin: 14px 0; }
+}
+@media (pointer: fine) {
+  .at-arena .salon-pause { top: auto; bottom: 16px; left: 16px; }
 }

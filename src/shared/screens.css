@@ -1,0 +1,61 @@
+.salon-pause, .salon-panel button {
+  min-height: 44px;
+  border: 1px solid #ffffff42;
+  border-radius: 10px;
+  color: white;
+  background: #182039;
+}
+.salon-pause {
+  position: absolute;
+  z-index: 2;
+  left: calc(env(safe-area-inset-left) + 4px);
+  top: calc(env(safe-area-inset-top) + 4px);
+  width: 48px;
+  display: grid;
+  place-items: center;
+}
+.salon-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  overflow: auto;
+  padding: max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));
+  background: #06091bbd;
+  font: 16px/1.4 Arial, sans-serif;
+  color: white;
+}
+.salon-overlay > strong {
+  margin: auto;
+  font-size: min(38vw,44vh);
+  color: var(--salon-accent,#68f6ff);
+}
+.salon-panel {
+  margin: auto;
+  width: min(100%,390px);
+  display: grid;
+  gap: 12px;
+  text-align: center;
+  padding: clamp(16px,4vh,32px);
+  border: 1px solid #ffffff35;
+  border-radius: 22px;
+  background: linear-gradient(145deg,#202943,#101226);
+  box-shadow: 0 18px 60px #0006;
+}
+.salon-panel h2 {
+  font: italic 900 clamp(26px,6vw,40px)/1.15 Arial,sans-serif;
+  color: var(--salon-accent,#68f6ff);
+}
+.salon-panel dl {
+  display: grid;
+  grid-template-columns: repeat(2,1fr);
+  gap: 12px;
+  color: #c4cce3;
+}
+.salon-panel dd { font: bold 24px monospace; color: white; }
+.salon-panel button:first-of-type { background: var(--salon-accent,#68f6ff); color: #101628; }
+.salon-panel button:hover, .salon-pause:hover { border-color: white; }
+@media (max-height: 430px) {
+  .salon-panel { gap: 6px; padding: 10px; }
+  .salon-panel dl { gap: 4px; }
+}

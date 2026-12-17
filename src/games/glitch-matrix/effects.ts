@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { updateSettings, useSettings } from '../../shared/settings'
+import { useEffect, useRef } from 'react'
 import type { Mode } from './rules'
 
 function read(key: string) {
@@ -21,7 +22,7 @@ export function record(mode: Mode, level: number) {
 
 export function useSound() {
   const context = useRef<AudioContext | null>(null)
-  const [enabled, setEnabled] = useState(() => read('sound') !== 'off')
+  const { sound: enabled } = useSettings()
   useEffect(() => () => { void context.current?.close() }, [])
 
   function tone(frequency: number) {
@@ -39,8 +40,7 @@ export function useSound() {
   }
 
   function toggle() {
-    save('sound', enabled ? 'off' : 'on')
-    setEnabled(!enabled)
+    updateSettings({ sound: !enabled })
     if (enabled) {
       void context.current?.close()
       context.current = null

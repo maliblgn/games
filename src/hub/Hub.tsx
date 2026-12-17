@@ -1,14 +1,9 @@
-import { useEffect, useRef } from 'react'
-import { ArrowRight, CircleDot, Gamepad2, Ghost, Keyboard, Magnet, MousePointer2, Orbit, Shield, Trophy, Zap } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, CircleDot, Gamepad2, Ghost, Keyboard, Magnet, MousePointer2, Orbit, Settings, Shield, Trophy, Zap } from 'lucide-react'
 import { Scenery } from '../games/gravity-type/Scenery'
-import { getRecord } from '../games/gravity-type/GravityType'
-import { best } from '../games/glitch-matrix/effects'
+import { readRecord, resetRecords } from '../shared/records'
+import { updateSettings, useSettings } from '../shared/settings'
 import './hub.css'
-
-function stored(key: string) {
-  try { return Number(localStorage.getItem(key)) || 0 }
-  catch { return 0 }
-}
 
 function Preview({ game }: { game: string }) {
   return <div className={'preview preview-' + game} aria-hidden="true">
@@ -24,9 +19,13 @@ function Preview({ game }: { game: string }) {
 }
 
 export function Hub() {
+  const settings = useSettings()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [notice, setNotice] = useState('')
   const cards = useRef<HTMLDivElement>(null)
   useEffect(() => {
     function key(event: KeyboardEvent) {
+      if (dialog.current?.open || (event.key === 'Enter' && event.target instanceof HTMLButtonElement)) return
       if (event.altKey || event.metaKey || event.ctrlKey || event.repeat) return
       const links = cards.current!.querySelectorAll('a')
       const index = Math.max(0, [...links].indexOf(document.activeElement as HTMLAnchorElement))
@@ -49,26 +48,44 @@ export function Hub() {
 
   const games = [
     { name: 'Gravity Type', path: 'gravity-type', input: 'Klavye', Icon: Keyboard,
-      description: 'Kelimeleri yere düşmeden yaz.', record: getRecord() + ' puan' },
+      description: 'Kelimeleri yere düşmeden yaz.', record: readRecord('gravity-type:record') + ' puan' },
     { name: 'Glitch Matrix', path: 'glitch-matrix', input: 'Fare / Dokunma', Icon: MousePointer2,
       description: 'Yanıp sönen deseni hafızandan geri yükle.',
-      record: 'Klasik ' + (best('classic') || '—') + ' · Sıralı ' + (best('ordered') || '—') },
+      record: 'Klasik ' + (readRecord('glitch-matrix:classic') || '—') + ' · Sıralı ' + (readRecord('glitch-matrix:ordered') || '—') },
     { name: 'Orbit Pulse', path: 'orbit-pulse', input: 'Tek tuş', Icon: CircleDot,
-      description: 'Doğru anda fırla, yörüngeden yörüngeye atla.', record: stored('orbit-pulse:record') + ' puan' },
+      description: 'Doğru anda fırla, yörüngeden yörüngeye atla.', record: readRecord('orbit-pulse:record') + ' puan' },
     { name: 'Atılım', path: 'atilim', input: 'Fare / Boşluk', Icon: Zap,
-      description: 'Tek silahın hızın: düşmanların içinden geç.', record: stored('atilim:record') + ' puan' },
+      description: 'Tek silahın hızın: düşmanların içinden geç.', record: readRecord('atilim:record') + ' puan' },
     { name: 'Yankı', path: 'yanki', input: 'Fare / Klavye', Icon: Ghost,
-      description: 'Kendi geçmişinden kaç: her turun sana geri döner.', record: stored('yanki:record') + ' puan' },
+      description: 'Kendi geçmişinden kaç: her turun sana geri döner.', record: readRecord('yanki:record') + ' puan' },
     { name: 'Balyoz', path: 'balyoz', input: 'Fare / Klavye', Icon: Orbit,
-      description: 'Zincirli topu savur, hızıyla ez.', record: stored('balyoz:record') + ' puan' },
+      description: 'Zincirli topu savur, hızıyla ez.', record: readRecord('balyoz:record') + ' puan' },
     { name: 'Ayna', path: 'ayna', input: 'Fare + Tık', Icon: Shield,
-      description: 'Mermiyi tam anında sektir, sahibine yolla.', record: stored('ayna:record') + ' puan' },
+      description: 'Mermiyi tam anında sektir, sahibine yolla.', record: readRecord('ayna:record') + ' puan' },
     { name: 'Kutup', path: 'kutup', input: 'Tek tuş', Icon: Magnet,
-      description: 'Kutbunu değiştir, dikenlerin arasından süzül.', record: stored('kutup:record') + ' puan' },
+      description: 'Kutbunu değiştir, dikenlerin arasından süzül.', record: readRecord('kutup:record') + ' puan' },
   ]
 
-  return <main className="salon">
-    <header><Gamepad2 size={34}/><h1>Neon <em>Salon</em></h1></header>
+  return <main className="salon" data-reduced={settings.reducedMotion}>
+    <header><Gamepad2 size={34}/><h1>Neon <em>Salon</em></h1>
+      <button className="salon-settings" aria-label="Ayarlar" title="Ayarlar"
+        onClick={() => dialog.current?.showModal()}><Settings size={22}/></button>
+    </header>
+    <dialog ref={dialog} className="salon-options" aria-labelledby="options-title" onClose={() => setNotice('')}>
+      <h2 id="options-title">Ayarlar</h2>
+      <label>Ses<input type="checkbox" checked={settings.sound}
+        onChange={e => updateSettings({ sound: e.target.checked })}/></label>
+      <label>Titreşim<input type="checkbox" checked={settings.vibration}
+        onChange={e => updateSettings({ vibration: e.target.checked })}/></label>
+      <label>Hareketi azalt<input type="checkbox" checked={settings.reducedMotion}
+        onChange={e => updateSettings({ reducedMotion: e.target.checked })}/></label>
+      <button onClick={() => {
+        if (!window.confirm('Tüm oyunların rekorları silinsin mi? Bu işlem geri alınamaz.')) return
+        setNotice(resetRecords() ? 'Rekorlar sıfırlandı.' : 'Kalıcı kayıtlar silinemedi.')
+      }}>Rekorları sıfırla</button>
+      <p role="status">{notice}</p>
+      <button onClick={() => dialog.current?.close()}>Kapat</button>
+    </dialog>
     <div ref={cards} className="games">
       {games.map(({name, path, input, Icon, description, record}, i) =>
         <a href={'#/' + path} key={path}>

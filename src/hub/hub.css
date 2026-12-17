@@ -132,3 +132,31 @@
   .info footer { margin-top:6px; padding-top:5px; gap:4px; font-size:11px; }
   .info b { overflow-wrap:anywhere; }
 }
+
+.salon[data-reduced="true"] * { animation:none !important; transition:none !important; }
+.salon[data-reduced="true"] .games a { translate:none; }
+.salon-settings, .salon-options button {
+  border:1px solid #68f6ff65; border-radius:12px; min-height:44px; color:#68f6ff; background:#15132c;
+}
+.salon-settings { display:grid; place-items:center; width:44px; }
+.salon-settings:hover, .salon-options button:hover { border-color:white; }
+.salon-options {
+  width:min(360px,92vw); margin:auto; padding:24px; border:1px solid #64588b;
+  border-radius:20px; background:linear-gradient(150deg,#241d43,#101024); color:white;
+}
+.salon-options::backdrop { background:#050616cf; }
+.salon-options h2 { color:#68f6ff; font:bold 26px Arial,sans-serif; margin-bottom:12px; }
+.salon-options label {
+  display:flex; justify-content:space-between; align-items:center; min-height:50px;
+  border-bottom:1px solid #ffffff1a; cursor:pointer;
+}
+.salon-options input { width:21px; height:21px; accent-color:#68f6ff; }
+.salon-options button { width:100%; margin-top:16px; }
+.salon-options button:first-of-type { color:#ff9fab; border-color:#ff9fab70; }
+.salon-options p { font-size:14px; text-align:center; }
+.salon-options p:not(:empty) { margin-top:12px; }
+@media (max-width:390px) {
+  .salon header > svg { display:none; }
+  .salon header { gap:10px; }
+  .salon h1 { font-size:8vw; }
+}
