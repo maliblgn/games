@@ -158,7 +158,7 @@ function Duel({ target, finish, restart, onExit }: {
         <Cowboy firing={shot === i && !reduced}/>
         {outcome?.early && outcome.winner !== null && outcome.pressed === i &&
           <strong>SİLAH KİLİTLENDİ!<br/>Erken bastın</strong>}
-        <b>{i ? 'P / Enter' : 'Q / Boşluk'}</b>
+        <b><span className="qd-key">{i ? 'P / Enter' : 'Q / Boşluk'}</span><span className="qd-tap">Dokun</span></b>
       </div>)}
       {shot !== null && <div className="qd-laser" data-side={shot}/>}
       <h2 ref={label}>{outcome ? outcome.winner === null ? 'Berabere' :

@@ -149,8 +149,8 @@ export default function Game({ onExit }: { onExit: () => void }) {
         <small>{scores[0] + scores[1] + Number(playing)}. TUR</small>
         <span className="tug-p1"><b>{scores[1]}</b> 2. OYUNCU</span>
       </div>
-      <Arena key={serial} round={round} still={reducedMotion}/>
-      {playing && <PauseControl key={serial} onPause={pause} onRestart={() => start(true)} onExit={onExit}/>}
+      <Arena key={"arena-" + serial} round={round} still={reducedMotion}/>
+      {playing && <PauseControl key={"pause-" + serial} onPause={pause} onRestart={() => start(true)} onExit={onExit}/>}
       {winner != null && (over ?
         <VersusResult winner={winner + 1 + '. oyuncu kazandı'} stats={stats} onRestart={() => start(true)} onExit={onExit}/> :
         <div className="salon-overlay"><section className="salon-panel">

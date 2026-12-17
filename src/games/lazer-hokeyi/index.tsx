@@ -48,6 +48,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
       <PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>
       <div className="lh-bar"><b>1. oyuncu</b><b>{opponent}</b></div>
       <canvas className="lh-field" ref={canvas} aria-label="Lazer Hokeyi sahası"/>
+      <p className="lh-turn">Daha büyük saha için telefonu yan çevir.</p>
     </> : result ? <VersusResult winner={(result.winner ? opponent : '1. oyuncu') + ' kazandı'}
       stats={{ Skor: result.score, 'En yüksek hız': result.peak + ' px/sn' }}
       onRestart={start} onExit={onExit}/> : <>

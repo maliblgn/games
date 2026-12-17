@@ -68,3 +68,8 @@
 @media (max-height: 540px) {
   .lh-mark { display: none; }
 }
+
+.lh-turn { display:none; }
+@media (pointer:coarse) and (orientation:portrait) {
+  .lh-turn { display:block; position:absolute; bottom:12%; left:0; right:0; margin:0; text-align:center; color:#facc15; pointer-events:none; }
+}
