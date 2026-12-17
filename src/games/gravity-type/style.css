@@ -1,4 +1,4 @@
-.gravity { color: white; font-family: Consolas, monospace; background: #07051b; --ice: #42fff0; }
+﻿.gravity { color: white; font-family: Consolas, monospace; background: #07051b; --ice: #42fff0; }
 main.gravity { position: relative; height: 100vh; overflow: hidden; }
 .scene {
   background: radial-gradient(ellipse 70% 42% at 50% 78%, #ff4889, transparent 68%),
@@ -25,8 +25,8 @@ main.gravity { position: relative; height: 100vh; overflow: hidden; }
 }
 .gravity header { height: 84px; padding: 0 3.6vw; letter-spacing: 2px; font-weight: bold; }
 .record { color:#ffdc65; font-size:14px; }
-.gravity header strong { color:white; font-size:20px; }
-.gravity section { top:46%; left:50%; translate:-50% -50%; white-space:nowrap; }
+.gravity header > :is(span,.record) strong { color:white; font-size:20px; }
+.gravity > section { top:46%; left:50%; translate:-50% -50%; white-space:nowrap; }
 .gravity h1 { width:min(59vw,82vh,790px); transform:skew(-9deg); }
 .gravity h1 svg { fill:white; overflow:visible; filter:drop-shadow(0 4px #9374fe) drop-shadow(0 5px #452499) drop-shadow(0 6px #10072b); }
 .gravity h1 svg + svg { width:69%; margin:1.7vh auto 0; fill:var(--ice);
@@ -45,9 +45,7 @@ main.gravity { position: relative; height: 100vh; overflow: hidden; }
 .start:hover { background:#9cfff7; }
 .start:active { translate:0 3px; }
 .gravity kbd { font-size:12px; border:1px solid; border-bottom-width:3px; padding:2px 6px; border-radius:4px; }
-.gravity h2 { font-size:9vh; font-weight:900; text-shadow:0 5px #993bda; }
-.results { margin:3vh auto 6vh; font-weight:bold; }
-.results strong { display:block; font-size:5vh; color:var(--ice); }
+
 .playing .scene { opacity:0.42; }
 .hearts { font:30px Arial; color:#ff528a; letter-spacing:6px; }
 .field { top:84px; }
@@ -61,32 +59,41 @@ main.gravity { position: relative; height: 100vh; overflow: hidden; }
 @keyframes ring { to { scale:1.55; opacity:0; } }
 @keyframes pop { 0% { scale:0.7; } 30% { scale:1.12; } 100% { transform:translateY(-38px); opacity:0; } }
 
-.type-keys, .type-exit { display:none; }
+.gravity .salon-pause { position:static; flex:none; }
+.gravity .salon-overlay { font-weight:normal; letter-spacing:normal; }
+.type-hint { position:absolute; top:86px; width:100%; text-align:center; font-size:14px; pointer-events:none; }
+.gravity[data-reduced=true] .burst { animation-name:type-fade; }
+.gravity[data-reduced=true] .burst::before { display:none; }
+@keyframes type-fade { to { opacity:0; } }
+@media (prefers-reduced-motion:reduce) {
+  .gravity .burst { animation-name:type-fade; }
+  .gravity .burst::before { display:none; }
+}
+.type-keys { display:none; }
 @media (pointer:coarse) {
   main.gravity {
     height:100dvh; display:flex; flex-direction:column;
     padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   .gravity header { flex:none; height:52px; font-size:12px; letter-spacing:0; padding:0 10px; }
-  .gravity header div { gap:6px; font-size:12px; }
-  .gravity header strong { font-size:15px; }
+  .gravity header > div:first-child { gap:6px; font-size:12px; }
+  .gravity header > :is(span,.record) strong { font-size:15px; }
+  .type-hint { top:calc(54px + env(safe-area-inset-top)); }
   .gravity:not(.playing) { overflow-y:auto; }
-  .gravity section {
+  .gravity > section {
     position:relative; inset:auto; translate:none; margin:auto; flex:none; padding:16px 0 26px;
   }
   .gravity .home { position:relative; inset:auto; margin:6px auto 10px; flex:none; order:1; }
   .gravity h1 { width:min(78vw,64dvh); }
   .gravity p { font-size:15px; }
-  .gravity h2 { font-size:min(10vw,9dvh); }
-  .gravity .results { gap:6vw; font-size:13px; }
-  .gravity .results strong { font-size:min(8vw,5dvh); }
+
   .gravity button { min-height:44px; min-width:44px; }
-  .gravity kbd, .gravity.playing header div { display:none; }
+  .gravity kbd, .gravity.playing header > div:first-child { display:none; }
   .gravity.playing {
     touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
   }
   .gravity .hearts { font-size:21px; letter-spacing:1px; }
-  .type-exit { display:block; border:1px solid #9575dd; border-radius:9px; background:#211044; }
+  .gravity .salon-pause { width:44px; border:1px solid #9575dd; border-radius:9px; background:#211044; }
   .gravity .field { position:relative; inset:auto; flex:1; }
   .gravity .capsule, .gravity .burst { font-size:16px; line-height:28px; }
   .gravity .capsule { height:32px; padding:0 9px; }

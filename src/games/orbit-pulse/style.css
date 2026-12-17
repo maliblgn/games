@@ -1,4 +1,4 @@
-.op-game {
+﻿.op-game {
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -11,7 +11,7 @@
   --edge: clamp(14px, 4vmin, 40px);
 }
 .op-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.op-back, .op-sound, .op-play, .op-retry {
+.op-back, .op-sound, .op-play {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -26,7 +26,7 @@
   height: 44px;
 }
 .op-back, .op-sound { position: absolute; z-index: 2; top: var(--edge); }
-.op-back { left: var(--edge); }
+.op-back, .op-game .salon-pause { top:var(--edge); left: var(--edge); }
 .op-sound { right: var(--edge); width: 44px; padding: 0; }
 .op-panel {
   position: absolute;
@@ -69,23 +69,18 @@
   font: bold 0.86em Consolas, monospace;
   letter-spacing: 1px;
 }
-.op-record, .op-stats, .op-retry { display: flex; align-items: center; }
+.op-record { display: flex; align-items: center; }
 .op-record { gap: 8px; color: #b2c7dd; font-size: 14px; margin-top: 2vh; }
 .op-number, .op-record svg { color: #facc15; }
 .op-number { font-size: 19px; }
-.op-end { background: #050508b8; }
-.op-label { color: #9edfff; letter-spacing: 0.32em; font-weight: 700; }
-.op-score { font: 900 min(16vh, 104px)/1.1 Arial, sans-serif; }
-.op-stats { gap: 30px; color: #afc6df; margin: 3vh 0; font-size: 14px; }
-.op-value { display: block; font-size: 26px; color: #fff; }
-.op-retry { background: #38bdf8; color: #051426; padding: 0 30px; font-size: 16px; }
+.op-hint { position:absolute; top:calc(var(--edge) + 10px); width:100%; text-align:center; pointer-events:none; font-size:14px; }
+.op-panel p { color:#b2c7dd; font-size:14px; }
 .op-game button:hover, .op-game button:focus-visible { border-color: #7dd3fc; box-shadow: 0 0 18px #38bdf839; }
 @media (max-height: 440px) {
-  .op-stats, .op-record, .op-play { margin: 4px 0; }
-  .op-score { font-size: 44px; }
+  .op-record, .op-play { margin: 4px 0; }
 }
 
-.op-touch, .op-exit { display: none; }
+.op-touch { display: none; }
 .op-mouse { display: contents; }
 @media (pointer: coarse) {
   .op-game {
@@ -100,9 +95,8 @@
     width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));
     height: calc(100% - var(--edge) - 48px - env(safe-area-inset-bottom));
   }
-  .op-back { left: calc(env(safe-area-inset-left) + 8px); }
+  .op-back, .op-game .salon-pause { top:var(--edge); left: calc(env(safe-area-inset-left) + 8px); }
   .op-sound { right: calc(env(safe-area-inset-right) + 8px); }
-  .op-exit { display: inline-flex; }
   .op-panel {
     top: calc(var(--edge) + 50px);
     bottom: env(safe-area-inset-bottom);

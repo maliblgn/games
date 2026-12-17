@@ -1,11 +1,11 @@
-.matrix {
+﻿.matrix {
   min-height:100dvh; display:grid; place-items:center; text-align:center;
   background:radial-gradient(ellipse at 50% 12%, #06b6d418, transparent 55%),
     radial-gradient(ellipse at bottom, #d946ef12, transparent 55%), #09090b;
   overflow:hidden; padding:68px 0 24px;
   --pink:#d946ef; --cyan:#06b6d4; --error:#ef4444;
 }
-.matrix section { width:min(92vw, 490px); }
+.matrix > section { width:min(92vw, 490px); }
 .matrix button { display:flex; align-items:center; justify-content:center; gap:10px; border-radius:12px; }
 .sound { position:absolute; top:16px; right:4vw; padding:10px; background:#ffffff0a; }
 .matrix-mark { width:92px; display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin:0 auto 30px; transform:skew(-8deg); }
@@ -15,12 +15,10 @@
 .matrix h1 { text-transform:uppercase; font:italic 1000 clamp(31px,8.6vw,54px)/1 Arial,sans-serif; letter-spacing:-2px; text-shadow:-3px 2px #d946ef; }
 .matrix em { color:#54eeff; }
 .matrix p { margin:24px auto; color:#d3d4e8; max-width:390px; }
-.modes, .matrix-results { display:flex; gap:10px; margin:36px auto 0; }
+.modes { display:flex; gap:10px; margin:36px auto 0; }
 .modes button { flex:1; flex-direction:column; gap:4px; padding:16px; font-size:19px; background:#171721; border:1px solid #38334a; }
 .modes small { font-size:13px; opacity:.8; }
 .modes [aria-pressed=true] { color:#72edff; background:#06b6d41a; border-color:var(--cyan); }
-.matrix-results { justify-content:space-around; margin-bottom:34px; font-size:14px; }
-.matrix-results b { display:block; color:#72edff; font-size:28px; }
 .launch { width:100%; padding:15px; background:#56e6fa; box-shadow:0 4px var(--cyan); color:#09090b; font-size:20px; }
 .matrix button:enabled:hover { filter:brightness(1.23); }
 .matrix .round { width:min(90vw, 54dvh, 480px); min-width:min(270px,90vw); }
@@ -43,7 +41,14 @@
 @keyframes noise { to { opacity:0; background-position:0 17px; } }
 @media (prefers-reduced-motion:reduce) { .noise { display:none; } }
 
-.matrix .matrix-exit { display: none; }
+.matrix .salon-pause { top:16px; left:4vw; }
+.matrix[data-paused=true] .round * { animation-play-state:paused !important; }
+.matrix[data-reduced=false] .board [data-flip=true] { animation:matrix-turn .38s both; }
+@keyframes matrix-turn { 75% { transform:rotateY(193deg); } to { transform:rotateY(180deg); } }
+.matrix-sparks { position:absolute; inset:0; pointer-events:none; }
+.matrix-sparks i { position:absolute; top:50%; left:50%; width:6px; height:12px; background:var(--cyan); animation:matrix-spark 1s both; }
+.matrix-sparks i:nth-child(odd) { background:var(--pink); animation-duration:.75s; }
+@keyframes matrix-spark { to { transform:translateY(-32vmin) rotate(360deg); opacity:0; } }
 @media (pointer: coarse) {
   .matrix {
     position: relative;
@@ -58,18 +63,18 @@
   }
   .matrix:has(.round) { overflow: hidden; touch-action: none; }
   .matrix button, .matrix .home { min-height: 44px; min-width: 44px; }
-  .matrix .home, .matrix .matrix-exit, .matrix .sound {
+  .matrix .home, .matrix .salon-pause, .matrix .sound {
     position: absolute;
     top: calc(6px + env(safe-area-inset-top));
     z-index: 2;
   }
-  .matrix .home, .matrix .matrix-exit { left: calc(10px + env(safe-area-inset-left)); }
-  .matrix .matrix-exit { display: flex; padding: 0 14px; background: #ffffff14; }
+  .matrix .home, .matrix .salon-pause { left: calc(10px + env(safe-area-inset-left)); }
+  .matrix .salon-pause { display: flex; padding: 0 14px; background: #ffffff14; }
   .matrix .sound { right: calc(10px + env(safe-area-inset-right)); }
   .matrix .round { width: clamp(284px, min(90vw, 100dvh - 252px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 480px); }
   .matrix .board { gap: 4px; }
   .matrix .board button { touch-action: none; }
-  .matrix h2 { margin: 10px 0; }
+  .matrix .round h2 { margin: 10px 0; }
   .matrix .board-wrap { margin-bottom: 10px; }
   .matrix .hints { margin-top: 6px; font-size: 13px; }
 }
@@ -87,6 +92,6 @@
   .matrix .sound { right: auto; left: calc(86px + env(safe-area-inset-left)); }
   .matrix .meter { flex-wrap: wrap; justify-content: space-evenly; font-size: 14px; }
   .matrix .meter:first-of-type { margin-top: 52px; }
-  .matrix h2 { font-size: 17px; margin: 0; }
+  .matrix .round h2 { font-size: 17px; margin: 0; }
   .matrix .hints { flex-wrap: wrap; height: auto; }
 }

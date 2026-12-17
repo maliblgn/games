@@ -1,15 +1,17 @@
+﻿import { sound } from '../../shared/feedback'
+import { readRecord, saveRecord } from '../../shared/records'
+import { PauseControl, ResultScreen } from '../../shared/screens'
+import { useSettings } from '../../shared/settings'
+import { read, write } from '../../shared/storage'
 import { Home } from '../../hub/Home'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { initial, play } from './game'
 import { keyboard, multiplier, type Language } from './rules'
 import { Logo, Scenery } from './Scenery'
 import './style.css'
 
 const recordKey = 'gravity-type:record'
-export function getRecord() {
-  try { return Number(localStorage.getItem(recordKey)) || 0 }
-  catch { return 0 }
-}
+const exit = () => { location.hash = '/' }
 
 function Keyboard({ lang, press }: { lang: Language; press: (key: string) => void }) {
   function key(value: string, label: string) {
@@ -31,43 +33,58 @@ function Keyboard({ lang, press }: { lang: Language; press: (key: string) => voi
 
 export function GravityType() {
   const [lang, setLang] = useState<Language>('tr')
-  const [record, setRecord] = useState(getRecord)
+  const [round, setRound] = useState(0)
   const [stats, setStats] = useState(initial)
-  const [playing, setPlaying] = useState(false)
+  const [result, setResult] = useState<ReturnType<typeof saveRecord> | null>(null)
+  const [hint, setHint] = useState(false)
   const field = useRef<HTMLDivElement>(null)
-  const input = useRef<((key: string) => void) | null>(null)
+  const engine = useRef<ReturnType<typeof play> | null>(null)
+  const pause = useCallback((value: boolean) => engine.current?.setPaused(value), [])
+  const { reducedMotion } = useSettings()
   const tr = lang === 'tr'
-  const over = stats.lives === 0
-  const start = () => {
+  const playing = round > 0 && !result
+  function start() {
+    sound('start')
+    setHint(!read('gravity-type:hint'))
+    write('gravity-type:hint', '1')
     setStats(initial)
-    setPlaying(true)
+    setResult(null)
+    setRound(n => n + 1)
   }
 
-  useEffect(() => {
-    if (playing) return play(field.current!, lang, input, next => {
+  useLayoutEffect(() => {
+    if (!playing) return
+    const game = play(field.current!, lang, next => {
       setStats(next)
       if (!next.lives) {
-        setPlaying(false)
-        if (next.score > record) {
-          setRecord(next.score)
-          try { localStorage.setItem(recordKey, String(next.score)) }
-          catch { /* Keep the record in memory when storage is unavailable. */ }
-        }
+        const best = saveRecord(recordKey, next.score)
+        sound(best.isNew ? 'record' : 'end')
+        setResult(best)
       }
     })
+    engine.current = game
+    return () => {
+      game.stop()
+      engine.current = null
+    }
+  }, [playing, round, lang])
+
+  useEffect(() => {
+    if (playing) return
     function enter(e: KeyboardEvent) {
-      if (!(e.target instanceof HTMLAnchorElement) && e.key === 'Enter' && !e.repeat) {
+      if (result && e.key === 'Escape') exit()
+      if (!(e.target instanceof HTMLAnchorElement || e.target instanceof HTMLButtonElement) && e.key === 'Enter' && !e.repeat) {
         e.preventDefault()
         start()
       }
     }
     window.addEventListener('keydown', enter)
     return () => window.removeEventListener('keydown', enter)
-  }, [playing, lang, record])
+  }, [playing, result])
 
-  return <main lang={lang} className={playing ? 'gravity playing' : 'gravity'}>
+  return <main data-reduced={reducedMotion} lang={lang} className={playing ? 'gravity playing' : 'gravity'}>
     <Scenery />
-    {!playing && <Home/>}
+    {!playing && !result && <Home/>}
     <header className="relative flex justify-between items-center">
       <div className="flex items-center gap-3">
         <svg viewBox="0 0 13 10" width="33" fill="#38fff2" aria-hidden="true">
@@ -76,9 +93,7 @@ export function GravityType() {
         GRAVITY TYPE
       </div>
       {playing ? <>
-        <button className="type-exit" onClick={() => { setStats(initial); setPlaying(false) }}>
-          {tr ? 'Çık' : 'Exit'}
-        </button>
+        <PauseControl key={round} onPause={pause} onRestart={start} onExit={exit}/>
         <span>{tr ? 'PUAN' : 'SCORE'} <strong>{stats.score}</strong></span>
         <span>{tr ? 'KOMBO' : 'COMBO'} {stats.combo} ×{multiplier(stats.combo)}</span>
         <span className="hearts" aria-label={String(stats.lives)}>{'♥'.repeat(stats.lives)}{'♡'.repeat(3 - stats.lives)}</span>
@@ -86,25 +101,20 @@ export function GravityType() {
         <svg width="22" viewBox="0 0 16 15" fill="currentColor" aria-hidden="true">
           <path fillRule="evenodd" d="M3 0h10v1h3v5h-2v2h-3v1H9v3h3v2H4v-2h3V9H5V8H2V6H0V1h3zm0 3H1v2h2v1h1V5H3zm10 0v2h-1v1h1V5h2V3z"/>
         </svg>
-        {tr ? 'REKOR' : 'BEST'} <strong>{String(record).padStart(6, '0')}</strong>
+        {tr ? 'REKOR' : 'BEST'} <strong>{String(readRecord(recordKey)).padStart(6, '0')}</strong>
       </div>}
     </header>
     {playing ? <>
       <div ref={field} className="field absolute inset-x-0 bottom-0 overflow-hidden"/>
-      <Keyboard lang={lang} press={key => input.current?.(key)}/>
-    </> :
+      {hint && !stats.score && stats.lives === 3 && <div className="type-hint">
+        {tr ? 'İlk harfle kilitlen, Backspace ile bırak.' : 'Type to lock on, Backspace to release.'}
+      </div>}
+      <Keyboard lang={lang} press={key => engine.current?.press(key)}/>
+    </> : result ? <ResultScreen {...result} score={stats.score}
+      stats={{ 'En iyi kombo': stats.best, WPM: stats.wpm }} onRestart={start} onExit={exit}/> :
       <section className="absolute flex flex-col items-center text-center">
-        {over ? <>
-          <h2>{tr ? 'OYUN BİTTİ' : 'GAME OVER'}</h2>
-          <div className="results flex gap-12">
-            <div>{tr ? 'PUAN' : 'SCORE'}<strong>{stats.score}</strong></div>
-            <div>{tr ? 'EN İYİ KOMBO' : 'BEST COMBO'}<strong>{stats.best}</strong></div>
-            <div>WPM<strong>{stats.wpm}</strong></div>
-          </div>
-        </> : <>
-          <Logo />
-          <p>{tr ? 'Kelimeleri yere düşmeden yaz!' : 'Type the words before they fall!'}</p>
-        </>}
+        <Logo />
+        <p>{tr ? 'Kelimeleri yere düşmeden yaz!' : 'Type the words before they fall!'}</p>
         <div className="languages flex">
           {(['tr', 'en'] as const).map(l => <button key={l} lang={l}
             aria-pressed={lang === l} onClick={() => setLang(l)}>
@@ -113,7 +123,7 @@ export function GravityType() {
         </div>
         <button className="start flex items-center justify-center gap-4" onClick={start}>
           <span aria-hidden="true">▶</span>
-          {over ? tr ? 'Tekrar oyna' : 'Play again' : tr ? 'Başla' : 'Start'}
+          {tr ? 'Başla' : 'Start'}
           <kbd>ENTER</kbd>
         </button>
       </section>}

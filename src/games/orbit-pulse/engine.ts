@@ -1,14 +1,15 @@
-import { createSound } from './audio'
+﻿import { sound, vibrate } from '../../shared/feedback'
+import { getSettings } from '../../shared/settings'
 import { painter } from './draw'
 import { award, collides, difficulty, frameAxis, initial, offset, radius, shoot, spikeAngle, target, TAU, type Point } from './rules'
 
 export type Screen = 'intro' | 'playing' | 'over'
 
-export function run(canvas: HTMLCanvasElement, audible: boolean,
+export function run(canvas: HTMLCanvasElement,
   update: (screen: Screen, stats: typeof initial) => void) {
   const c = canvas.getContext('2d')!
   const draw = painter(c)
-  const sound = createSound()
+  let paused = false, clock = 0
   const touch = matchMedia('(pointer: coarse)')
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const origin = { x: 0, y: 0 }
@@ -18,7 +19,7 @@ export function run(canvas: HTMLCanvasElement, audible: boolean,
   let camera = origin
   let velocity = origin
   let goal = target(center, 0, 0)
-  let start = 0, travel = 0, direction = 1, jumps = 0
+  let start = 0, travel = 0, direction = 1
   let distance = radius
   let flight: ReturnType<typeof shoot> | undefined
   let effect: { point: Point, time: number, success: boolean } | undefined
@@ -26,32 +27,44 @@ export function run(canvas: HTMLCanvasElement, audible: boolean,
   let last = performance.now()
   let frame = 0
 
-  function act() {
-    if (flight || (screen === 'over' && effect && performance.now() - effect.time < 180)) return
-    if (audible) sound.enable()
-    if (screen !== 'playing') {
-      screen = 'playing'
-      stats = initial
-      camera = center = velocity = origin
-      goal = target(center, Math.random() * TAU, 0)
-      start = goal.facing - Math.PI - 1.85
-      direction = 1
-      travel = jumps = trail.length = 0
-      distance = radius
-      effect = undefined
+  function setPaused(value: boolean) {
+    if (paused === value) return
+    paused = value
+    cancelAnimationFrame(frame)
+    if (!paused) {
       last = performance.now()
-      update(screen, stats)
-    } else {
-      flight = shoot(center, start + direction * travel, goal)
-      sound.jump(jumps++)
+      frame = requestAnimationFrame(tick)
     }
+  }
+
+  function restart() {
+    sound('start')
+    setPaused(false)
+    flight = undefined
+    screen = 'playing'
+    stats = initial
+    camera = center = velocity = origin
+    goal = target(center, Math.random() * TAU, 0)
+    start = goal.facing - Math.PI - 1.85
+    direction = 1
+    travel = trail.length = 0
+    distance = radius
+    effect = undefined
+    last = performance.now()
+    update(screen, stats)
+  }
+
+  function act() {
+    if (paused || document.hidden || flight || screen !== 'playing') return
+    flight = shoot(center, start + direction * travel, goal)
   }
 
   function fail(point: Point, time: number) {
     screen = 'over'
     flight = undefined
     effect = { point, time, success: false }
-    sound.crash()
+    vibrate('error')
+    sound('error')
     update(screen, stats)
   }
 
@@ -61,15 +74,16 @@ export function run(canvas: HTMLCanvasElement, audible: boolean,
     const angle = start + direction * travel
     if (flight) distance = Math.min(flight.distance, distance + dt * 510)
     const point = offset(center, angle, distance)
-    trail.push(point)
+    if (!reduced()) trail.push(point)
     if (trail.length > 24) trail.shift()
     if (!flight && level.spikes && collides(travel)) return fail(point, time)
     if (!flight || distance < flight.distance) return
     if (flight.hit === 'miss') return fail(point, time)
     if (flight.hit === 'perfect') {
       effect = { point, time, success: true }
-      sound.chime()
     }
+    sound(flight.hit === 'perfect' ? 'score' : 'hit')
+    vibrate('hit')
     stats = award(stats, flight.hit)
     center = { x: goal.x, y: goal.y }
     goal = target(center, Math.random() * TAU, stats.score)
@@ -79,6 +93,10 @@ export function run(canvas: HTMLCanvasElement, audible: boolean,
     distance = radius
     flight = undefined
     update(screen, stats)
+  }
+
+  function reduced() {
+    return reduce.matches || getSettings().reducedMotion
   }
 
   function world(dt: number, now: number, w: number, h: number) {
@@ -97,10 +115,10 @@ export function run(canvas: HTMLCanvasElement, audible: boolean,
     c.scale(scale, scale)
     c.translate(-camera.x, -camera.y)
     const age = effect ? (now - effect.time) / 1000 : Infinity
-    if (effect?.success && age < 0.16 && !reduce.matches) {
+    if (effect?.success && age < 0.16 && !reduced()) {
       c.translate(3 * Math.sin(age*160), 3 * Math.cos(age*140))
     }
-    draw.ring(center, now / 1000)
+    draw.ring(center, reduced() ? 0 : now / 1000)
     draw.goal(goal)
     if (difficulty(stats.score).spikes) draw.spike(center, spikeAngle(start, travel, direction))
     if (screen === 'playing') {
@@ -119,12 +137,14 @@ export function run(canvas: HTMLCanvasElement, audible: boolean,
       c.globalAlpha = 1
       draw.orb(offset(center, start + direction * travel, distance))
     }
-    if (effect) draw.burst(effect.point, age, effect.success)
+    if (effect && !reduced()) draw.burst(effect.point, age, effect.success)
   }
 
   function tick(now: number) {
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000))
     last = now
+    clock += dt * 1000
+    const ambient = reduced() ? 0 : clock / 1000
     const w = canvas.clientWidth, h = canvas.clientHeight
     const ratio = Math.min(2, devicePixelRatio)
     if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
@@ -132,30 +152,21 @@ export function run(canvas: HTMLCanvasElement, audible: boolean,
       canvas.height = Math.round(h * ratio)
     }
     c.setTransform(ratio, 0, 0, ratio, 0, 0)
-    draw.sky(w, h, now / 1000)
-    if (screen === 'intro') draw.menu(now / 1000, Math.min(w * 0.93, h * 0.76, 620))
+    draw.sky(w, h, ambient)
+    if (screen === 'intro') draw.menu(ambient, Math.min(w * 0.93, h * 0.76, 620))
     else {
-      if (screen === 'playing') step(dt, now)
-      world(dt, now, w, h)
+      if (screen === 'playing') step(dt, clock)
+      world(dt, clock, w, h)
     }
     frame = requestAnimationFrame(tick)
   }
   frame = requestAnimationFrame(tick)
   return {
     act,
-    back() {
-      screen = 'intro'
-      flight = effect = undefined
-      update(screen, initial)
-    },
-    mute(muted: boolean) {
-      audible = !muted
-      if (muted) sound.close()
-      else sound.enable()
-    },
+    restart,
+    setPaused,
     stop() {
       cancelAnimationFrame(frame)
-      sound.close()
     },
   }
 }

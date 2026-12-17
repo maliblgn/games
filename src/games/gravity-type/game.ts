@@ -1,5 +1,7 @@
+﻿import { sound, vibrate } from '../../shared/feedback'
+import { getSettings } from '../../shared/settings'
 import Matter from 'matter-js'
-import { chooseWord, difficulty, placeCapsule, points, risk, typeKey, type Language, type Lock, type Placement } from './rules'
+import { chooseWord, difficulty, letter, placeCapsule, points, risk, typeKey, type Language, type Lock, type Placement } from './rules'
 import { words } from './words'
 
 const { Engine, Composite, Bodies, Body } = Matter
@@ -31,8 +33,10 @@ function separate(items: Capsule[], width: number, size: number) {
 }
 
 export function play(field: HTMLElement, lang: Language,
-  input: { current: ((key: string) => void) | null }, update: (stats: Stats) => void) {
+  update: (stats: Stats) => void) {
   const touch = window.matchMedia('(pointer: coarse)').matches
+  const reduced = getSettings().reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
+  let paused = false
   const size = touch ? 32 : 46
   const engine = Engine.create()
   const stats = { ...initial }
@@ -87,25 +91,35 @@ export function play(field: HTMLElement, lang: Language,
   }
 
   function keydown(event: KeyboardEvent) {
-    if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || document.hidden || !stats.lives) return
+    if (paused || event.key === 'Escape' || event.ctrlKey || event.metaKey || event.altKey || event.repeat || document.hidden || !stats.lives) return
+    // Reserve P for pause unless it types the next letter of a live word.
+    if (event.key.toLowerCase() === 'p') {
+      if (lock ? lock.word[lock.typed] !== 'p' : !items.some(item => item.word.startsWith('p'))) return
+      event.stopPropagation()
+    }
     if (event.key === 'Backspace') event.preventDefault()
     press(event.key)
   }
 
   function press(key: string) {
-    if (document.hidden || !stats.lives) return
+    if (paused || document.hidden || !stats.lives) return
+    if (key !== 'Backspace' && !letter(key, lang)) return
     const result = typeKey(items.map(i => i.word), lock, key, lang)
     lock = result.lock
     if (result.mistake) {
+      sound('error')
       stats.combo = 0
       const target = items.find(i => i.word === lock?.word)
-      target?.node.animate({ translate: touch ? ['0'] : ['0', '-7px', '7px', '-4px', '0'], color: ['#ff4b91', '#fff'] }, 190)
+      target?.node.animate({ translate: reduced || touch ? ['0'] : ['0', '-7px', '7px', '-4px', '0'], color: ['#ff4b91', '#fff'] }, 190)
     }
+    if (result.lock && !result.mistake) sound('hit')
     if (result.popped) {
       const item = items.find(i => i.word === result.popped)!
       const { x, y } = item.body.position
       const factor = risk(y, height)
       const earned = points(item.word, stats.combo, factor)
+      sound('score')
+      vibrate('hit')
       stats.score += earned
       stats.best = Math.max(stats.best, ++stats.combo)
       letters += item.word.length
@@ -115,7 +129,9 @@ export function play(field: HTMLElement, lang: Language,
       burst.style.top = Math.max(60, Math.min(height - 28, y)) + 'px'
       burst.textContent = '+' + earned + ' ×' + factor.toFixed(1)
       field.append(burst)
-      burst.onanimationend = () => burst.remove()
+      burst.addEventListener('animationend', e => {
+        if (!e.pseudoElement) burst.remove()
+      })
       remove(item)
     }
     highlight()
@@ -140,6 +156,8 @@ export function play(field: HTMLElement, lang: Language,
         highlight()
         stats.combo = 0
         stats.lives--
+        vibrate('error')
+        if (stats.lives) sound('error')
         stats.wpm = Math.round(letters / 5 * 60000 / elapsed)
         update({ ...stats })
         if (!stats.lives) return
@@ -174,15 +192,25 @@ export function play(field: HTMLElement, lang: Language,
     if (stats.lives) frame = requestAnimationFrame(draw)
   }
 
-  function visibility() {
+  function setPaused(value: boolean) {
+    if (paused === value) return
+    paused = value
     cancelAnimationFrame(frame)
-    last = lag = 0
-    if (!document.hidden) frame = requestAnimationFrame(draw)
+    last = 0
+    for (const animation of field.getAnimations({ subtree: true })) {
+      if (animation.playState === 'finished') continue
+      if (paused) animation.pause()
+      else animation.play()
+    }
+    if (!paused) {
+      resize()
+      frame = requestAnimationFrame(draw)
+    }
   }
 
   function resize() {
     const h = field.clientHeight, w = field.clientWidth
-    if (!h || !w) return
+    if (paused || !h || !w) return
     for (const { body } of items) {
       Body.setPosition(body, { x: body.position.x * w / width, y: body.position.y * h / height })
       Body.setVelocity(body, { x: body.velocity.x, y: body.velocity.y * h / height })
@@ -191,19 +219,19 @@ export function play(field: HTMLElement, lang: Language,
     width = w
   }
 
-  input.current = press
   const observer = new ResizeObserver(resize)
   observer.observe(field)
-  window.addEventListener('keydown', keydown)
-  document.addEventListener('visibilitychange', visibility)
-  visibility()
-  return () => {
-    cancelAnimationFrame(frame)
-    input.current = null
-    observer.disconnect()
-    window.removeEventListener('keydown', keydown)
-    document.removeEventListener('visibilitychange', visibility)
-    field.replaceChildren()
-    Engine.clear(engine)
+  window.addEventListener('keydown', keydown, true)
+  frame = requestAnimationFrame(draw)
+  return {
+    press,
+    setPaused,
+    stop() {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      window.removeEventListener('keydown', keydown, true)
+      field.replaceChildren()
+      Engine.clear(engine)
+    },
   }
 }
