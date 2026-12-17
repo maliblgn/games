@@ -1,27 +1,33 @@
+import { sound, vibrate } from '../../shared/feedback'
+import { getSettings } from '../../shared/settings'
 import {
   arena, ballRadius, difficulty, drag, follow, initial, inside, playerRadius, playerSpeed, radius,
-  reach, resolve, speed, step, swing, threshold, type Ball, type Enemy, type Point, type Stats,
+  reach, resolve, speed, step, swing, threshold, type Ball, type Enemy, type Point,
 } from './rules'
 import { draw } from './render'
 
+export type Result = { score: number, best: number, kills: number }
 export type Spark = Point & { vx: number, vy: number, life: number, color: string }
 const directions: Record<string, number[]> = {
   ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
   ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
 }
 
-export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) {
+export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void) {
   const ctx = canvas.getContext('2d')!
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const mobile = matchMedia('(pointer: coarse)')
   let view = arena(canvas.clientWidth, canvas.clientHeight, mobile.matches)
   let bounds = view.bounds
+  const reducedMotion = () => motion.matches || getSettings().reducedMotion
+  let paused = false
   const keys = new Set<string>()
   let finger: (Point & { id: number }) | null = null
   let aim: Point | null = null
   let player = { x: bounds.width / 2, y: bounds.height / 2 }
   let ball: Ball = { x: player.x + reach, y: player.y, vx: 0, vy: 0 }
   let stats = initial
+  let kills = 0
   let enemies: Enemy[] = []
   let sparks: Spark[] = []
   const trail: Point[] = []
@@ -59,7 +65,7 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
   }
 
   function pointer(event: PointerEvent) {
-    if (!event.isPrimary || document.hidden) return
+    if (paused || !event.isPrimary || document.hidden) return
     if (event.pointerType === 'touch') {
       const current = { id: event.pointerId, x: event.clientX, y: event.clientY }
       if (event.type === 'pointerdown') {
@@ -88,6 +94,7 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
   }
 
   function key(event: KeyboardEvent) {
+    if (paused || document.hidden || event.repeat) return
     if (!directions[event.code] || event.ctrlKey || event.metaKey || event.altKey) return
     event.preventDefault()
     if (event.type === 'keydown') {
@@ -107,6 +114,7 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
   }
 
   function burst(p: Point, color: string) {
+    if (reducedMotion()) return
     shake = 0.12
     for (let i = 0; i < 16; i++) {
       const angle = Math.random() * 2 * Math.PI
@@ -125,7 +133,7 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
     }
     player = inside(follow(player, keys.size ? target : aim ?? player, playerSpeed), playerRadius, bounds)
     ball = swing(ball, player, bounds)
-    if (speed(ball) > threshold) {
+    if (!reducedMotion() && speed(ball) > threshold) {
       trail.push(ball)
       if (trail.length > 20) trail.shift()
     } else trail.length = 0
@@ -141,7 +149,16 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
       else Object.assign(e, follow(e, player, e.heavy ? pace * 0.72 : pace))
     }
     const result = resolve(stats, player, ball, enemies)
-    if (stats.lives !== result.stats.lives) burst(player, '#ff547e')
+    if (result.killed.length) {
+      kills += result.killed.length
+      sound(result.stats.chain > 1 ? 'score' : 'hit')
+      vibrate('hit')
+    }
+    if (stats.lives !== result.stats.lives) {
+      sound('error')
+      vibrate('error')
+      burst(player, '#ff547e')
+    }
     for (const e of result.killed) burst(e, e.heavy ? '#ffbf47' : '#49ffed')
     stats = result.stats
     enemies = result.survivors
@@ -155,15 +172,15 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
   }
 
   function loop(now: number) {
-    if (document.hidden) return
+    if (paused || document.hidden) return
     if (last) accumulator += Math.min(0.1, (now - last) / 1000)
     last = now
     while (accumulator >= step) {
       update()
       accumulator -= step
-      if (!stats.lives) return finish(stats)
+      if (!stats.lives) return finish({ score: stats.score, best: stats.best, kills })
     }
-    draw(ctx, view, player, ball, enemies, sparks, trail, stats, elapsed, motion.matches ? 0 : shake)
+    draw(ctx, view, player, ball, enemies, sparks, trail, stats, elapsed, reducedMotion() ? 0 : shake)
     frame = requestAnimationFrame(loop)
   }
 
@@ -172,15 +189,16 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
     endDrag()
   }
 
-  function visibility() {
-    resetInput()
+  function setPaused(value: boolean) {
+    paused = value
     cancelAnimationFrame(frame)
+    resetInput()
     last = 0
-    if (!document.hidden) frame = requestAnimationFrame(loop)
+    if (!paused) frame = requestAnimationFrame(loop)
   }
 
   resize()
-  visibility()
+  setPaused(false)
   window.addEventListener('resize', resize)
   window.addEventListener('blur', resetInput)
   window.addEventListener('keydown', key)
@@ -189,8 +207,8 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
   canvas.addEventListener('pointermove', pointer)
   canvas.addEventListener('pointerup', endDrag)
   canvas.addEventListener('pointercancel', endDrag)
-  document.addEventListener('visibilitychange', visibility)
-  return () => {
+
+  function stop() {
     cancelAnimationFrame(frame)
     window.removeEventListener('resize', resize)
     window.removeEventListener('blur', resetInput)
@@ -200,6 +218,6 @@ export function play(canvas: HTMLCanvasElement, finish: (stats: Stats) => void) 
     canvas.removeEventListener('pointermove', pointer)
     canvas.removeEventListener('pointerup', endDrag)
     canvas.removeEventListener('pointercancel', endDrag)
-    document.removeEventListener('visibilitychange', visibility)
   }
+  return { setPaused, stop }
 }

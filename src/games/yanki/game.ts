@@ -1,7 +1,9 @@
-import { collect, coreRadius, drag, distance, hz, initial, move, radius, replay, spawn, type Point } from './rules'
+import { sound, vibrate } from '../../shared/feedback'
+import { getSettings } from '../../shared/settings'
+import { collect, coreRadius, drag, distance, goal, hz, initial, move, radius, replay, spawn, type Point } from './rules'
 import { draw, type Spark } from './render'
 
-export type Result = { round: number, score: number }
+export type Result = { round: number, score: number, cores: number }
 const directions: Record<string, number[]> = {
   ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
   ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
@@ -10,6 +12,8 @@ const directions: Record<string, number[]> = {
 export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void) {
   const ctx = canvas.getContext('2d')!
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const reducedMotion = () => motion.matches || getSettings().reducedMotion
+  let paused = false
   const keys = new Set<string>()
   const mobile = matchMedia('(pointer: coarse)')
   let finger: (Point & { id: number }) | null = null
@@ -49,7 +53,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   let core = nextCore()
 
   function point(event: PointerEvent) {
-    if (!event.isPrimary || document.hidden) return
+    if (paused || !event.isPrimary || document.hidden) return
     if (event.pointerType === 'touch') {
       const current = { id: event.pointerId, x: event.clientX, y: event.clientY }
       if (event.type === 'pointerdown') {
@@ -78,6 +82,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   }
 
   function key(event: KeyboardEvent) {
+    if (paused || document.hidden || event.repeat) return
     if (!Object.hasOwn(directions, event.code)) return
     event.preventDefault()
     if (event.type === 'keydown') {
@@ -92,6 +97,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   }
 
   function burst(at: Point, color: string) {
+    if (reducedMotion()) return
     shake = dead ? 8 : 3
     for (let i = 0; i < 18; i++) {
       const a = i * Math.PI / 9
@@ -125,10 +131,14 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
       return next.ghost
     }) }
     if (dead) {
+      sound('error')
+      vibrate('error')
       burst(player, '#ff537e')
     } else if (distance(player, core, field) <= radius + coreRadius) {
       burst(core, '#ffe473')
       state = collect(state, path)
+      sound(state.collected ? 'hit' : 'score')
+      vibrate('hit')
       if (!state.collected) path = [player]
       core = nextCore()
     }
@@ -138,23 +148,26 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   let last = 0
   let pending = 0
   function loop(now: number) {
-    if (document.hidden) return
+    if (paused || document.hidden) return
     if (last) pending += Math.min(100, now - last) * hz / 1000
     last = now
     while (pending >= 1) {
       step()
       pending--
     }
-    draw(ctx, field, scale, state, path, core, ticks, sparks, motion.matches ? 0 : shake, dead, mobile.matches)
-    if (dead && !sparks.length) finish({ round: state.round, score: state.score })
-    else frame = requestAnimationFrame(loop)
+    draw(ctx, field, scale, state, path, core, ticks, sparks, shake, dead, mobile.matches, reducedMotion())
+    if (dead && !sparks.length) {
+      return finish({ round: state.round, score: state.score, cores: (state.round - 1) * goal + state.collected })
+    }
+    frame = requestAnimationFrame(loop)
   }
 
-  function visibility() {
+  function setPaused(value: boolean) {
+    paused = value
     cancelAnimationFrame(frame)
     clearInput()
     last = 0
-    if (!document.hidden) frame = requestAnimationFrame(loop)
+    if (!paused) frame = requestAnimationFrame(loop)
   }
 
   const listeners = new AbortController()
@@ -167,10 +180,11 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   window.addEventListener('keyup', key, options)
   window.addEventListener('blur', clearInput, options)
   window.addEventListener('resize', resize, options)
-  document.addEventListener('visibilitychange', visibility, options)
-  visibility()
-  return () => {
+  setPaused(false)
+
+  function stop() {
     cancelAnimationFrame(frame)
     listeners.abort()
   }
+  return { setPaused, stop }
 }

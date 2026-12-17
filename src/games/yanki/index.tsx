@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { sound } from '../../shared/feedback'
+import { readRecord, saveRecord } from '../../shared/records'
+import { PauseControl, ResultScreen } from '../../shared/screens'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { play, type Result } from './game'
 import './style.css'
 
 const recordKey = 'yanki:record'
-
-function readRecord() {
-  try { return Number(localStorage.getItem(recordKey)) || 0 }
-  catch { return 0 }
-}
 
 function Echo() {
   return <svg className="yk-echo" viewBox="0 0 460 156" aria-hidden="true">
@@ -36,35 +34,38 @@ function Echo() {
 }
 
 export default function Game({ onExit }: { onExit: () => void }) {
-  const [record, setRecord] = useState(readRecord)
-  const [playing, setPlaying] = useState(false)
-  const [result, setResult] = useState<Result | null>(null)
+  const [round, setRound] = useState(0)
+  const [result, setResult] = useState<(Result & { record: number, isNew: boolean }) | null>(null)
+  const playing = round > 0 && !result
   const canvas = useRef<HTMLCanvasElement>(null)
+  const engine = useRef<ReturnType<typeof play> | null>(null)
+  const pause = useCallback((paused: boolean) => engine.current?.setPaused(paused), [])
 
   function start() {
+    sound('start')
     setResult(null)
-    setPlaying(true)
+    setRound(n => n + 1)
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!playing) return
-    return play(canvas.current!, next => {
-      setResult(next)
-      setPlaying(false)
-      if (next.score > record) {
-        setRecord(next.score)
-        try { localStorage.setItem(recordKey, String(next.score)) }
-        catch { /* Keep the session record in memory. */ }
-      }
+    const game = play(canvas.current!, next => {
+      const best = saveRecord(recordKey, next.score)
+      sound(best.isNew ? 'record' : 'end')
+      setResult({ ...next, ...best })
     })
-  }, [playing, record])
+    engine.current = game
+    return () => {
+      game.stop()
+      engine.current = null
+    }
+  }, [playing, round])
 
   useEffect(() => {
     function key(event: KeyboardEvent) {
       if (event.repeat) return
       if (event.key === 'Escape') {
-        if (playing) setPlaying(false)
-        else onExit()
+        if (!playing) onExit()
       } else if (!playing && event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault()
         start()
@@ -77,25 +78,20 @@ export default function Game({ onExit }: { onExit: () => void }) {
   return <div className="yk-root" lang="tr">
     {playing ? <div className="yk-play">
       <canvas className="yk-canvas" ref={canvas} aria-label="Yankı arenası"/>
-      <button className="yk-exit" aria-label="Oyun menüsüne dön" onClick={() => setPlaying(false)}>←</button>
-    </div> : <>
+      <PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>
+    </div> : result ? <ResultScreen score={result.score} record={result.record} isNew={result.isNew}
+      stats={{ 'Ulaşılan tur': result.round, 'Çekirdek': result.cores }} onRestart={start} onExit={onExit}/> : <>
       <div className="yk-bar">
         <button className="yk-back" onClick={onExit}>← Ana ekran</button>
-        <span className="yk-record">REKOR <b className="yk-number">{record}</b></span>
+        <span className="yk-record">REKOR <b className="yk-number">{readRecord(recordKey)}</b></span>
       </div>
       <div className="yk-menu">
         <Echo/>
-        {result ? <>
-          <h1 className="yk-title yk-over">OYUN BİTTİ</h1>
-          <p className="yk-copy">{result.round}. turda hayaletine yakalandın.<br/>
-            <strong className="yk-score">{result.score} puan</strong></p>
-        </> : <>
-          <h1 className="yk-title">YANKI</h1>
-          <p className="yk-copy">Her turda beş <strong className="yk-core">enerji çekirdeği</strong> topla.<br/>
-            Sonraki turlarda izini tekrarlayan <strong className="yk-danger">hayaletlerden</strong> kaç.</p>
-        </>}
+        <h1 className="yk-title">YANKI</h1>
+        <p className="yk-copy">Her turda beş <strong className="yk-core">enerji çekirdeği</strong> topla.<br/>
+          Sonraki turlarda izini tekrarlayan <strong className="yk-danger">hayaletlerden</strong> kaç.</p>
         <button className="yk-start" onClick={start}>
-          {result ? 'Tekrar oyna' : 'Başla'} <kbd className="yk-key">ENTER ↵</kbd>
+          Başla <kbd className="yk-key">ENTER ↵</kbd>
         </button>
         <div className="yk-hint">
           <span className="yk-desktop">İmleç, dokunma, WASD veya ok tuşlarıyla hareket et</span>

@@ -1,14 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import { play } from './game'
-import type { Stats } from './rules'
+import { sound } from '../../shared/feedback'
+import { readRecord, saveRecord } from '../../shared/records'
+import { PauseControl, ResultScreen } from '../../shared/screens'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { play, type Result } from './game'
 import './style.css'
 
 const recordKey = 'balyoz:record'
-function readRecord() {
-  try { return Number(localStorage.getItem(recordKey)) || 0 }
-  catch { return 0 }
-}
-
 function Emblem() {
   return <svg className="by-emblem" viewBox="0 0 480 180" aria-hidden="true">
     <defs>
@@ -34,35 +31,38 @@ function Emblem() {
 }
 
 export default function Game({ onExit }: { onExit: () => void }) {
-  const [record, setRecord] = useState(readRecord)
-  const [playing, setPlaying] = useState(false)
-  const [result, setResult] = useState<Stats | null>(null)
+  const [round, setRound] = useState(0)
+  const [result, setResult] = useState<(Result & { record: number, isNew: boolean }) | null>(null)
+  const playing = round > 0 && !result
   const canvas = useRef<HTMLCanvasElement>(null)
+  const engine = useRef<ReturnType<typeof play> | null>(null)
+  const pause = useCallback((paused: boolean) => engine.current?.setPaused(paused), [])
 
   function start() {
+    sound('start')
     setResult(null)
-    setPlaying(true)
+    setRound(n => n + 1)
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!playing) return
-    return play(canvas.current!, stats => {
-      setResult(stats)
-      setPlaying(false)
-      if (stats.score > record) {
-        setRecord(stats.score)
-        try { localStorage.setItem(recordKey, String(stats.score)) }
-        catch { /* Keep the in-memory record. */ }
-      }
+    const game = play(canvas.current!, next => {
+      const best = saveRecord(recordKey, next.score)
+      sound(best.isNew ? 'record' : 'end')
+      setResult({ ...next, ...best })
     })
-  }, [playing, record])
+    engine.current = game
+    return () => {
+      game.stop()
+      engine.current = null
+    }
+  }, [playing, round])
 
   useEffect(() => {
     function key(event: KeyboardEvent) {
       if (event.repeat) return
       if (event.key === 'Escape') {
-        if (playing) setPlaying(false)
-        else onExit()
+        if (!playing) onExit()
       } else if (!playing && event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault()
         start()
@@ -75,27 +75,20 @@ export default function Game({ onExit }: { onExit: () => void }) {
   return <div className="by-arena" lang="tr">
     {playing ? <div className="by-play">
       <canvas className="by-canvas" ref={canvas} aria-label="Balyoz arenası"/>
-      <button className="by-exit" aria-label="Oyun menüsüne dön" onClick={() => setPlaying(false)}>←</button>
-    </div> : <>
+      <PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>
+    </div> : result ? <ResultScreen score={result.score} record={result.record} isNew={result.isNew}
+      stats={{ 'En uzun zincir': '×' + result.best, 'Devrilen düşman': result.kills }} onRestart={start} onExit={onExit}/> : <>
       <div className="by-bar">
         <button className="by-back" onClick={onExit}>← Ana ekran</button>
-        <div className="by-record">REKOR <b className="by-value">{record}</b></div>
+        <div className="by-record">REKOR <b className="by-value">{readRecord(recordKey)}</b></div>
       </div>
       <div className="by-menu">
         <Emblem/>
-        {result ? <>
-          <h1 className="by-title by-over">OYUN BİTTİ</h1>
-          <div className="by-copy by-results">
-            <div>Puan<b className="by-stat">{result.score}</b></div>
-            <div>En uzun zincir<b className="by-stat">×{result.best}</b></div>
-          </div>
-        </> : <>
-          <h1 className="by-title">BALYOZ</h1>
-          <p className="by-copy">Daire çizerek topu hızlandır.<br/>
-            <strong className="by-accent">Top parladığında</strong> düşmanları tek savuruşta devir.</p>
-        </>}
+        <h1 className="by-title">BALYOZ</h1>
+        <p className="by-copy">Daire çizerek topu hızlandır.<br/>
+          <strong className="by-accent">Top parladığında</strong> düşmanları tek savuruşta devir.</p>
         <button className="by-start" onClick={start}>
-          {result ? 'Tekrar oyna' : 'Başla'} <kbd className="by-key">ENTER ↵</kbd>
+          Başla <kbd className="by-key">ENTER ↵</kbd>
         </button>
         <div className="by-hint">
           <span className="by-desktop">Fare, dokunmatik ekran, WASD veya ok tuşlarıyla hareket et</span>

@@ -111,7 +111,7 @@ export function draw(
   ctx.restore()
 
   ctx.save()
-  const center = width / 2 + (top ? 26 : 0)
+  const center = width / 2 + (top || width < 352 ? 26 : 0)
   ctx.fillStyle = '#070b1dcc'
   ctx.fillRect(center - 124, 9, 248, 37)
   for (let i = 0; i < 3; i++) {
