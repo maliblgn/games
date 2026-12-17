@@ -6,6 +6,10 @@ import { type Link, type OnlineGame, type Room, roomError } from './rooms'
 import { connect } from './transport'
 
 const games: Record<OnlineGame, { name: string, Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
+  sivlilik: {
+    name: 'Şivlilik Gökyüzü',
+    Game: lazy(() => import('../games/sivlilik').then(m => ({ default: m.Online }))),
+  },
   'tug-of-type': {
     name: 'Tug-of-Type',
     Game: lazy(() => import('../games/tug-of-type').then(m => ({ default: m.Online }))),
@@ -81,7 +85,7 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
           autoCapitalize="characters" onChange={e => setTyped(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}/>
         <button disabled={typed.length !== 5}>Katıl</button>
       </form>
-      <a className="board-link" href={'#/' + game}>Aynı cihazda oyna</a>
+      <a className="board-link" href={'#/' + game}>{game === 'sivlilik' ? 'Bota karşı ya da aynı cihazda oyna' : 'Aynı cihazda oyna'}</a>
     </>}
     <p className="error" role="alert">{error}</p>
   </main>

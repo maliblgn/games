@@ -1,6 +1,6 @@
 import { supabase } from './client'
 
-export const onlineGames = ['duvar-duellosu', 'tug-of-type', 'quick-draw', 'lazer-hokeyi', 'neon-sumo'] as const
+export const onlineGames = ['duvar-duellosu', 'tug-of-type', 'quick-draw', 'lazer-hokeyi', 'neon-sumo', 'sivlilik'] as const
 export type OnlineGame = typeof onlineGames[number]
 export const isOnline = (game: string): game is OnlineGame => (onlineGames as readonly string[]).includes(game)
 export type Room = { id: string, code: string, game: OnlineGame, host_id: string, guest_id: string | null }
