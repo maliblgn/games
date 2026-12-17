@@ -1,0 +1,89 @@
+.ns-root {
+  --salon-accent: #21e5ff;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  isolation: isolate;
+  overflow: auto;
+  color: #f6f7ff;
+  background:
+    linear-gradient(#719afa0a 1px, transparent 1px) center / 38px 38px,
+    linear-gradient(90deg,#719afa0a 1px, transparent 1px) center / 38px 38px,
+    radial-gradient(circle at 40% 45%,#072037,transparent 48%),
+    radial-gradient(circle at 66% 50%,#2d1135,#050508 66%);
+  font: 16px/1.45 Arial,sans-serif;
+}
+.ns-menu {
+  display: grid;
+  margin: auto;
+  width: min(96%,480px);
+  padding: 24px 6px;
+  justify-items: center;
+  text-align: center;
+  gap: clamp(10px,2vh,20px);
+}
+.ns-menu h1 { font: italic 1000 clamp(32px,12vw,71px)/1 Arial,sans-serif; letter-spacing: -.065em; }
+.ns-menu em,.ns-root span:last-child { color: #ed63ff; }
+.ns-menu p { max-width: 40ch; color: #c9d6f4; }
+.ns-menu button,.ns-sound {
+  border: 1px solid #ffffff42;
+  background: #151933;
+  min-height: 46px;
+  border-radius: 10px;
+  padding: 0 clamp(8px,3vw,18px);
+  margin: 0 2px;
+  font-weight: bold;
+}
+.ns-menu button[aria-pressed=true],.ns-menu button:hover { border-color: var(--salon-accent); color: var(--salon-accent); }
+.ns-menu .ns-start,.ns-menu .ns-start:hover { background: var(--salon-accent); color: #061026; width: min(100%,300px); }
+.ns-mark,.ns-controls,.ns-hud {
+  display: flex;
+  align-items: center;
+  gap: min(12vw,80px);
+  color: var(--salon-accent);
+  font: bold clamp(16px,4vw,21px) monospace;
+}
+.ns-mark { transform: rotate(-12deg); margin: 10px; }
+.ns-mark span {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: clamp(52px,12vh,110px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 4px solid;
+  box-shadow: 0 0 22px,inset 0 0 16px;
+  font-size: clamp(24px,6vh,52px);
+}
+.ns-mark span::after {
+  content: '';
+  position: absolute;
+  left: 106%;
+  border: 10px solid transparent;
+  border-left: 16px solid;
+}
+.ns-mark span:last-child::after { left: auto; right: 106%; transform: rotate(180deg); }
+.ns-controls i { display: none; font-style: normal; }
+@media (orientation: portrait) {
+  .ns-controls i { display: inline; }
+  .ns-controls b { display: none; }
+}
+.ns-canvas { width: 100%; height: 100%; touch-action: none; user-select: none; }
+.ns-hud {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top) + 6px) 0 auto;
+  justify-content: space-between;
+  padding: 0 max(4vw,12px);
+  pointer-events: none;
+}
+.ns-hud b { display: inline-block; font-size: 34px; margin-left: 10px; text-shadow: 0 0 12px; }
+.ns-root .salon-pause { left: calc(50% - 52px); }
+.ns-sound {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 4px);
+  left: calc(50% + 3px);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  padding: 0;
+}
