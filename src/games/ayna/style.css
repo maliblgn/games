@@ -1,4 +1,5 @@
 .ay-arena {
+  --salon-accent: #55f5ed;
   position: fixed;
   inset: 0;
   overflow: auto;
@@ -93,7 +94,7 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.ay-exit, .ay-touch, .ay-reflect { display: none; }
+.ay-touch, .ay-reflect { display: none; }
 
 @media (pointer: coarse) {
   .ay-arena {
@@ -109,19 +110,7 @@
   .ay-back, .ay-start { min-height: 44px; }
   .ay-key, .ay-desktop { display: none; }
   .ay-touch { display: inline; }
-  .ay-exit {
-    display: block;
-    position: absolute;
-    top: 6px;
-    left: 4px;
-    width: 44px;
-    height: 44px;
-    border: 1px solid #55ffec66;
-    border-radius: 12px;
-    background: #10162d;
-    color: #55ffec;
-    font-size: 24px;
-  }
+  .ay-play .salon-pause { top: 6px; left: 4px; width: 44px; }
   .ay-canvas { height: calc(100% - 80px); }
   .ay-reflect {
     display: block;

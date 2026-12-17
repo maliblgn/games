@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { sound } from '../../shared/feedback'
+import { readRecord, saveRecord } from '../../shared/records'
+import { PauseControl, ResultScreen } from '../../shared/screens'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { play } from './game'
 import { bonus, score, type Run } from './rules'
 import './style.css'
 
 const recordKey = 'kutup:record'
-
-function readRecord() {
-  try { return Number(localStorage.getItem(recordKey)) || 0 }
-  catch { return 0 }
-}
 
 function Field() {
   return <svg className="kt-field" viewBox="0 0 480 160" aria-hidden="true">
@@ -36,36 +34,38 @@ function Field() {
 }
 
 export default function Game({ onExit }: { onExit: () => void }) {
+  const [round, setRound] = useState(0)
+  const [result, setResult] = useState<(Run & { record: number, isNew: boolean }) | null>(null)
+  const playing = round > 0 && !result
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [record, setRecord] = useState(readRecord)
-  const [playing, setPlaying] = useState(false)
-  const [result, setResult] = useState<Run | null>(null)
+  const engine = useRef<ReturnType<typeof play> | null>(null)
+  const pause = useCallback((paused: boolean) => engine.current?.setPaused(paused), [])
 
   function start() {
+    sound('start')
     setResult(null)
-    setPlaying(true)
+    setRound(n => n + 1)
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!playing) return
-    return play(canvas.current!, run => {
-      setPlaying(false)
-      setResult(run)
-      const points = score(run)
-      if (points > record) {
-        setRecord(points)
-        try { localStorage.setItem(recordKey, String(points)) }
-        catch { /* Keep the session record in memory. */ }
-      }
+    const game = play(canvas.current!, next => {
+      const best = saveRecord(recordKey, score(next))
+      sound(best.isNew ? 'record' : 'end')
+      setResult({ ...next, ...best })
     })
-  }, [playing, record])
+    engine.current = game
+    return () => {
+      game.stop()
+      engine.current = null
+    }
+  }, [playing, round])
 
   useEffect(() => {
     function key(event: KeyboardEvent) {
       if (event.repeat) return
       if (event.key === 'Escape') {
-        if (playing) setPlaying(false)
-        else onExit()
+        if (!playing) onExit()
       } else if (!playing && event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault()
         start()
@@ -73,30 +73,26 @@ export default function Game({ onExit }: { onExit: () => void }) {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [onExit, playing])
+  }, [playing, onExit])
 
   return <div className="kt-arena" lang="tr">
     {playing ? <>
-      <button className="kt-exit" onClick={() => setPlaying(false)}>Çık</button>
+      <PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>
       <canvas className="kt-canvas" ref={canvas} aria-label="Kutup oyun alanı"/>
-    </> : <>
+    </> : result ? <ResultScreen score={score(result)} record={result.record} isNew={result.isNew}
+      stats={{ Mesafe: Math.floor(result.distance / 10) + ' m', 'Enerji küresi': result.orbs + ' × ' + bonus }}
+      onRestart={start} onExit={onExit}/> : <>
       <header className="kt-bar">
         <button className="kt-back" onClick={onExit}>← Ana ekran</button>
-        <span className="kt-record">REKOR <b className="kt-number">{record}</b></span>
+        <span className="kt-record">REKOR <b className="kt-number">{readRecord(recordKey)}</b></span>
       </header>
       <div className="kt-menu">
         <Field/>
-        {result ? <>
-          <h1 className="kt-end">Oyun bitti</h1>
-          <p className="kt-copy"><strong className="kt-cyan">{score(result)} puan</strong><br/>
-            {Math.floor(result.distance / 10)} m + {result.orbs} küre × {bonus}</p>
-        </> : <>
-          <h1 className="kt-title">KUTUP</h1>
-          <p className="kt-copy">Kutbunu değiştir, <strong className="kt-cyan">rengindeki duvara</strong> çekil.<br/>
-            <strong className="kt-danger">Kırmızı engellerden</strong> kaç, <strong className="kt-gold">enerji kürelerini</strong> topla.</p>
-        </>}
+        <h1 className="kt-title">KUTUP</h1>
+        <p className="kt-copy">Kutbunu değiştir, <strong className="kt-cyan">rengindeki duvara</strong> çekil.<br/>
+          <strong className="kt-danger">Kırmızı engellerden</strong> kaç, <strong className="kt-gold">enerji kürelerini</strong> topla.</p>
         <button className="kt-start" onClick={start}>
-          {result ? 'Tekrar oyna' : 'Başla'} <kbd className="kt-key">ENTER ↵</kbd>
+          Başla <kbd className="kt-key">ENTER ↵</kbd>
         </button>
         <span className="kt-hint"><span className="kt-mouse">Boşluk tuşuna bas, tıkla veya dokun</span><span className="kt-touch">Kutbunu değiştirmek için dokun</span></span>
       </div>
