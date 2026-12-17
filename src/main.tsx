@@ -21,8 +21,10 @@ const QuickDraw = lazy(() => import('./games/quick-draw'))
 const TugOfType = lazy(() => import('./games/tug-of-type'))
 const Lobby = lazy(() => import('./online/Lobby'))
 const Leaderboard = lazy(() => import('./online/Leaderboard'))
+const Sivlilik = lazy(() => import('./games/sivlilik'))
 const versus = {
   '#/tug-of-type': TugOfType, '#/neon-sumo': NeonSumo, '#/lazer-hokeyi': LazerHokeyi,
+  '#/sivlilik': Sivlilik,
   '#/quick-draw': QuickDraw, '#/duvar-duellosu': DuvarDuellosu,
 }
 const exit = () => { location.hash = '/' }
