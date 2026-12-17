@@ -17,3 +17,5 @@
 ```
 
 İlkini yalnızca tur sürerken, ikincisini tur bitince gösterin. Her yeniden başlatmada `round` değerini artırın. Sabit bir `pause(paused: boolean)` işlevi verin. Duraklatırken döngüyü, sayaçları ve girdileri durdurun, devam ederken zaman farkını sıfırlayın. Bileşen Esc, P, sekme gizleme ve 3-2-1 sayımını yönetir. Oyun sırasında ayrıca Esc ile çıkış dinlemeyin.
+
+İki kişilik oyunlarda sonuç için `<VersusResult winner="1. oyuncu kazandı" stats={...} onRestart={start} onExit={onExit}/>` kullanın; rekor tutulmaz.

@@ -76,3 +76,19 @@ export function ResultScreen({ score, record, isNew, stats, onRestart, onExit }:
     </section>
   </div>
 }
+
+export function VersusResult({ winner, stats, onRestart, onExit }: Actions & {
+  winner: string, stats: Record<string, string | number>
+}) {
+  return <div className="salon-overlay">
+    <section className="salon-panel">
+      <h2>{winner}</h2>
+      <dl>
+        {Object.entries(stats).map(([label, value]) =>
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+      <button onClick={onRestart}>Rövanş</button>
+      <button onClick={onExit}>Ana ekran</button>
+    </section>
+  </div>
+}
