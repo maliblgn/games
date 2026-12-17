@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { GravityType } from './games/gravity-type/GravityType'
 import { Hub } from './hub/Hub'
 import { AuthGate } from './online/AuthGate'
+import { isOnline } from './online/rooms'
 import { reportScores } from './online/scores'
 import './style.css'
 
@@ -18,6 +19,7 @@ const LazerHokeyi = lazy(() => import('./games/lazer-hokeyi'))
 const NeonSumo = lazy(() => import('./games/neon-sumo'))
 const QuickDraw = lazy(() => import('./games/quick-draw'))
 const TugOfType = lazy(() => import('./games/tug-of-type'))
+const Lobby = lazy(() => import('./online/Lobby'))
 const Leaderboard = lazy(() => import('./online/Leaderboard'))
 const versus = {
   '#/tug-of-type': TugOfType, '#/neon-sumo': NeonSumo, '#/lazer-hokeyi': LazerHokeyi,
@@ -33,6 +35,8 @@ function App() {
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
 
+  const [, game, code] = route.match(/^#\/oda\/([a-z-]+)(?:\/([A-Z0-9]{5}))?$/) ?? []
+  if (game && isOnline(game)) return <Suspense fallback={null}><Lobby key={game} game={game} code={code}/></Suspense>
   if (route === '#/skorlar') return <Suspense fallback={null}><Leaderboard/></Suspense>
   if (route === '#/gravity-type') return <GravityType/>
   if (route === '#/glitch-matrix') return <Suspense fallback={null}><GlitchMatrix/></Suspense>

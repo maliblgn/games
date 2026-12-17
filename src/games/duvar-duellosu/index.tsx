@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Bot, ChessPawn, Clock, User, Users } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { sound, vibrate } from '../../shared/feedback'
 import { PauseControl, VersusResult } from '../../shared/screens'
 import { useSettings } from '../../shared/settings'
 import { bot, col, initial, legalWall, moves, play, row, type Action, type Level, type Player, type Wall } from './rules'
+import type { Link } from '../../online/rooms'
+import { isStale, merge, type Turns } from '../../online/turns'
 import './style.css'
 
 const cells = Array.from({ length: 81 }, (_, i) => i)
@@ -68,43 +70,99 @@ export default function Game({ onExit }: Props) {
   </div>
 }
 
-function Match({ level, timed, onExit, restart }: Props & { level: Level | null, timed: boolean, restart: () => void }) {
-  const [state, setState] = useState(initial)
+export function Online({ link, onExit }: Props & { link: Link }) {
+  return <div className="dd-game" lang="tr">
+    <Match link={link} level={null} timed onExit={onExit} restart={() => {}}/>
+  </div>
+}
+
+const replay = (actions: Action[]) => actions.reduce(play, initial())
+// Every action must be legal; play() returns the same state for one that is not.
+const legal = (actions: Action[]) => {
+  let state = initial()
+  return actions.every(action => state !== (state = play(state, action)))
+}
+
+function Match({ level, timed, onExit, restart, link }: Props & {
+  level: Level | null, timed: boolean, restart: () => void, link?: Link
+}) {
+  const [game, setGame] = useState<Turns<Action>>({ round: 1, actions: [] })
+  const latest = useRef(game)
+  const state = useMemo(() => replay(game.actions), [game])
   const [paused, pause] = useState(false)
   const [axis, setAxis] = useState<Wall['axis'] | null>(null)
   const [selected, select] = useState<number | null>(null)
   const [hover, setHover] = useState<number | null>(null)
   const [errors, setErrors] = useState(0)
   const [seconds, setSeconds] = useState(30)
-  const remaining = useRef({ state, ms: 30000 })
+  const remaining = useRef({ game, ms: 30000 })
   const { reducedMotion } = useSettings()
   const { turn, winner } = state
   const thinking = turn === 1 && level !== null
-  const names = ['Oyuncu 1', level ? 'Bot · ' + level : 'Oyuncu 2']
+  const waiting = !!link && turn !== link.side
+  const names = link ? link.names : ['Oyuncu 1', level ? 'Bot · ' + level : 'Oyuncu 2']
   const preview = hover ?? selected
   const ghost = axis && preview !== null ? { at: preview, axis } : null
   const valid = ghost && legalWall(state, ghost)
   const duration = reducedMotion ? 0 : .22
 
+  const commit = useCallback((next: Turns<Action>) => {
+    latest.current = next
+    remaining.current = { game: next, ms: 30000 }
+    const after = replay(next.actions)
+    const action = next.actions.at(-1)
+    if (action !== undefined) {
+      sound(after.winner !== null ? 'record' : action === 'pass' ? 'error' : typeof action === 'number' ? 'hit' : 'score')
+      vibrate(action === 'pass' ? 'error' : 'hit')
+    }
+    setSeconds(30)
+    setGame(next)
+    setAxis(null)
+    select(null)
+    setHover(null)
+    setErrors(0)
+  }, [])
+
   const act = useCallback((action: Action) => {
-    if (paused) return
-    const next = play(state, action)
-    if (next === state) {
+    if (paused || waiting) return
+    if (play(state, action) === state) {
       setErrors(n => n + 1)
       sound('error')
       vibrate('error')
       return
     }
-    sound(next.winner !== null ? 'record' : action === 'pass' ? 'error' : typeof action === 'number' ? 'hit' : 'score')
-    vibrate(action === 'pass' ? 'error' : 'hit')
-    remaining.current = { state: next, ms: 30000 }
-    setSeconds(30)
-    setState(next)
-    setAxis(null)
-    select(null)
-    setHover(null)
-    setErrors(0)
-  }, [state, paused])
+    const next = { round: game.round, actions: [...game.actions, action] }
+    commit(next)
+    link?.send(next)
+  }, [state, game, paused, waiting, commit, link])
+
+  const send = link?.send
+  const listen = link?.listen
+  useEffect(() => {
+    if (!send || !listen) return
+    const stop = listen(message => {
+      const incoming = message as Turns<Action>
+      if (!Array.isArray(incoming?.actions)) return
+      const next = merge(latest.current, incoming, legal)
+      if (next !== latest.current) commit(next)
+      else if (isStale(latest.current, incoming)) send(latest.current)
+    })
+    send(latest.current)
+    return stop
+  }, [send, listen, commit])
+
+  const report = useRef(link?.report)
+  report.current = link?.report
+  useEffect(() => {
+    if (winner !== null) report.current?.(game.round, winner)
+  }, [winner, game.round])
+
+  function rematch() {
+    if (!link) return restart()
+    const next = { round: game.round + 1, actions: [] }
+    commit(next)
+    link.send(next)
+  }
 
   useEffect(() => {
     if (winner !== null) {
@@ -124,9 +182,9 @@ function Match({ level, timed, onExit, restart }: Props & { level: Level | null,
     return () => {
       clearInterval(clock)
       clearTimeout(timer)
-      if (remaining.current.state === state) remaining.current.ms = Math.max(0, budget - (performance.now() - start))
+      if (remaining.current.game === game) remaining.current.ms = Math.max(0, budget - (performance.now() - start))
     }
-  }, [paused, state, winner, timed, thinking, level, act, onExit])
+  }, [paused, game, state, winner, timed, thinking, level, act, onExit])
 
   function card(p: Player) {
     const active = turn === p
@@ -139,7 +197,7 @@ function Match({ level, timed, onExit, restart }: Props & { level: Level | null,
         </div>
       </div>
       <ChessPawn size={19}/>
-      <span>{active ? thinking ? 'Düşünüyor…' : 'Sıra sende' : 'Bekliyor'}</span>
+      <span>{active ? thinking ? 'Düşünüyor…' : waiting ? 'Oynuyor…' : 'Sıra sende' : 'Bekliyor'}</span>
       {timed && <b data-low={active && seconds <= 5}>0:{String(active ? seconds : 30).padStart(2, '0')}</b>}
     </div>
   }
@@ -152,9 +210,13 @@ function Match({ level, timed, onExit, restart }: Props & { level: Level | null,
   }
 
   return <>
-    {winner === null ? <PauseControl onPause={pause} onRestart={restart} onExit={onExit}/> :
+    {winner !== null ?
       <VersusResult winner={names[winner] + ' kazandı'} stats={{ 'Tur sayısı': state.turns, 'Duvar sayısı': state.walls.length }}
-        onRestart={restart} onExit={onExit}/>}
+        onRestart={rematch} onExit={onExit}/> :
+      link ? <button className="salon-pause" aria-label="Odadan çık" onClick={() => {
+        if (window.confirm('Odadan çıkılsın mı?')) onExit()
+      }}><ArrowLeft size={21}/></button> :
+      <PauseControl onPause={pause} onRestart={restart} onExit={onExit}/>}
     <main className={'dd-match dd-p' + turn} inert={paused || winner !== null}>
       <header>DUVAR DÜELLOSU</header>
       {card(1)}
@@ -163,7 +225,7 @@ function Match({ level, timed, onExit, restart }: Props & { level: Level | null,
         {state.walls.map(w => wall(w))}
         {state.pawns.map((at, p) => <motion.div key={'pawn' + p} className={'dd-pawn dd-p' + p}
           initial={false} animate={position(at)} transition={{ duration }}><ChessPawn/></motion.div>)}
-        {!thinking && !axis && moves(state).map(at =>
+        {!thinking && !waiting && !axis && moves(state).map(at =>
           <button key={'move' + at} className="dd-move" style={position(at)} onClick={() => act(at)}
             aria-label={`${row(at)+1}. satır ${col(at)+1}. sütuna git`}/>)}
         {axis && <button className="dd-anchors" aria-label="Duvar konumu seç"
@@ -184,13 +246,13 @@ function Match({ level, timed, onExit, restart }: Props & { level: Level | null,
       {card(0)}
       <div className="dd-row">
         {([null, 'h', 'v'] as const).map((mode, i) => <button key={i} aria-pressed={axis === mode}
-          disabled={thinking || (!!mode && !state.stock[turn])}
+          disabled={thinking || waiting || (!!mode && !state.stock[turn])}
           onClick={() => { setAxis(mode); select(null); setHover(null) }}>
           {['Piyon', '━ Yatay', '┃ Dikey'][i]}</button>)}
       </div>
       <motion.div key={errors} className="dd-help" aria-live="polite" data-error={ghost && !valid}
         animate={{ x: errors && !reducedMotion ? [0, -6, 6, -3, 0] : 0 }} transition={{ duration }}>
-        {thinking ? 'Bot hamlesini seçiyor…' : !axis ? (turn ? '↓ Alt kenara ilerle' : '↑ Üst kenara ilerle') :
+        {thinking ? 'Bot hamlesini seçiyor…' : waiting ? 'Rakibin hamlesi bekleniyor…' : !axis ? (turn ? '↓ Alt kenara ilerle' : '↑ Üst kenara ilerle') :
           ghost && !valid ? 'Duvar çakışıyor veya yolu kapatıyor.' : selected === null ? 'Duvarın merkezini seç.' : 'Konumu ayarla veya onayla.'}
       </motion.div>
       {axis && selected !== null && <div className="dd-row dd-adjust">

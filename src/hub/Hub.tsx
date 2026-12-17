@@ -4,6 +4,7 @@ import { Scenery } from '../games/gravity-type/Scenery'
 import { readRecord, resetRecords } from '../shared/records'
 import { updateSettings, useSettings } from '../shared/settings'
 import { AccountMenu } from '../online/AccountMenu'
+import { isOnline } from '../online/rooms'
 import './hub.css'
 
 function Preview({ game }: { game: string }) {
@@ -124,7 +125,7 @@ export function Hub() {
     </nav>
     <div ref={cards} className={'games games-' + tab}>
       {shown.map(({name, path, input, Icon, description, record}, i) =>
-        <a href={'#/' + path} key={path}>
+        <a href={(isOnline(path) ? '#/oda/' : '#/') + path} key={path}>
           <Preview game={path}/>
           <kbd>{i + 1}</kbd>
           <div className="info">
@@ -132,7 +133,7 @@ export function Hub() {
             <h2>{name}<ArrowRight/></h2>
             <p>{description}</p>
             <footer>{tab === 'solo' ? <><Trophy size={16}/> Rekor <b>{record}</b></>
-              : <><Users size={16}/> {path === 'lazer-hokeyi' || path === 'duvar-duellosu' ? '1-2 kişi' : '2 kişi'}</>}</footer>
+              : <><Users size={16}/> {isOnline(path) ? 'Oda kur · 2 cihaz' : 'Aynı cihazda'}</>}</footer>
           </div>
         </a>)}
     </div>

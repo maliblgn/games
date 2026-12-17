@@ -58,8 +58,37 @@
 .account-dialog .danger { border-color: #ff7d9b; color: #ff9bb0; }
 .board { gap: 14px; }
 .board > a { align-self: flex-start; display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.board button svg { display: inline; vertical-align: -3px; }
 .board table { width: min(100%,520px); border-collapse: collapse; }
 .board th, .board td { padding: 10px; border-bottom: 1px solid #ffffff1c; text-align: left; }
 .board td svg { display: inline; margin-right: 6px; vertical-align: -3px; }
 .board th:last-child, .board td:last-child { text-align: right; font-family: monospace; }
 .board tr.me { background: #68f6ff22; }
+.board form { display: flex; gap: 8px; }
+.board input {
+  width: 9em;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #ffffff42;
+  border-radius: 10px;
+  color: white;
+  background: #0b1020;
+  text-align: center;
+  letter-spacing: .2em;
+}
+.board button.primary { background: #68f6ff; color: #101628; font-weight: bold; }
+.board button:disabled { opacity: .5; }
+.room-code { font: bold 44px monospace; letter-spacing: .25em; color: #68f6ff; }
+.room-lost {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  bottom: max(12px,env(safe-area-inset-bottom));
+  translate: -50%;
+  width: max-content;
+  max-width: 92vw;
+  padding: 10px 16px;
+  border-radius: 10px;
+  color: white;
+  background: #5a1830;
+}
