@@ -65,6 +65,15 @@
 .tug-left::before,.tug-right::before { background:linear-gradient(var(--angle,90deg),#f43f5e66,transparent 45%); animation:tug-pulse .65s infinite alternate }
 .tug-right { --angle:270deg }
 .tug-win { --kick:14px }
+.tug-online .tug-back { align-self:flex-start; padding:8px }
+.tug-online .tug-hud { margin-top:0 }
+.tug-online .tug-card b { overflow-wrap:anywhere }
+.tug-online input { margin:0 auto; width:min(100%,360px); padding:12px; border:1px solid #75deff; border-radius:10px; text-align:center; font-size:16px }
+@media (pointer:coarse) {
+  .tug-online .tug-track { height:64px; margin:10px 0 }
+  .tug-online .tug-field { margin:0 auto; padding-bottom:12px }
+  .tug-online .tug-card { padding:10px 4px }
+}
 .tug-odd { animation:tug-push .23s }
 .tug-even { animation:tug-pull .23s }
 @keyframes tug-push { 25%,75% { transform:translateX(var(--kick)) } 50% { transform:translateX(calc(-1 * var(--kick))) } }

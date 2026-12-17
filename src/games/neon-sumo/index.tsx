@@ -1,3 +1,5 @@
+import { ArenaGame, type Props } from '../../online/ArenaGame'
+import { sumo } from './online'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
@@ -83,4 +85,8 @@ export default function Game({ onExit }: { onExit: () => void }) {
         <button onClick={onExit}>Ana ekran</button>
       </section>}
   </div>
+}
+
+export function Online(props: Props) {
+  return <ArenaGame {...props} create={sumo}/>
 }

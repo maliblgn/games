@@ -1,0 +1,44 @@
+import { useRef, useState } from 'react'
+import { deleteAccount, logout, saveAvatar } from './account'
+import { Privacy, useAccount } from './AuthGate'
+import { Avatar, colors, icons } from './Avatar'
+
+export function AccountMenu() {
+  const { profile, setProfile } = useAccount()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [notice, setNotice] = useState('')
+  const [icon, color] = profile.avatar.split('-')
+
+  async function choose(avatar: string) {
+    setNotice('')
+    if (await saveAvatar(profile.id, avatar)) setProfile({ ...profile, avatar })
+    else setNotice('Avatar kaydedilemedi.')
+  }
+
+  async function remove() {
+    if (!window.confirm('Hesabın, skorların ve profilin kalıcı olarak silinsin mi? Bu işlem geri alınamaz.')) return
+    if (!await deleteAccount()) setNotice('Hesap silinemedi. Tekrar dene.')
+  }
+
+  return <>
+    <button className="account-button" onClick={() => dialog.current?.showModal()}>
+      <Avatar value={profile.avatar}/> {profile.username}
+    </button>
+    <dialog ref={dialog} className="account-dialog" aria-labelledby="account-title" onClose={() => setNotice('')}>
+      <h2 id="account-title">{profile.username}</h2>
+      <div className="choices">
+        {Object.keys(icons).map(name => <button key={name} aria-label={'Simge ' + name} aria-pressed={icon === name}
+          onClick={() => choose(name + '-' + color)}><Avatar value={name + '-' + color}/></button>)}
+      </div>
+      <div className="choices">
+        {Object.entries(colors).map(([name, hex]) => <button key={name} aria-label={'Renk ' + name}
+          aria-pressed={color === name} onClick={() => choose(icon + '-' + name)}><i style={{ background: hex }}/></button>)}
+      </div>
+      <p role="status">{notice}</p>
+      <button onClick={logout}>Çıkış yap</button>
+      <button className="danger" onClick={remove}>Hesabı sil</button>
+      <Privacy/>
+      <button onClick={() => dialog.current?.close()}>Kapat</button>
+    </dialog>
+  </>
+}

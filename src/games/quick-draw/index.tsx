@@ -7,6 +7,9 @@ import { PauseControl, VersusResult } from '../../shared/screens'
 import { useSettings } from '../../shared/settings'
 import { plan, resolve, summary, type Match, type Player, type Shots } from './rules'
 import './style.css'
+import type { Link } from '../../online/rooms'
+import { useDuel } from '../../online/duel'
+import { limit, lobby, playDraw, reaction, type Draw } from './online'
 
 function Cowboy({ firing }: { firing: boolean }) {
   return <svg viewBox="0 0 180 210" aria-hidden="true">
@@ -167,6 +170,101 @@ function Duel({ target, finish, restart, onExit }: {
     </div>
     <PauseControl onPause={onPause} onRestart={restart} onExit={onExit}/>
   </>
+}
+
+function OnlineField({ link, game, fire }: {
+  link: Link, game: Draw, fire: (shot: { ms: number }) => void
+}) {
+  // Freeze the announced plan for this step. Receiving the rival's shot
+  // must never restart the clock or disclose their time before we fire.
+  const [schedule] = useState(game.schedule!)
+  const [cue, setCue] = useState('')
+  const [sent, setSent] = useState(game.shots[link.side] !== null)
+  const shoot = useRef(() => {})
+  const { reducedMotion } = useSettings()
+  useLayoutEffect(() => {
+    if (sent) return
+    let signal: number | null = null
+    let fired = false
+    let frame = 0
+    const start = performance.now()
+    shoot.current = () => {
+      if (fired) return
+      fired = true
+      const ms = reaction(signal, performance.now())
+      setSent(true)
+      fire({ ms })
+    }
+    function tick() {
+      const now = performance.now()
+      const elapsed = now - start
+      if (signal !== null) {
+        if (now - signal >= limit) return shoot.current()
+      } else if (elapsed >= schedule.delay) {
+        flushSync(() => setCue('ATEŞ!'))
+        signal = performance.now()
+        sound('hit')
+      } else {
+        setCue(schedule.warnings.find(w => elapsed >= w.at && elapsed < w.at + 410)?.text ?? '')
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    function key(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLButtonElement) return
+      if (![' ', 'enter', 'q', 'p'].includes(e.key.toLowerCase())) return
+      e.preventDefault()
+      if (!e.repeat) shoot.current()
+    }
+    window.addEventListener('keydown', key)
+    frame = requestAnimationFrame(tick)
+    return () => {
+      window.removeEventListener('keydown', key)
+      cancelAnimationFrame(frame)
+      shoot.current = () => {}
+    }
+  }, [schedule, sent, fire])
+  return <div className={'qd-field qd-online' + (reducedMotion ? '' : ' qd-motion')}
+    data-phase={sent ? 'end' : cue === 'ATEŞ!' ? 'fire' : 'wait'}
+    onPointerDown={e => { if (e.button === 0) shoot.current() }}>
+    {link.names.map((name, i) => <div className="qd-side" key={i}>
+      <div className="qd-ammo">{Array.from({ length: game.target }, (_, j) =>
+        <i key={j} data-full={j < game.scores[i]}/>)}</div>
+      <Cowboy firing={sent && i === link.side && !reducedMotion}/>
+      <b>{i === link.side ? 'Sen' : name}</b>
+    </div>)}
+    <h2>{sent ? 'Rakip bekleniyor…' : cue || '•••'}</h2>
+  </div>
+}
+
+export function Online({ link, onExit }: { link: Link, onExit: () => void }) {
+  const [game, act] = useDuel(link, lobby, playDraw)
+  const [target, setTarget] = useState(5)
+  const { winner, scores, point, shots } = game
+  return <div className="qd-root" lang="tr">
+    {!game.schedule ? <section className="qd-menu">
+      <div className="qd-badge"><Cowboy firing={false}/>VS<Cowboy firing={false}/></div>
+      <h1>CYBER <em>QUICK-DRAW</em></h1>
+      <div className="qd-keys"><span>{link.names[0]}</span><span>{link.names[1]}</span></div>
+      <p>Yeşil <b>ATEŞ!</b> sinyalinde ekrana dokun veya boşluğa bas. Erken basarsan rakibin puan alır. Atış için 5 saniyen var.</p>
+      {link.side ? game.ready ? <p>Oda sahibi bekleniyor…</p> :
+        <button className="qd-start" onClick={() => act('ready')}>Hazırım</button> : <>
+        <div>{[3, 5].map(n => <button key={n} aria-pressed={target === n} onClick={() => setTarget(n)}>İlk {n} puan</button>)}</div>
+        <button className="qd-start" disabled={!game.ready} onClick={() => act({ target })}>
+          {game.ready ? 'Düelloyu Başlat' : 'Rakip bekleniyor…'}</button>
+      </>}
+      <button onClick={onExit}>Odadan çık</button>
+    </section> : game.done ? <div className="salon-overlay"><section className="salon-panel">
+      <h2>{point === null ? 'Berabere' : link.names[point] + (winner === null ? ' +1' : ' kazandı')}</h2>
+      <p>{scores.join(' – ')}</p>
+      <dl>{shots.map((ms, i) => <div key={i}><dt>{link.names[i]}</dt>
+        <dd>{ms === null ? '—' : ms < 0 ? 'Erken basış' : ms === limit ? 'Süre doldu' : ms + ' ms'}</dd></div>)}</dl>
+      <button onClick={() => act('next')}>{winner === null ? 'Sonraki tur' : 'Rövanş'}</button>
+      <button onClick={onExit}>Odadan çık</button>
+    </section></div> : <>
+      <OnlineField key={game.step} link={link} game={game} fire={act}/>
+      <button className="qd-leave" onClick={onExit}>Odadan çık</button>
+    </>}
+  </div>
 }
 
 export default function Game({ onExit }: { onExit: () => void }) {

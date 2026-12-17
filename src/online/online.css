@@ -1,0 +1,94 @@
+.gate, .board {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));
+  background: radial-gradient(#aaaaff20 1px,transparent 1px) center / 24px 24px,#090818;
+  font: 16px/1.4 Arial, sans-serif;
+  color: white;
+}
+.gate { justify-content: center; }
+.gate form, .account-dialog {
+  width: min(100%,380px);
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid #ffffff35;
+  border-radius: 22px;
+  background: linear-gradient(145deg,#202943,#101226);
+  color: white;
+}
+.gate h1, .board h1 { font: italic 900 clamp(30px,8vw,44px)/1.1 Arial,sans-serif; text-align: center; text-transform: uppercase; }
+.gate em { font-style: normal; color: #6dfaff; }
+.gate nav, .board nav, .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.gate nav button { flex: 1; }
+.gate button, .board button, .board select, .account-dialog button, .account-button, .board-link {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #ffffff42;
+  border-radius: 10px;
+  color: white;
+  background: #182039;
+}
+.gate button[aria-pressed='true'], .board button[aria-pressed='true'], .account-dialog button[aria-pressed='true'] {
+  border-color: #68f6ff;
+  box-shadow: 0 0 12px #06b6d466;
+}
+.gate button.primary { background: #68f6ff; color: #101628; font-weight: bold; }
+.gate button:disabled { opacity: .6; }
+.gate label { display: grid; gap: 4px; }
+.gate input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #ffffff42;
+  border-radius: 10px;
+  color: white;
+  background: #0b1020;
+}
+.hint, .privacy { font-size: 13px; color: #c4cce3; }
+.privacy summary { cursor: pointer; }
+.error { min-height: 1.4em; color: #ff9bb0; }
+.account-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 18px; }
+.account-button, .board-link { display: inline-flex; align-items: center; gap: 8px; }
+.account-dialog { margin: auto; text-align: center; }
+.account-dialog:not([open]) { display: none; }
+.account-dialog::backdrop { background: #06091bcc; }
+.account-dialog i { display: block; width: 20px; height: 20px; border-radius: 50%; }
+.account-dialog .danger { border-color: #ff7d9b; color: #ff9bb0; }
+.board { gap: 14px; }
+.board > a { align-self: flex-start; display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.board button svg { display: inline; vertical-align: -3px; }
+.board table { width: min(100%,520px); border-collapse: collapse; }
+.board th, .board td { padding: 10px; border-bottom: 1px solid #ffffff1c; text-align: left; }
+.board td svg { display: inline; margin-right: 6px; vertical-align: -3px; }
+.board th:last-child, .board td:last-child { text-align: right; font-family: monospace; }
+.board tr.me { background: #68f6ff22; }
+.board form { display: flex; gap: 8px; }
+.board input {
+  width: 9em;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #ffffff42;
+  border-radius: 10px;
+  color: white;
+  background: #0b1020;
+  text-align: center;
+  letter-spacing: .2em;
+}
+.board button.primary { background: #68f6ff; color: #101628; font-weight: bold; }
+.board button:disabled { opacity: .5; }
+.room-code { font: bold 44px monospace; letter-spacing: .25em; color: #68f6ff; }
+.room-lost {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  bottom: max(12px,env(safe-area-inset-bottom));
+  translate: -50%;
+  width: max-content;
+  max-width: 92vw;
+  padding: 10px 16px;
+  border-radius: 10px;
+  color: white;
+  background: #5a1830;
+}

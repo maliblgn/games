@@ -1,0 +1,155 @@
+import { type ComponentType, type FormEvent, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, Copy } from 'lucide-react'
+import { useAccount } from './AuthGate'
+import { supabase } from './client'
+import { type Link, type OnlineGame, type Room, roomError } from './rooms'
+import { connect } from './transport'
+
+const games: Record<OnlineGame, { name: string, Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
+  'tug-of-type': {
+    name: 'Tug-of-Type',
+    Game: lazy(() => import('../games/tug-of-type').then(m => ({ default: m.Online }))),
+  },
+  'quick-draw': {
+    name: 'Quick-Draw',
+    Game: lazy(() => import('../games/quick-draw').then(m => ({ default: m.Online }))),
+  },
+  'lazer-hokeyi': {
+    name: 'Lazer Hokeyi',
+    Game: lazy(() => import('../games/lazer-hokeyi').then(m => ({ default: m.Online }))),
+  },
+  'neon-sumo': {
+    name: 'Neon Sumo',
+    Game: lazy(() => import('../games/neon-sumo').then(m => ({ default: m.Online }))),
+  },
+  'duvar-duellosu': {
+    name: 'Duvar Düellosu',
+    Game: lazy(() => import('../games/duvar-duellosu').then(m => ({ default: m.Online }))),
+  },
+}
+
+export default function Lobby({ game, code }: { game: OnlineGame, code?: string }) {
+  const [room, setRoom] = useState<Room | null>(null)
+  const [error, setError] = useState('')
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    setRoom(null)
+    setError('')
+    if (!code) return
+    let current = true
+    // join_room also returns the room to its own host, so reloading the page rejoins it.
+    supabase.rpc('join_room', { p_code: code }).then(({ data, error }) => {
+      if (!current) return
+      if (error) return setError(roomError(error.message))
+      const joined = data as Room
+      if (joined.game !== game) location.replace(`#/oda/${joined.game}/${joined.code}`)
+      else setRoom(joined)
+    })
+    return () => { current = false }
+  }, [code, game])
+
+  async function create() {
+    setBusy(true)
+    setError('')
+    const { data, error } = await supabase.rpc('create_room', { p_game: game })
+    setBusy(false)
+    if (error) return setError(roomError(error.message))
+    location.hash = `/oda/${game}/${(data as Room).code}`
+  }
+
+  function join(event: FormEvent) {
+    event.preventDefault()
+    if (typed.length === 5) location.hash = `/oda/${game}/${typed}`
+  }
+
+  function leave() {
+    if (room) supabase.rpc('leave_room', { p_room: room.id }).then()
+    location.hash = '/'
+  }
+
+  if (room) return <Table key={room.id} room={room} onExit={leave}/>
+
+  return <main className="board">
+    <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
+    <h1>{games[game].name}</h1>
+    {code && !error ? <p role="status">Odaya giriliyor…</p> : <>
+      <button className="primary" disabled={busy} onClick={create}>Oda kur</button>
+      <form onSubmit={join}>
+        <input aria-label="Oda kodu" placeholder="Oda kodu" value={typed} maxLength={5} spellCheck={false}
+          autoCapitalize="characters" onChange={e => setTyped(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}/>
+        <button disabled={typed.length !== 5}>Katıl</button>
+      </form>
+      <a className="board-link" href={'#/' + game}>Aynı cihazda oyna</a>
+    </>}
+    <p className="error" role="alert">{error}</p>
+  </main>
+}
+
+function Table({ room, onExit }: { room: Room, onExit: () => void }) {
+  const { profile } = useAccount()
+  const side = profile.id === room.host_id ? 0 : 1
+  const [rival, setRival] = useState<{ id: string, name: string } | null>(null)
+  const [here, setHere] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const handlers = useRef(new Set<(message: unknown) => void>())
+  const channel = useRef<ReturnType<typeof connect> | null>(null)
+  const [link] = useState(() => ({
+    send: (message: unknown) => channel.current?.send(message),
+    listen(handler: (message: unknown) => void) {
+      handlers.current.add(handler)
+      return () => { handlers.current.delete(handler) }
+    },
+  }))
+
+  useEffect(() => {
+    let current = true
+    let asked = ''
+    channel.current = connect(room.id, profile.id, {
+      onMessage: message => handlers.current.forEach(handler => handler(message)),
+      onPeer(id) {
+        setHere(!!id)
+        if (!id || id === asked) return
+        asked = id
+        // Presence keys are chosen by the client, so only the other member of the room row counts.
+        supabase.from('rooms').select('host_id, guest_id').eq('id', room.id).maybeSingle().then(async ({ data: row }) => {
+          if (!row || id !== (side ? row.host_id : row.guest_id)) return
+          const { data } = await supabase.from('profiles').select('username').eq('id', id).maybeSingle()
+          if (current) setRival({ id, name: data?.username ?? 'Rakip' })
+        })
+      },
+    })
+    return () => {
+      current = false
+      channel.current?.close()
+    }
+  }, [room, profile.id, side])
+
+  const invite = `${location.origin}/#/oda/${room.game}/${room.code}`
+  const { Game } = games[room.game]
+
+  if (!rival) return <main className="board">
+    <h1>{games[room.game].name}</h1>
+    <p>Oda kodu</p>
+    <strong className="room-code">{room.code}</strong>
+    <button onClick={() => navigator.clipboard.writeText(invite).then(() => setCopied(true), () => setCopied(false))}>
+      <Copy size={16}/> {copied ? 'Kopyalandı' : 'Davet linkini kopyala'}
+    </button>
+    <p className="hint">{invite}</p>
+    <p role="status">{side ? 'Oda sahibi bekleniyor…' : 'Rakip bekleniyor…'}</p>
+    <button onClick={onExit}>Odadan çık</button>
+  </main>
+
+  const names: [string, string] = side ? [rival.name, profile.username] : [profile.username, rival.name]
+  // The database records a match only when both players name the same winner.
+  const report = async (round: number, winner: 0 | 1) => {
+    const { data } = await supabase.from('rooms').select('host_id, guest_id').eq('id', room.id).maybeSingle()
+    const id = winner ? data?.guest_id : data?.host_id
+    if (id) await supabase.rpc('report_match', { p_room: room.id, p_round: round, p_winner: id })
+  }
+  return <>
+    <Suspense fallback={null}><Game key={rival.id} link={{ ...link, roomId: room.id, side, names, report }} onExit={onExit}/></Suspense>
+    {!here && <p className="room-lost" role="status">Rakip ayrıldı ya da bağlantısı koptu.</p>}
+  </>
+}

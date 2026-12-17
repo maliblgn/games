@@ -3,6 +3,8 @@ import { ArrowRight, CircleDot, Crosshair, Disc3, Gamepad2, Ghost, Keyboard, Lay
 import { Scenery } from '../games/gravity-type/Scenery'
 import { readRecord, resetRecords } from '../shared/records'
 import { updateSettings, useSettings } from '../shared/settings'
+import { AccountMenu } from '../online/AccountMenu'
+import { isOnline } from '../online/rooms'
 import './hub.css'
 
 function Preview({ game }: { game: string }) {
@@ -38,7 +40,7 @@ export function Hub() {
   const cards = useRef<HTMLDivElement>(null)
   useEffect(() => {
     function key(event: KeyboardEvent) {
-      if (dialog.current?.open || (event.key === 'Enter' && event.target instanceof HTMLButtonElement)) return
+      if (document.querySelector('dialog[open]') || (event.key === 'Enter' && event.target instanceof HTMLButtonElement)) return
       if (event.altKey || event.metaKey || event.ctrlKey || event.repeat) return
       const links = cards.current!.querySelectorAll('a')
       const index = Math.max(0, [...links].indexOf(document.activeElement as HTMLAnchorElement))
@@ -80,7 +82,7 @@ export function Hub() {
   ]
 
   const duels = [
-    { name: 'Tug-of-Type', path: 'tug-of-type', input: 'Ortak klavye', Icon: Keyboard,
+    { name: 'Tug-of-Type', path: 'tug-of-type', input: 'Klavye', Icon: Keyboard,
       description: 'Kelime yaz, plazma küresini rakibe it.', record: '' },
     { name: 'Neon Sumo', path: 'neon-sumo', input: 'Tek tuş', Icon: Disc3,
       description: 'Atıl, çarp, rakibi arenadan dışarı it.', record: '' },
@@ -98,6 +100,10 @@ export function Hub() {
       <button className="salon-settings" aria-label="Ayarlar" title="Ayarlar"
         onClick={() => dialog.current?.showModal()}><Settings size={22}/></button>
     </header>
+    <div className="account-bar">
+      <AccountMenu/>
+      <a className="board-link" href="#/skorlar"><Trophy size={18}/> Skor tabloları</a>
+    </div>
     <dialog ref={dialog} className="salon-options" aria-labelledby="options-title" onClose={() => setNotice('')}>
       <h2 id="options-title">Ayarlar</h2>
       <label>Ses<input type="checkbox" checked={settings.sound}
@@ -119,7 +125,7 @@ export function Hub() {
     </nav>
     <div ref={cards} className={'games games-' + tab}>
       {shown.map(({name, path, input, Icon, description, record}, i) =>
-        <a href={'#/' + path} key={path}>
+        <a href={(isOnline(path) ? '#/oda/' : '#/') + path} key={path}>
           <Preview game={path}/>
           <kbd>{i + 1}</kbd>
           <div className="info">
@@ -127,7 +133,7 @@ export function Hub() {
             <h2>{name}<ArrowRight/></h2>
             <p>{description}</p>
             <footer>{tab === 'solo' ? <><Trophy size={16}/> Rekor <b>{record}</b></>
-              : <><Users size={16}/> {path === 'lazer-hokeyi' || path === 'duvar-duellosu' ? '1-2 kişi' : '2 kişi'}</>}</footer>
+              : <><Users size={16}/> {isOnline(path) ? 'Oda kur · 2 cihaz' : 'Aynı cihazda'}</>}</footer>
           </div>
         </a>)}
     </div>
