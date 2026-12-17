@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Bot, CopyPlus, Flame, Maximize, Users, Wind, WindArrowDown } from 'lucide-react'
+import { ArrowLeft, Bot, Check, ChevronRight, Crown, CopyPlus, Flame, Maximize, Users, Wind, WindArrowDown } from 'lucide-react'
 import { vibrate } from '../../shared/feedback'
-import { PauseControl, VersusResult } from '../../shared/screens'
+import { PauseControl } from '../../shared/screens'
 import { useSettings } from '../../shared/settings'
-import { breezeSound, chime, melody, stopBreeze, thud, whistle } from './audio'
+import { breezeSound, chime, melody, silence, turnSound, thud, whistle } from './audio'
 import * as art from './draw'
 import {
   arm, botChoice, botPower, fly, GOAL, HEIGHT, HOMES, initial, points, powers, shoot, WIDTH, windOf,
@@ -28,30 +28,76 @@ export default function Game({ onExit }: { onExit: () => void }) {
   const [level, setLevel] = useState<Level>('Orta')
   const [round, setRound] = useState(0)
 
+  const reduced = useSettings().reducedMotion
+
   if (round) return <Match key={round} setup={{ bot: solo ? (hero ? 0 : 1) : null, level }}
     onExit={onExit} restart={() => setRound(n => n + 1)}/>
 
-  return <main className="sv sv-menu" lang="tr">
-    <button className="sv-back" onClick={onExit}><ArrowLeft size={18}/> Ana ekran</button>
-    <div className="sv-lanterns" aria-hidden="true">{Array.from({ length: 14 }, (_, i) =>
-      <i key={i} style={{ left: (i * 37 + 5) % 100 + '%', animationDelay: -i * 1.3 + 's', animationDuration: 11 + i % 5 * 2 + 's' }}/>)}</div>
-    <motion.section initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-      <h1>Şivlilik <em>Gökyüzü</em></h1>
-      <p>Şivlilik gecesinde ikramını kemerin üzerinden karşıya ulaştır. Neşe barını ilk dolduran gecenin galibi olur.
-        Basılı tut, güç dolsun; bırakınca ikram uçsun.</p>
-      <div className="sv-row">
-        <button aria-pressed={solo} onClick={() => setSolo(true)}><Bot size={18}/> 1 Kişilik</button>
-        <button aria-pressed={!solo} onClick={() => setSolo(false)}><Users size={18}/> 2 Kişilik</button>
-      </div>
-      {solo && <>
-        <div className="sv-row">{names.map((name, i) => <button key={name} className={'sv-p' + i}
-          aria-pressed={hero === i} onClick={() => setHero(i as Side)}>{name}</button>)}</div>
-        <div className="sv-row">{levels.map(l =>
+  return <main className="sv sv-menu" lang="tr" data-still={reduced}>
+    <Backdrop/>
+    <Lanterns/>
+    <button className="sv-back" onClick={onExit}><ArrowLeft size={17}/> Ana ekran</button>
+    <section>
+      <motion.div className="sv-title" initial={reduced ? false : { opacity: 0, scale: .88 }}
+        animate={{ opacity: 1, scale: 1 }} transition={{ duration: .85 }}>
+        <small>KONYA · FENER GECESİ</small>
+        <h1>Şivlilik <span>GÖKYÜZÜ</span></h1>
+        <p>İkramını kemerin üzerinden ulaştır.<br/>100 neşeye ilk ulaşan kazanır.</p>
+      </motion.div>
+      <motion.div className="sv-options" initial={reduced ? false : { opacity: 0, y: 22 }}
+        animate={{ opacity: 1, y: 0 }} transition={{ duration: .55, delay: .14 }}>
+        <div className="sv-row">
+          <button aria-pressed={solo} onClick={() => setSolo(true)}><Bot size={18}/> Tek kişilik</button>
+          <button aria-pressed={!solo} onClick={() => setSolo(false)}><Users size={18}/> İki kişilik</button>
+        </div>
+        <div className="sv-cards">{sides.map(side =>
+          <button key={side} className={'sv-p' + side} disabled={!solo}
+            aria-pressed={solo ? hero === side : undefined} onClick={() => setHero(side)}>
+            <Portrait side={side}/>
+            <strong>{names[side]}</strong>
+            <small>{solo ? hero === side ? <><Check size={14}/> Sen</> : 'Bot' : side + 1 + '. oyuncu'}</small>
+          </button>)}</div>
+        {solo ? <div className="sv-row" role="group" aria-label="Bot zorluğu">{levels.map(l =>
           <button key={l} aria-pressed={level === l} onClick={() => setLevel(l)}>{l}</button>)}</div>
-      </>}
-      <button className="sv-start" onClick={() => setRound(1)}>Şivlilik Başlasın</button>
-    </motion.section>
+          : <p>Aynı cihazda sırayla oynayın.</p>}
+        <button className="sv-start" onClick={() => { turnSound(0); setRound(1) }}>
+          Şivlilik Başlasın <ChevronRight size={22}/>
+        </button>
+      </motion.div>
+    </section>
   </main>
+}
+
+const sides = [0, 1] as const
+
+function Backdrop() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const ctx = ref.current!.getContext('2d')!
+    art.sky(ctx, 2, 0, false)
+    art.skyline(ctx)
+    art.ground(ctx)
+  }, [])
+  return <canvas aria-hidden="true" className="sv-night" width={WIDTH} height={HEIGHT} ref={ref}/>
+}
+
+function Lanterns({ finale = false }) {
+  return <div className="sv-lanterns" aria-hidden="true">
+    {Array.from({ length: finale ? 64 : 22 }, (_, i) =>
+      <i key={i} style={{ left: (i * 37 + 3) % 100 + '%', width: 9 + i * 7 % 22,
+        animationDelay: (finale ? (i % 15) * .11 : -i * 1.73) + 's',
+        animationDuration: ((finale ? 4 : 12) + i % 7) + 's' }}/>)}
+  </div>
+}
+
+function Portrait({ side }: { side: Side }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const ctx = ref.current!.getContext('2d')!
+    ctx.setTransform(2, 0, 0, 2, 140 - HOMES[side] * 2, -630)
+    art.character(ctx, side, 0, { action: 'idle', age: 0, charge: 0 })
+  }, [side])
+  return <span className="sv-face" aria-hidden="true"><canvas width="280" height="280" ref={ref}/></span>
 }
 
 function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, restart: () => void }) {
@@ -60,7 +106,10 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
   const [flying, setFlying] = useState(false)
   const [message, setMessage] = useState('')
   const [paused, setPaused] = useState(false)
-  const reduced = useSettings().reducedMotion
+  const { reducedMotion: reduced, sound } = useSettings()
+  const [popup, setPopup] = useState<{ label: string, score: number, x: number } | null>(null)
+  const [finished, setFinished] = useState(false)
+  const meter = useRef<HTMLDivElement>(null)
   const human = state.winner === null && !flying && !paused && state.turn !== setup.bot
 
   // The animation loop reads and writes this without re-rendering React every frame.
@@ -90,6 +139,7 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
 
   useEffect(() => {
     const ctx = canvas.current!.getContext('2d')!
+    let zoom = 1, focusX = WIDTH / 2, focusY = HEIGHT / 2
     let frame = 0, last = performance.now(), held = 0, progress = 0, thinking = 0
 
     function land(shot: NonNullable<typeof world.current.shot>) {
@@ -98,42 +148,61 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
       const gained = points(end, armed === 'big')
       const at = path[path.length - 1]
       if (gained) {
-        art.burst(w.sparks, at, end === 'hit' ? 70 : 24)
+        if (!w.reduced) art.burst(w.sparks, at, end === 'hit' ? 70 : 24)
         w.cheer[turn ? 0 : 1] = 1.5
         w.shake = end === 'hit' ? .35 : .15
         chime(end === 'hit')
         vibrate('hit')
       } else {
-        art.burst(w.sparks, at, 10)
+        if (!w.reduced) art.burst(w.sparks, at, 10)
         thud()
       }
-      setMessage(end === 'hit' ? `Tam isabet! +${gained}` : end === 'near' ? `Yakın düştü +${gained}`
-        : end === 'arch' ? 'Kemere takıldı' : 'Iskaladı')
       const next = shoot(w.state, shot.power)
+      setPopup({
+        label: end === 'hit' ? 'Tam isabet!' : end === 'near' ? 'Çok yakın!' : end === 'arch' ? 'Kemere takıldı' : 'Iskaladı',
+        score: next.bars[turn] - w.state.bars[turn],
+        x: Math.min(82, Math.max(18, at.x / WIDTH * 100)),
+      })
       w.shot = null
-      w.wait = .7
+      w.wait = end === 'hit' ? 1.05 : .8
       progress = 0
       commit(next)
-      setFlying(false)
-      if (next.winner !== null) {
-        stopBreeze()
-        melody()
-      }
     }
 
     function loop(now: number) {
       const w = world.current
-      const dt = w.paused ? 0 : Math.min(.05, (now - last) / 1000)
+      const dt = Math.min(.05, (now - last) / 1000)
       last = now
-      w.time += dt
-      w.wait -= dt
+      if (w.paused) {
+        held = 0
+        if (meter.current) meter.current.style.transform = 'scaleX(0)'
+        frame = requestAnimationFrame(loop)
+        return
+      }
+      const path = w.shot?.flight.path
+      const closeHit = path && w.shot?.flight.end === 'hit' && progress >= path.length - 9
+      const sceneDt = !w.reduced && (closeHit || w.shake > .21) ? dt * .36 : dt
+      w.time += sceneDt
+      if (w.wait > 0) {
+        w.wait -= dt
+        if (w.wait <= 0) {
+          setPopup(null)
+          if (w.state.winner !== null) {
+            setFinished(true)
+            melody()
+          } else {
+            setFlying(false)
+            turnSound(w.state.turn)
+          }
+        }
+      }
       w.shake = Math.max(0, w.shake - dt)
       w.cheer = w.cheer.map(c => Math.max(0, c - dt))
       const { state } = w
       const over = state.winner !== null
       if (over) {
         w.cheer[state.winner!] = 1
-        if (Math.random() < dt * 3) art.burst(w.sparks, { x: 150 + Math.random() * 700, y: 80 + Math.random() * 180 }, 36)
+        if (!w.reduced && Math.random() < dt * 3) art.burst(w.sparks, { x: 150 + Math.random() * 700, y: 80 + Math.random() * 180 }, 36)
       }
       // The bot waits a moment, picks a power, then throws.
       if (!over && state.turn === setup.bot && !w.shot && w.wait <= 0) {
@@ -144,7 +213,7 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
           if (choice) {
             commit(arm(state, choice))
             setMessage(names[state.turn] + ': ' + skills[choice].name)
-            w.wait = .6
+            thinking = -.25
           } else throwTreat(botPower(state, setup.level, Math.random()))
         }
       } else if (state.turn !== setup.bot) thinking = 0
@@ -156,7 +225,19 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
       } else held = 0
 
       const wind = windOf(state)
+      if (path) {
+        progress += sceneDt * 66
+        const point = path[Math.min(path.length - 1, Math.floor(progress))]
+        focusX = point.x
+        focusY = point.y
+      }
+      // Anchor the zoom inside the scene so neither edge of the canvas is exposed.
+      const target = w.shake ? 1.24 : path ? 1.095 : 1
+      zoom = w.reduced ? 1 : zoom + (target - zoom) * (1 - Math.exp(-dt * (w.shake ? 14 : 7)))
       ctx.save()
+      ctx.translate((1 - zoom) * Math.min(WIDTH, Math.max(0, focusX)),
+        (1 - zoom) * Math.min(HEIGHT, Math.max(0, focusY)))
+      ctx.scale(zoom, zoom)
       if (w.shake && !w.reduced) ctx.translate((Math.random() - .5) * w.shake * 24, (Math.random() - .5) * w.shake * 24)
       art.sky(ctx, w.reduced ? 0 : w.time, wind, over)
       art.skyline(ctx)
@@ -169,11 +250,11 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
             : !active ? 'idle' : w.charge >= 0 ? 'charge' : 'aim'
         const pose = w.poses[side]
         if (pose.action !== action) w.poses[side] = { action, since: w.time }
-        art.character(ctx, side, w.time, { action, age: w.time - w.poses[side].since,
+        art.character(ctx, side, w.reduced ? 0 : w.time, { action, age: w.reduced ? 0 : w.time - w.poses[side].since,
           charge: active ? Math.max(0, w.charge) : 0 })
       }
-      if (!over && !w.shot) {
-        const y = 288 + Math.sin(w.time * 5) * 4, x = HOMES[state.turn]
+      if (!over && !w.shot && w.wait <= 0) {
+        const y = 288 + (w.reduced ? 0 : Math.sin(w.time * 5) * 4), x = HOMES[state.turn]
         ctx.fillStyle = '#fde047'
         ctx.beginPath()
         ctx.moveTo(x - 11, y)
@@ -181,16 +262,16 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
         ctx.lineTo(x, y + 16)
         ctx.fill()
       }
+      if (meter.current) meter.current.style.transform = 'scaleX(' + Math.max(0, w.charge) + ')'
       if (w.charge >= 0) art.gauge(ctx, state.turn, w.charge)
       if (w.shot) {
-        progress += dt * 66
         const { path } = w.shot.flight
         const i = Math.min(path.length - 1, Math.floor(progress))
         art.trail(ctx, state.turn, path.slice(Math.max(0, i - 26), i + 1))
-        art.treat(ctx, state.turn, path[i].x, path[i].y, state.armed === 'big' ? 1.5 : 1, progress * .12)
+        art.treat(ctx, state.turn, path[i].x, path[i].y, state.armed === 'big' ? 1.5 : 1, w.reduced ? 0 : progress * .12)
         if (i === path.length - 1) land(w.shot)
       }
-      art.sparkle(ctx, w.sparks, dt)
+      art.sparkle(ctx, w.sparks, sceneDt)
       art.petals(ctx, w.reduced ? 0 : w.time, wind)
       ctx.restore()
       frame = requestAnimationFrame(loop)
@@ -198,18 +279,18 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
     frame = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(frame)
-      stopBreeze()
+      silence()
     }
   }, [setup.bot, setup.level, commit, throwTreat])
 
   useEffect(() => {
-    if (state.winner === null && !paused) breezeSound(windOf(state))
-    else stopBreeze()
-  }, [state, paused])
+    if (!sound || paused) silence()
+    else if (state.winner === null) breezeSound(windOf(state))
+  }, [state, paused, sound])
 
   const press = useCallback(() => {
     const w = world.current
-    if (w.paused || w.shot || w.state.winner !== null || w.state.turn === setup.bot || w.charge >= 0) return
+    if (w.paused || w.wait > 0 || w.shot || w.state.winner !== null || w.state.turn === setup.bot || w.charge >= 0) return
     w.charge = 0
   }, [setup.bot])
   const release = useCallback(() => {
@@ -247,37 +328,69 @@ function Match({ setup, onExit, restart }: { setup: Setup, onExit: () => void, r
   }, [])
 
   const wind = windOf(state)
-  return <main className="sv sv-match" lang="tr">
+  const winner = state.winner
+  const banner = state.armed === 'double' && state.shots === 1 ? 'İkinci ikram'
+    : state.turn ? "Sıra Sultan Alâeddin'de" : "Sıra Mevlânâ'da"
+  const controls = { onPointerDown: (e: React.PointerEvent) => { if (e.button === 0) press() },
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault() }
+
+  return <main className="sv sv-match" lang="tr" data-still={reduced} data-paused={paused}>
     <header>
-      {([0, 1] as Side[]).map(side => <section key={side} className={'sv-player sv-p' + side} data-active={state.turn === side}>
+      {sides.map(side => <section key={side} className={'sv-player sv-p' + side} data-active={state.turn === side}>
+        <Portrait side={side}/>
         <div className="sv-name">
           <b>{names[side]}</b>
-          <small>{setup.bot === side ? 'Bot · ' + setup.level : setup.bot === null ? side + 1 + '. oyuncu' : 'Sen'}</small>
+          <small><em>Neşe · </em>{setup.bot === side ? 'Bot · ' + setup.level : setup.bot === null ? side + 1 + '. oyuncu' : 'Sen'}</small>
         </div>
-        <div className="sv-bar" role="progressbar" aria-label={names[side] + ' neşe barı'} aria-valuenow={state.bars[side]}>
-          <motion.i animate={{ width: state.bars[side] / GOAL * 100 + '%' }} initial={false}/>
+        <div className="sv-bar" role="progressbar" aria-label={names[side] + ' neşe'} aria-valuenow={state.bars[side]}>
+          <motion.i animate={{ width: state.bars[side] / GOAL * 100 + '%' }} initial={false}
+            transition={{ duration: reduced ? 0 : .55 }}/>
+          {[1, 2, 3, 4, 5].map(n => <i key={n} data-lit={state.bars[side] >= n * GOAL / 5}/>)}
           <span>{state.bars[side]}</span>
         </div>
         <div className="sv-skills">{powers.map(p => {
           const { name, Icon } = skills[p]
-          return <button key={p} title={name} aria-label={name} data-armed={state.turn === side && state.armed === p}
-            disabled={!human || state.turn !== side || !!state.armed || state.used[side].includes(p)}
+          const armed = state.turn === side && state.armed === p
+          const used = state.used[side].includes(p) && !armed
+          const label = name + (used ? ' · Kullanıldı' : armed ? ' · Etkin' : '')
+          return <button key={p} title={label} aria-label={label} data-armed={armed} data-used={used}
+            disabled={!human || state.turn !== side || !!state.armed || used}
             onClick={e => { e.currentTarget.blur(); commit(arm(world.current.state, p)); setMessage(name); chime(false) }}>
-            <Icon size={17}/></button>
+            <Icon size={16}/><span>{name}</span></button>
         })}</div>
       </section>)}
       <div className="sv-wind">
-        <Wind size={18}/>
+        <div><Wind size={16}/><motion.i initial={false} animate={{ rotate: wind * 86 }}
+          transition={{ duration: reduced ? 0 : .5 }}/></div>
         <b>{wind === 0 ? 'Sakin' : (wind < 0 ? '← ' : '') + Math.round(Math.abs(wind) * 10) + (wind > 0 ? ' →' : '')}</b>
+        <small>Rüzgâr</small>
       </div>
     </header>
-    <div className="sv-stage" onPointerDown={e => { if (e.button === 0) press() }} onContextMenu={e => e.preventDefault()}>
+    <div className="sv-stage" {...controls}>
       <canvas ref={canvas} width={WIDTH} height={HEIGHT} aria-label="Şivlilik gecesi oyun sahası"/>
-      <p role="status">{message || (human ? 'Basılı tut, gücü ayarla, bırak' : state.turn === setup.bot ? 'Sıra botta…' : '')}</p>
+      {!flying && winner === null && <div className="sv-banner" role="status">{banner}</div>}
+      {popup && <div className="sv-popup" role="status" style={{ left: popup.x + '%' }}>
+        {popup.score > 0 && <b>+{popup.score}</b>}{popup.label}
+      </div>}
     </div>
-    <p className="sv-rotate">Telefonu yan çevirirsen saha büyür.</p>
-    {state.winner === null ? <PauseControl onPause={onPause} onRestart={restart} onExit={onExit}/> :
-      <VersusResult winner={names[state.winner] + ' gecenin galibi'}
-        stats={{ [names[0]]: state.bars[0], [names[1]]: state.bars[1] }} onRestart={restart} onExit={onExit}/>}
+    <div className="sv-hold" {...controls}>
+      <div ref={meter}/>
+      <span>{flying ? popup ? popup.label : 'İkram havada…' : <>
+        {message ? message + ' · ' : human && <kbd>Boşluk</kbd>}
+        {human ? 'Basılı tut, gücü ayarla, bırak' : 'Bot hazırlanıyor…'}
+      </>}</span>
+    </div>
+    {winner === null && <PauseControl onPause={onPause} onRestart={restart} onExit={onExit}/>}
+    {finished && winner !== null && <div className="sv-finale">
+      <Lanterns finale/>
+      <motion.section className={'sv-p' + winner} initial={reduced ? false : { opacity: 0, y: 40, scale: .9 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}>
+        <Crown size={32}/><small>GECENİN GALİBİ</small>
+        <Portrait side={winner}/><h2>{names[winner]}</h2>
+        <p>Mevlânâ <b>{state.bars[0]} – {state.bars[1]}</b> Sultan Alâeddin</p>
+        <button className="sv-start" onClick={restart}>Tekrar oyna</button>
+        <button onClick={onExit}>Ana ekran</button>
+      </motion.section>
+    </div>}
   </main>
 }
