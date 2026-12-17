@@ -1,0 +1,22 @@
+.arena-online { touch-action: none; user-select: none; overflow: hidden; }
+.arena-online .lh-bar { order: -1; }
+.arena-online .ns-hud, .arena-online .lh-bar { gap: 62px; pointer-events: none; }
+.arena-online .ns-hud b, .arena-online .lh-bar b {
+  font: bold clamp(12px, 3vw, 20px) monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+.arena-online .ns-hud b:last-child { color: #ed63ff; }
+.arena-exit, .arena-online p[role=status] {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #151933ee;
+  border-radius: 12px;
+  padding: 10px;
+  color: white;
+}
+.arena-exit { top: calc(env(safe-area-inset-top) + 4px); min-width: 48px; min-height: 44px; }
+.arena-online p[role=status] { top: 45%; white-space: nowrap; pointer-events: none; }
