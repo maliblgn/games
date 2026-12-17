@@ -25,7 +25,7 @@ const levels: Level[] = ['Kolay', 'Orta', 'Zor']
 type Setup = { bot: Side | null, level: Level }
 type Online = { net: ReturnType<typeof useSivlilikOnline>, side: Side, names: [string, string] }
 
-export default function Game({ onExit }: { onExit: () => void }) {
+export default function Game() {
   const [solo, setSolo] = useState(true)
   const [hero, setHero] = useState<Side>(0)
   const [level, setLevel] = useState<Level>('Orta')
@@ -34,12 +34,11 @@ export default function Game({ onExit }: { onExit: () => void }) {
   const reduced = useSettings().reducedMotion
 
   if (round) return <Match key={round} setup={{ bot: solo ? (hero ? 0 : 1) : null, level }}
-    onExit={onExit} restart={() => setRound(n => n + 1)}/>
+    onExit={() => setRound(0)} restart={() => setRound(n => n + 1)}/>
 
   return <main className="sv sv-menu" lang="tr" data-still={reduced}>
     <Backdrop/>
     <Lanterns/>
-    <button className="sv-back" onClick={onExit}><ArrowLeft size={17}/> Ana ekran</button>
     <section>
       <motion.div className="sv-title" initial={reduced ? false : { opacity: 0, scale: .88 }}
         animate={{ opacity: 1, scale: 1 }} transition={{ duration: .85 }}>
@@ -436,7 +435,7 @@ function Match({ setup, online, onExit, restart }: {
         <Portrait side={winner}/><h2>{names[winner]}</h2>
         <p>Mevlânâ <b>{state.bars[0]} – {state.bars[1]}</b> Sultan Alâeddin</p>
         <button className="sv-start" onClick={restart}>Tekrar oyna</button>
-        <button onClick={onExit}>Ana ekran</button>
+        <button onClick={onExit}>Ana menü</button>
       </motion.section>
     </div>}
   </main>

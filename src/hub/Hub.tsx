@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, CircleDot, Crosshair, Disc3, Flame, Gamepad2, Ghost, Keyboard, LayoutGrid, Magnet, MousePointer2, Orbit, Settings, Shield, Swords, Trophy, Users, Zap } from 'lucide-react'
+import { ArrowRight, CircleDot, Crosshair, Disc3, Gamepad2, Ghost, Keyboard, LayoutGrid, Magnet, MousePointer2, Orbit, Settings, Shield, Swords, Trophy, Users, Zap } from 'lucide-react'
 import { Scenery } from '../games/gravity-type/Scenery'
 import { readRecord, resetRecords } from '../shared/records'
 import { updateSettings, useSettings } from '../shared/settings'
@@ -82,8 +82,6 @@ export function Hub() {
   ]
 
   const duels = [
-    { name: 'Şivlilik Gökyüzü', path: 'sivlilik', input: 'Basılı tut', Icon: Flame,
-      description: 'Rüzgârı hesapla, ikramını kemerin ötesine ulaştır.', record: '' },
     { name: 'Tug-of-Type', path: 'tug-of-type', input: 'Klavye', Icon: Keyboard,
       description: 'Kelime yaz, plazma küresini rakibe it.', record: '' },
     { name: 'Neon Sumo', path: 'neon-sumo', input: 'Tek tuş', Icon: Disc3,
@@ -135,7 +133,7 @@ export function Hub() {
             <h2>{name}<ArrowRight/></h2>
             <p>{description}</p>
             <footer>{tab === 'solo' ? <><Trophy size={16}/> Rekor <b>{record}</b></>
-              : <><Users size={16}/> {isOnline(path) ? 'Oda kur · 2 cihaz' : '1-2 kişi · aynı cihaz'}</>}</footer>
+              : <><Users size={16}/> {isOnline(path) ? 'Oda kur · 2 cihaz' : 'Aynı cihazda'}</>}</footer>
           </div>
         </a>)}
     </div>

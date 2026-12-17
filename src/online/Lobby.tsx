@@ -1,4 +1,4 @@
-import { type ComponentType, type FormEvent, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { type ComponentType, type FormEvent, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Copy } from 'lucide-react'
 import { useAccount } from './AuthGate'
 import { supabase } from './client'
@@ -32,7 +32,7 @@ const games: Record<OnlineGame, { name: string, Game: ComponentType<{ link: Link
   },
 }
 
-export default function Lobby({ game, code }: { game: OnlineGame, code?: string }) {
+export default function Lobby({ game, code, account }: { game: OnlineGame, code?: string, account?: ReactNode }) {
   const [room, setRoom] = useState<Room | null>(null)
   const [error, setError] = useState('')
   const [typed, setTyped] = useState('')
@@ -76,7 +76,8 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
   if (room) return <Table key={room.id} room={room} onExit={leave}/>
 
   return <main className="board">
-    <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
+    <a href="#/"><ArrowLeft size={18}/> {game === 'sivlilik' ? 'Ana menü' : 'Ana ekran'}</a>
+    {account}
     <h1>{games[game].name}</h1>
     {code && !error ? <p role="status">Odaya giriliyor…</p> : <>
       <button className="primary" disabled={busy} onClick={create}>Oda kur</button>
