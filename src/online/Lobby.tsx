@@ -1,4 +1,4 @@
-import { type ComponentType, type FormEvent, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
+import { type ComponentType, type FormEvent, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Copy } from 'lucide-react'
 import { useAccount } from './AuthGate'
 import { supabase } from './client'
@@ -6,10 +6,6 @@ import { type Link, type OnlineGame, type Room, roomError } from './rooms'
 import { connect } from './transport'
 
 const games: Record<OnlineGame, { name: string, Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
-  sivlilik: {
-    name: 'Şivlilik Gökyüzü',
-    Game: lazy(() => import('../games/sivlilik').then(m => ({ default: m.Online }))),
-  },
   'tug-of-type': {
     name: 'Tug-of-Type',
     Game: lazy(() => import('../games/tug-of-type').then(m => ({ default: m.Online }))),
@@ -32,7 +28,7 @@ const games: Record<OnlineGame, { name: string, Game: ComponentType<{ link: Link
   },
 }
 
-export default function Lobby({ game, code, account }: { game: OnlineGame, code?: string, account?: ReactNode }) {
+export default function Lobby({ game, code }: { game: OnlineGame, code?: string }) {
   const [room, setRoom] = useState<Room | null>(null)
   const [error, setError] = useState('')
   const [typed, setTyped] = useState('')
@@ -76,8 +72,7 @@ export default function Lobby({ game, code, account }: { game: OnlineGame, code?
   if (room) return <Table key={room.id} room={room} onExit={leave}/>
 
   return <main className="board">
-    <a href="#/"><ArrowLeft size={18}/> {game === 'sivlilik' ? 'Ana menü' : 'Ana ekran'}</a>
-    {account}
+    <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
     <h1>{games[game].name}</h1>
     {code && !error ? <p role="status">Odaya giriliyor…</p> : <>
       <button className="primary" disabled={busy} onClick={create}>Oda kur</button>
@@ -86,7 +81,7 @@ export default function Lobby({ game, code, account }: { game: OnlineGame, code?
           autoCapitalize="characters" onChange={e => setTyped(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}/>
         <button disabled={typed.length !== 5}>Katıl</button>
       </form>
-      <a className="board-link" href={'#/' + game}>{game === 'sivlilik' ? 'Bota karşı ya da aynı cihazda oyna' : 'Aynı cihazda oyna'}</a>
+      <a className="board-link" href={'#/' + game}>Aynı cihazda oyna</a>
     </>}
     <p className="error" role="alert">{error}</p>
   </main>
