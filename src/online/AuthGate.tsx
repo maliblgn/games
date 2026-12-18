@@ -16,9 +16,7 @@ export function Privacy() {
   </details>
 }
 
-type Brand = [string, string]
-
-function SignIn({ brand }: { brand: Brand }) {
+function SignIn() {
   const [creating, setCreating] = useState(true)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -37,7 +35,7 @@ function SignIn({ brand }: { brand: Brand }) {
 
   return <main className="gate">
     <form onSubmit={submit}>
-      <h1>{brand[0]} <em>{brand[1]}</em></h1>
+      <h1>Neon <em>Salon</em></h1>
       <nav>
         <button type="button" aria-pressed={creating} onClick={() => { setCreating(true); setError('') }}>Hesap oluştur</button>
         <button type="button" aria-pressed={!creating} onClick={() => { setCreating(false); setError('') }}>Giriş yap</button>
@@ -54,7 +52,7 @@ function SignIn({ brand }: { brand: Brand }) {
   </main>
 }
 
-export function AuthGate({ children, brand }: { children: ReactNode, brand: Brand }) {
+export function AuthGate({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null | undefined>(undefined)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [failed, setFailed] = useState(false)
@@ -81,7 +79,7 @@ export function AuthGate({ children, brand }: { children: ReactNode, brand: Bran
     return () => { current = false }
   }, [userId, attempt])
 
-  if (userId === null) return <SignIn brand={brand}/>
+  if (userId === null) return <SignIn/>
   if (profile && profile.id === userId) return <Account.Provider value={{ profile, setProfile }}>{children}</Account.Provider>
   return <main className="gate">
     {failed ? <div>
