@@ -1,8 +1,3 @@
-.by-arena { position:fixed; inset:0; overflow:hidden; color:var(--on); background:var(--field); }
-.by-canvas { display:block; width:100%; height:100%; cursor:crosshair; touch-action:none; }
-@media (pointer:coarse) {
-  .by-arena {
-    height:100dvh; overscroll-behavior:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
-    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
+.balyoz .solo-area > canvas {
+  cursor: crosshair;
 }

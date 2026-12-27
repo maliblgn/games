@@ -1,8 +1,3 @@
-.kt-arena { position:fixed; inset:0; overflow:hidden; color:var(--on); background:var(--field); }
-.kt-canvas { display:block; width:100%; height:100%; cursor:pointer; touch-action:none; }
-@media (pointer:coarse) {
-  .kt-arena {
-    height:100dvh; overscroll-behavior:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
-    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
+.kutup .solo-area > canvas {
+  cursor: pointer;
 }

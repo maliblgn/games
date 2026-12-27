@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { COOLDOWN, HZ, RETURN, WARNING, WINDOW, initial, press, step, type State } from './rules'
+import { formation, revive, COOLDOWN, HZ, RETURN, WARNING, WINDOW, initial, press, step, type State } from './rules'
 
 function advance(s: State, ticks: number) {
   for (let i = 0; i < ticks; i++) s = step(s).state
@@ -23,7 +23,7 @@ test('ilk dalgada uyarıdan sonra tek yavaş mermi gelir ve kalkan onu durdurur'
 })
 
 test('150 ms sınırında ve son adımda tam sektirme olur, taret dönüşte yok olur', () => {
-  expect(WINDOW / HZ).toBe(.15)
+  expect(WINDOW / HZ).toBe(0.15)
   for (const ticks of [WINDOW, 1]) {
     const s = approach(ticks)
     const reflected = advance(press(s), ticks)
@@ -44,7 +44,9 @@ test('dalgalar art arda tamamlanabilir ve her mermi kendi taretine döner', () =
   }
   expect(s.wave).toBe(9)
   expect(s.lives).toBe(3)
-  expect(s.combo).toBe(47)
+  expect(s.combo).toBe(
+    Array.from({ length: 8 }, (_, i) => formation(i + 1).turrets.reduce((sum, t) => sum + t.hp, 0)).reduce((x, y) => x + y),
+  )
 })
 
 test('erken ve boş basış bekleme başlatır, art arda basmak pencereyi açmaz', () => {
@@ -56,7 +58,7 @@ test('erken ve boş basış bekleme başlatır, art arda basmak pencereyi açmaz
 })
 
 test('açı sınırında kalkan sarılır, temastan önce dönünce mermi merkeze ulaşır', () => {
-  const s = press({ ...approach(1), angle: 2 * Math.PI - .01 })
+  const s = press({ ...approach(1), angle: 2 * Math.PI - 0.01 })
   expect(step(s).state.score).toBe(100)
   const missed = advance({ ...s, angle: Math.PI }, 60)
   expect(missed.lives).toBe(2)
@@ -72,7 +74,7 @@ test('ardışık sektirmeler puanı katlar, normal blok komboyu sıfırlar', () 
 })
 
 test('ileri dalgada hızlı mermi ve iki sektirme gerektiren zırh bulunur', () => {
-  const wave = step({ ...initial(), wave: 3, pause: 1 }).state
+  const wave = step({ ...initial(), wave: 9, pause: 1 }).state
   const armor = wave.turrets[0]
   expect(wave.turrets.some(t => t.flight < HZ)).toBe(true)
   const s = { ...wave, angle: armor.angle, turrets: [armor] }
@@ -81,4 +83,11 @@ test('ileri dalgada hızlı mermi ve iki sektirme gerektiren zırh bulunur', () 
   const second = advance(press(advance(first, first.turrets[0].ticks - 1)), RETURN + 1)
   expect(second.turrets).toHaveLength(0)
   expect(second.score).toBe(300)
+})
+
+test('every third wave restores one heart and six turrets wait for act five', () => {
+  for (let i = 1; i <= 12; i++) expect(formation(i).turrets.length).toBeLessThan(6)
+  expect(formation(14).turrets).toHaveLength(6)
+  expect(step({ ...initial(), lives: 1, wave: 3, pause: 1 }).state.lives).toBe(2)
+  expect(revive({ ...initial(), lives: 0 }).lives).toBe(1)
 })

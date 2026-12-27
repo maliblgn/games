@@ -1,108 +1,43 @@
+import { circle, paper } from '../../stage/paper'
 import { catalog } from '../catalog'
 import { face } from '../../shared/canvas'
-import { coreRadius, goal, hz, radius, type Field, type Point, type Round } from './rules'
-
-export type Spark = Point & { dx: number, dy: number, life: number, color: string }
-
-const { main, counter, field: ground } = catalog.yanki
-
-export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
-  state: Round, path: Point[], core: Point, ticks: number, sparks: Spark[], shake: number, dead: boolean, mobile: boolean, reducedMotion: boolean) {
+import { type createWorld, type Field } from './rules'
+const { main, counter } = catalog.yanki,
+  white = '#fffdf6'
+const ghost = new Path2D('M-14 15V-2A14 14 0 1 1 14 -2V15L7 9L0 15L-7 9Z')
+const eye = circle(3),
+  body = circle(15),
+  halo = circle(22)
+const star = new Path2D('M0 -19L6 -6L18 0L6 6L0 19L-6 6L-18 0L-6 -6Z')
+const leaf = new Path2D('M-10 10Q-15 -12 11 -11Q14 11 -10 10Z')
+export function draw(
+  c: CanvasRenderingContext2D,
+  w: ReturnType<typeof createWorld>,
+  field: Field,
+  pulse: number,
+  scale: number,
+) {
   const { width, height } = field
-  const w = (width + 48) * scale
-  ctx.clearRect(0, 0, w, (height + 48) * scale + 60)
-  ctx.save()
-  ctx.textBaseline = 'middle'
-  ctx.textAlign = 'center'
-  const inset = mobile || w < 584 ? 52 : 0
-  const center = (w + inset) / 2
-  const gap = Math.min(160, (w - inset) / 3)
-  function stat(label: string, value: number, offset: number, color: string) {
-    const x = center + offset * gap
-    ctx.fillStyle = main
-    ctx.font = face(12)
-    ctx.fillText(label, x, 17)
-    ctx.font = face(22, 850)
-    ctx.fillStyle = color
-    ctx.fillText(String(value), x, 40)
+  for (const g of w.state.ghosts) {
+    const p = g.path[g.index],
+      x = p.x * width,
+      y = p.y * height
+    paper(c, ghost, x, y, { fill: counter, alpha: g.safe || w.safe ? 0.48 : 1 })
+    for (const side of [-1, 1]) paper(c, eye, x + side * 5, y - 3, { fill: white, depth: 0 })
   }
-  stat('TUR', state.round, -1, main)
-  stat('PUAN', state.score, 0, main)
-  stat('HAYALET', state.ghosts.length, 1, counter)
-  for (let i = 0; i < goal; i++) {
-    ctx.fillStyle = i < state.collected ? '#ffffff' : main + '40'
-    ctx.fillRect(center + (i - 2) * 17 - 7, 53, 14, 5)
+  const x = w.core.x * width,
+    y = w.core.y * height
+  paper(c, halo, x, y, { fill: main })
+  paper(c, w.erase ? leaf : star, x, y, { fill: white, turn: w.erase ? 0 : w.acts.time * 0.75 })
+  if (w.erase) {
+    c.fillStyle = main
+    c.textAlign = 'center'
+    c.font = face(Math.max(16, 14 / scale))
+    c.fillText('Hayalet sil', Math.max(62, Math.min(width - 62, x)), y > 60 ? y - 33 : y + 47)
   }
-
-  ctx.translate(0, 60)
-  ctx.scale(scale, scale)
-  ctx.translate(24, 24)
-  ctx.strokeStyle = main + '66'
-  ctx.strokeRect(-17, -17, width + 34, height + 34)
-  if (ticks < hz * 5) {
-    ctx.font = face(16)
-    ctx.fillStyle = main
-    ctx.fillText('5 çekirdek topla. Sonraki turda izinden kaç!', width / 2, 26, width)
-  }
-  if (!reducedMotion && shake) ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake)
-
-  function circle(r: number, fill: boolean) {
-    ctx.beginPath()
-    ctx.arc(0, 0, r, 0, Math.PI * 2)
-    if (fill) ctx.fill()
-    else ctx.stroke()
-  }
-
-  ctx.save()
-  ctx.translate(core.x * width, core.y * height)
-  // A white diamond with a dark edge cannot be taken for the round player.
-  ctx.rotate(Math.PI / 4)
-  const side = coreRadius * Math.SQRT2 * (reducedMotion ? 1.15 : 1.15 + Math.sin(ticks / 10) * 0.12)
-  ctx.fillStyle = '#ffffff'
-  ctx.strokeStyle = main
-  ctx.lineWidth = 2.5
-  ctx.fillRect(-side / 2, -side / 2, side, side)
-  ctx.strokeRect(-side / 2, -side / 2, side, side)
-  ctx.restore()
-
-  function orb(points: readonly Point[], index: number, enemy: boolean, safe: boolean) {
-    const color = enemy ? counter : main
-    ctx.save()
-    ctx.fillStyle = ctx.strokeStyle = color
-    for (let i = reducedMotion || safe ? 0 : Math.min(index, 18); i > 0; i--) {
-      const p = points[index - i]
-      ctx.globalAlpha = (19 - i) / 65
-      ctx.beginPath()
-      ctx.arc(p.x * width, p.y * height, radius * (19 - i) / 21, 0, Math.PI * 2)
-      ctx.fill()
-    }
-    ctx.globalAlpha = 1
-    ctx.translate(points[index].x * width, points[index].y * height)
-    ctx.lineWidth = 2
-    if (safe) {
-      circle(radius, false)
-    } else if (enemy) {
-      circle(radius, true)
-      ctx.strokeStyle = ground
-      ctx.beginPath()
-      ctx.moveTo(-3, -3)
-      ctx.lineTo(3, 3)
-      ctx.moveTo(3, -3)
-      ctx.lineTo(-3, 3)
-      ctx.stroke()
-    } else {
-      circle(radius, true)
-      ctx.fillStyle = '#ffffff'
-      circle(4.5, true)
-    }
-    ctx.restore()
-  }
-  for (const g of state.ghosts) orb(g.path, g.index, true, g.safe)
-  if (!dead) orb(path, path.length - 1, false, false)
-  for (const s of sparks) {
-    ctx.globalAlpha = s.life / 18
-    ctx.fillStyle = s.color
-    ctx.fillRect(s.x * width - 2, s.y * height - 2, 4, 4)
-  }
-  ctx.restore()
+  const px = w.player.x * width,
+    py = w.player.y * height
+  if (w.safe) paper(c, halo, px, py, { fill: white, alpha: 0.75 })
+  paper(c, body, px, py, { fill: main, sx: 1 + pulse * 0.2, sy: 1 - pulse * 0.2 })
+  for (const side of [-1, 1]) paper(c, eye, px + side * 5, py - 2, { fill: white, depth: 0 })
 }

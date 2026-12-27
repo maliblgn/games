@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import {
-  arena, difficulty, drag, follow, heavyThreshold, initial, playerSpeed, reach, resolve,
-  speed, step, swing, threshold,
+  createWorld,
+  arena,
+  difficulty,
+  drag,
+  follow,
+  heavyThreshold,
+  initial,
+  playerSpeed,
+  reach,
+  resolve,
+  speed,
+  step,
+  swing,
+  threshold,
 } from './rules'
 
 const bounds = { width: 800, height: 600 }
@@ -68,25 +80,52 @@ describe('çarpışma', () => {
     expect(resolve(stats, enemy, ball, [enemy]).stats.lives).toBe(1)
   })
 
-  it('puanla sıklık ve hız artar, ağır düşmanlar 500 puanda açılır', () => {
-    expect(difficulty(499).heavyChance).toBe(0)
-    expect(difficulty(500).heavyChance).toBeGreaterThan(0)
-    expect(difficulty(500).interval).toBeLessThan(difficulty(0).interval)
-    expect(difficulty(500).pace).toBeGreaterThan(difficulty(0).pace)
+  it('unlocks enemy types by act and cracks a shield before a kill', () => {
+    expect(difficulty(1, 1).heavyChance).toBe(0)
+    expect(difficulty(1, 2).shell).toBe(0)
+    expect(difficulty(0, 3).shell).toBeGreaterThan(0)
+    expect(difficulty(1, 3).split).toBe(0)
+    expect(difficulty(0, 4).split).toBeGreaterThan(0)
+    const fast = { ...ball, vx: 500 }
+    const r = resolve(initial, player, fast, [{ ...enemy, shell: true }])
+    expect(r.cracked).toHaveLength(1)
+    expect(r.survivors[0].shell).toBe(false)
+    expect(r.stats.score).toBe(0)
   })
 })
 
 it('keeps the field between the HUD and hint in both orientations', () => {
-  for (const [w, h] of [[360, 640], [640, 360]]) {
+  for (const [w, h] of [
+    [360, 640],
+    [640, 360],
+  ]) {
     const { bounds, scale, top } = arena(w, h, true)
     expect(bounds.width * scale).toBeCloseTo(w)
-    expect(bounds.height * scale + top + 36).toBeCloseTo(h)
+    expect(bounds.height * scale + top).toBeCloseTo(h)
     expect(bounds.height).toBeGreaterThanOrEqual(400)
   }
   expect(arena(800, 600, false).bounds).toEqual(bounds)
 })
 
 it('maps finger deltas to world units and clamps the player', () => {
-  expect(drag(player, { x: 20, y: -30 }, bounds, .5)).toEqual({ x: 440, y: 240 })
+  expect(drag(player, { x: 20, y: -30 }, bounds, 0.5)).toEqual({ x: 440, y: 240 })
   expect(drag(player, { x: 500, y: -500 }, bounds, 1)).toEqual({ x: 788, y: 12 })
+})
+
+it('takes exactly one gift with the ball and splits a defeated enemy', () => {
+  const w = createWorld(() => 0.5, bounds)
+  w.acts.tick(60 - step / 2)
+  w.step(player)
+  expect(w.gifts.length).toBe(2)
+  for (let i = 0; i < 245; i++) w.step(player)
+  Object.assign(w.player, w.gifts[1])
+  Object.assign(w.ball, w.gifts[1])
+  w.step(player)
+  expect(w.gifts).toHaveLength(0)
+  expect(w.slow).toBe(60)
+  w.player = player
+  w.ball = { ...ball, vx: -500 }
+  w.enemies = [{ ...enemy, split: true }]
+  w.step(player)
+  expect(w.enemies.map(e => e.small)).toEqual([true, true])
 })

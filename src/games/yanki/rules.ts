@@ -1,7 +1,8 @@
-export type Point = { x: number, y: number }
-export type Field = { width: number, height: number }
-export type Ghost = { path: readonly Point[], index: number, safe: boolean }
-export type Round = { round: number, collected: number, score: number, ghosts: Ghost[] }
+import { createActs } from '../../shared/acts'
+export type Point = { x: number; y: number }
+export type Field = { width: number; height: number }
+export type Ghost = { path: readonly Point[]; index: number; safe: boolean }
+export type Round = { round: number; collected: number; score: number; ghosts: Ghost[] }
 
 export const hz = 60
 export const grace = 54
@@ -28,9 +29,11 @@ export function move(player: Point, target: Point, field: Field): Point {
 export function collect(state: Round, path: readonly Point[]): Round {
   const score = state.score + 10 * state.round
   if (state.collected + 1 < goal) return { ...state, collected: state.collected + 1, score }
-  const recordings = [...state.ghosts.map(g => g.path), path].slice(-8)
+  const recordings = [...state.ghosts.map(g => g.path), path].slice(-5)
   return {
-    score, round: state.round + 1, collected: 0,
+    score,
+    round: state.round + 1,
+    collected: 0,
     ghosts: recordings.map(path => ({ path, index: 0, safe: true })),
   }
 }
@@ -69,4 +72,65 @@ export function drag(target: Point, delta: Point, field: Field, scale: number): 
     x: Math.max(0, Math.min(1, target.x + delta.x / (scale * field.width))),
     y: Math.max(0, Math.min(1, target.y + delta.y / (scale * field.height))),
   }
+}
+
+export function createWorld(random: () => number, field: Field) {
+  const acts = createActs()
+  const start = { x: 0.5, y: 0.5 }
+  const w = {
+    acts,
+    player: start,
+    path: [start],
+    core: start,
+    erase: false,
+    state: initial,
+    lives: 3,
+    safe: 0,
+    revive() {
+      w.lives = 1
+      w.safe = 3 * hz
+      acts.hurt()
+    },
+    step(aim: Point) {
+      if (acts.tick(1 / hz)) w.lives = Math.min(3, w.lives + 1)
+      w.player = move(w.player, aim, field)
+      if (w.path.length < 120 * hz) w.path.push(w.player)
+      let hurt = false
+      if (w.safe) w.safe--
+      for (let i = 0; i < w.state.ghosts.length; i++) {
+        const r = replay(w.state.ghosts[i], w.player, field, w.path.length - 1)
+        w.state.ghosts[i] = r.ghost
+        if (!w.safe && r.hit) hurt = true
+      }
+      if (hurt) {
+        w.lives--
+        w.safe = hz * 3
+        acts.hurt()
+        w.state.ghosts.shift()
+        return 'hurt'
+      }
+      if (distance(w.player, w.core, field) > radius + coreRadius) return
+      const erased = w.erase
+      if (erased) w.state.ghosts.shift()
+      w.state = collect(w.state, w.path)
+      if (!w.state.collected) {
+        w.safe = Math.max(w.safe, Math.round(hz * (5.5 - acts.level * 4)))
+        w.path = [w.player]
+        w.state.ghosts = w.state.ghosts.slice(-Math.min(5, acts.act))
+      }
+      next()
+      return erased ? 'erase' : 'core'
+    },
+  }
+  function next() {
+    w.core = spawn(
+      w.player,
+      w.state.ghosts,
+      field,
+      Array.from({ length: 16 }, () => ({ x: 0.04 + random() * 0.92, y: 0.04 + random() * 0.92 })),
+    )
+    w.erase = w.state.ghosts.length > 0 && random() < 0.16
+  }
+  next()
+  return w
 }
