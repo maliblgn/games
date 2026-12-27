@@ -1,3 +1,4 @@
+import { catalog } from '../catalog'
 import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
 import { collect, coreRadius, drag, distance, goal, hz, initial, move, radius, replay, spawn, type Point } from './rules'
@@ -133,9 +134,9 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     if (dead) {
       sound('error')
       vibrate('error')
-      burst(player, '#ff537e')
+      burst(player, catalog.yanki.counter)
     } else if (distance(player, core, field) <= radius + coreRadius) {
-      burst(core, '#ffe473')
+      burst(core, catalog.yanki.main)
       state = collect(state, path)
       sound(state.collected ? 'hit' : 'score')
       vibrate('hit')
