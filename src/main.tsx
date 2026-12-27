@@ -7,6 +7,7 @@ import { AuthGate } from './online/AuthGate'
 import { isOnline } from './online/rooms'
 import { reportScores } from './online/scores'
 import { getSettings } from './shared/settings'
+import { brand } from './shared/Brand'
 import './style.css'
 
 type Screen = ComponentType<{ onExit: () => void }>
@@ -82,7 +83,7 @@ function App() {
   const path = route.slice(2)
   const id = game && isOnline(game) ? game : isGame(path) ? path : null
   const name = id ? info(id).name : path === 'skorlar' ? 'Skor tabloları' : ''
-  useEffect(() => { document.title = name ? name + ' · Oyuntu' : 'Oyuntu' }, [name])
+  useEffect(() => { document.title = name ? name + ' · ' + brand : brand }, [name])
 
   const loading = <main className="notice" style={id ? { ...theme(id), background: 'var(--field)', color: 'var(--on)' } : undefined}>
     <p role="status">Yükleniyor…</p></main>

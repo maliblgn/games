@@ -4,6 +4,7 @@ import { genres, ids, info, lastPlayed, theme, type GameId, type Genre } from '.
 import { Miniature, Stage } from '../stage/Stage'
 import { readRecord, resetRecords, type RecordKey } from '../shared/records'
 import { updateSettings, useSettings } from '../shared/settings'
+import { Brand } from '../shared/Brand'
 import { AccountMenu } from '../online/AccountMenu'
 import { isOnline } from '../online/rooms'
 import './hub.css'
@@ -102,7 +103,7 @@ export function Hub() {
   return <main className="hub" style={theme(game)} data-wide={wide}>
     <Stage game={game} curtain/>
     <header>
-      <h1 className="title">Oyuntu</h1>
+      <Brand/>
       <nav aria-label="Hesap">
         <AccountMenu/>
         <a className="btn" href="#/skorlar"><Trophy size={19}/> <span>Skorlar</span></a>

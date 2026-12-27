@@ -2,6 +2,7 @@ import { createContext, type FormEvent, type ReactNode, useContext, useEffect, u
 import { type Profile, login, logout, register, validate } from './account'
 import { supabase } from './client'
 import { read, write } from '../shared/storage'
+import { Brand } from '../shared/Brand'
 import './online.css'
 
 const Account = createContext<{ profile: Profile, setProfile: (profile: Profile) => void } | null>(null)
@@ -39,7 +40,7 @@ function SignIn() {
 
   return <main className="gate">
     <form onSubmit={submit}>
-      <h1 className="title">Oyuntu</h1>
+      <Brand/>
       <nav>
         <button type="button" aria-pressed={creating} onClick={() => { setCreating(true); setError('') }}>Hesap oluştur</button>
         <button type="button" aria-pressed={!creating} onClick={() => { setCreating(false); setError('') }}>Giriş yap</button>

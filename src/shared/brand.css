@@ -1,0 +1,3 @@
+.brand { display:inline-flex; align-items:center; white-space:nowrap; }
+/* The nickname inside the word, on a ticket of its own. */
+.brand em { margin-left:.1em; padding:.1em .24em .16em; border-radius:.2em; color:#15191e; background:#ffd84d; font-style:normal; rotate:-5deg; box-shadow:0 .1em .18em rgb(0 0 0 / .28); }
