@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Music, Music2, Pause, Volume2, VolumeX } from 'lucide-react'
+import { useBack } from './back'
+import { isTouch } from './device'
 import { HowWasIt } from './HowWasIt'
+import { InstallNote } from './InstallNote'
 import { updateSettings, useSettings } from './settings'
+import { useAwake } from './wake'
 import './screens.css'
 
 type Actions = { onRestart: () => void, onExit: () => void }
@@ -23,11 +27,15 @@ export function PauseControl({ onPause, onRestart, onExit, letterKey = true, sta
   // null = playing, 0 = menu, positive = countdown
   const [count, setCount] = useState<number | null>(startPaused ? 3 : null)
 
+  function pause() {
+    onPause(true)
+    setCount(0)
+  }
+  // Going back pauses first; from the pause sheet it leaves the game.
+  useBack(() => count === 0 ? onExit() : pause(), count !== 0)
+  useAwake(count !== 0)
+
   useEffect(() => {
-    function pause() {
-      onPause(true)
-      setCount(0)
-    }
     function visibility() {
       if (document.hidden) pause()
     }
@@ -38,10 +46,17 @@ export function PauseControl({ onPause, onRestart, onExit, letterKey = true, sta
       if (count === 0 && !document.hidden) setCount(3)
       else pause()
     }
+    // A call banner, the notification shade or a turn of the phone takes the game out of hand
+    // without hiding the page.
+    const lost = () => { if (isTouch() && count !== 0) pause() }
     visibility()
+    window.addEventListener('blur', lost)
+    window.addEventListener('orientationchange', lost)
     document.addEventListener('visibilitychange', visibility)
     window.addEventListener('keydown', key)
     return () => {
+      window.removeEventListener('blur', lost)
+      window.removeEventListener('orientationchange', lost)
       document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('keydown', key)
     }
@@ -61,7 +76,7 @@ export function PauseControl({ onPause, onRestart, onExit, letterKey = true, sta
   }, [count, onPause])
 
   if (count === null) return <button className="salon-pause" aria-label={t.pause} title={t.pause + (letterKey ? ' (Esc / P)' : ' (Esc)')}
-    onClick={() => { onPause(true); setCount(0) }}><Pause size={21}/></button>
+    onClick={pause}><Pause size={21}/></button>
 
   return <div className="salon-overlay">
     {count ? <strong role="status">{count}</strong> :
@@ -114,6 +129,7 @@ export function ResultScreen({ score, record, isNew, stats, onRestart, onExit, r
       <button className="btn btn-main" onClick={onRestart}>{t.again}</button>
       <button className="btn" onClick={onExit}>{t.home}</button>
       <HowWasIt act={act}/>
+      <InstallNote/>
     </section>
   </div>
 }
@@ -123,6 +139,7 @@ export function SecondChance({ score, left, hasRecord, onContinue, onFinish }: {
   score: number, left: number, hasRecord: boolean, onContinue: () => void, onFinish: () => void
 }) {
   useResultKeys({ onRestart: onContinue, onExit: onFinish })
+  useBack(onFinish)
   return <div className="salon-overlay">
     <section className="salon-panel" role="dialog" aria-label="İkinci şans">
       <h2>İkinci şans</h2>
@@ -148,6 +165,7 @@ export function VersusResult({ winner, stats, onRestart, onExit }: Actions & {
       <button className="btn btn-main" onClick={onRestart}>Rövanş</button>
       <button className="btn" onClick={onExit}>Ana ekran</button>
       <HowWasIt/>
+      <InstallNote/>
     </section>
   </div>
 }

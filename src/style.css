@@ -20,6 +20,10 @@
 }
 ::selection { color:var(--paper); background:var(--ink); }
 button, select, input { font:inherit; }
+/* Pulling down must not reload the page, and a quick second tap must not zoom it. Text can still be pinched. */
+html { overscroll-behavior-y:none; -webkit-text-size-adjust:100%; }
+button, a, label, input, select, summary { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+:is(.solo,.turn-match,.dd-game,.ns-root,.lh-root,.qd-root,.tug-root) { touch-action:pan-x pan-y; overscroll-behavior:none; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none; }
 button:enabled { cursor:pointer; }
 button:disabled { cursor:default; }
 :focus-visible { outline:3px solid currentColor; outline-offset:3px; }
