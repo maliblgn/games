@@ -35,7 +35,8 @@
 .feedback > div { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
 .feedback span { margin-right:auto; font-weight:650; }
 .feedback [aria-pressed] { min-height:44px; padding:0 11px; border-radius:8px; font-weight:650; background:#eef1f3; transition:background-color .15s; }
-.feedback [aria-pressed]:hover { background:#dfe4e8; }
+/* Touch leaves a button hovered after the tap, which must not hide the chosen answer. */
+@media (hover:hover) { .feedback [aria-pressed=false]:hover { background:#dfe4e8; } }
 .feedback [aria-pressed=true] { color:var(--ink); background:#ffd84d; }
 .feedback textarea { width:100%; padding:10px 12px; border:2px solid var(--ink); border-radius:10px; font:inherit; font-size:16px; line-height:1.35; resize:none; user-select:text; -webkit-user-select:text; }
 .feedback small { flex:1; min-width:120px; color:var(--muted); font-size:13px; line-height:1.3; }
