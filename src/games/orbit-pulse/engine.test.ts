@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { run } from './engine'
+import { play } from './engine'
 import type { Point } from './rules'
 
 const orb = vi.hoisted(() => vi.fn<(position: Point) => void>())
@@ -20,19 +20,34 @@ it('freezes the orbit and ignores shots until the countdown ends', () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   vi.stubGlobal('document', { hidden: false })
   vi.stubGlobal('devicePixelRatio', 1)
-  vi.stubGlobal('requestAnimationFrame', (next: FrameRequestCallback) => { frame = next; return 1 })
-  vi.stubGlobal('cancelAnimationFrame', () => { frame = undefined })
-  const canvas = {
-    clientWidth: 600, clientHeight: 600,
-    getContext: () => ({ setTransform() {}, scale() {}, translate() {}, fillText() {} }),
-  } as unknown as HTMLCanvasElement
-  const game = run(canvas, () => {})
-  game.restart()
-  frame!(now)
+  vi.stubGlobal('requestAnimationFrame', (next: FrameRequestCallback) => {
+    frame = next
+    return 1
+  })
+  vi.stubGlobal('cancelAnimationFrame', () => {
+    frame = undefined
+  })
+  vi.stubGlobal('Path2D', class {})
+  vi.stubGlobal('window', new EventTarget())
+  const canvas = Object.assign(new EventTarget(), {
+    clientWidth: 600,
+    clientHeight: 600,
+    getContext: () => ({
+      clearRect() {},
+      save() {},
+      restore() {},
+      setTransform() {},
+      scale() {},
+      translate() {},
+      fillText() {},
+    }),
+  }) as unknown as HTMLCanvasElement
+  const game = play(canvas, { hud() {}, random: () => 0, act() {}, over() {} })
+  frame!(now + 1)
   const before = orb.mock.lastCall![0]
   game.setPaused(true)
   expect(frame).toBeUndefined()
-  game.act()
+  canvas.dispatchEvent(Object.assign(new Event('pointerdown'), { isPrimary: true }))
   now += 10000
   game.setPaused(false)
   frame!(now)

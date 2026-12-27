@@ -1,133 +1,139 @@
+import type { Engine, Host } from '../../shared/Solo'
+import { createLoop } from '../../shared/loop'
 import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
-import { HZ, initial, press, step } from './rules'
-import { draw, type Effect } from './render'
-
-export type Result = { score: number, wave: number, best: number }
-
-export function play(canvas: HTMLCanvasElement, reflect: HTMLButtonElement, finish: (result: Result) => void) {
-  const ctx = canvas.getContext('2d')!
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-  let paused = false
-  let best = 0
-  let state = initial()
-  let effects: Effect[] = []
-  let width = 0, height = 0
-  let frame = 0, last = performance.now(), remainder = 0
-  const mobile = matchMedia('(pointer: coarse)')
-  let finger: number | null = null
+import { drawScraps, moveScraps, tear, type Scrap } from '../../stage/paper'
+import { HZ, actOf, step, initial, press, revive } from './rules'
+import { draw } from './render'
+import { catalog } from '../catalog'
+const news = [
+  '',
+  'Zırhlı taretler iki isabet ister',
+  'Hızlı mermiler geliyor',
+  'Atış araları kısalıyor',
+  'Altıncı taret yaklaşıyor',
+]
+export function play(canvas: HTMLCanvasElement, host: Host): Engine {
+  let state = initial(),
+    best = 0,
+    pending = 0,
+    scale = 1,
+    cx = 0,
+    cy = 0,
+    finger: number | null = null
   const held = new Set<string>()
-
-  function resize() {
-    width = canvas.clientWidth
-    height = canvas.clientHeight
-    const ratio = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = Math.round(width * ratio)
-    canvas.height = Math.round(height * ratio)
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-  }
-
-  function update(now: number) {
-    if (paused || document.hidden || !state.lives) return
-    remainder += Math.min(100, Math.max(0, now - last)) * HZ / 1000
-    last = Math.max(now, last)
-    while (remainder >= 1 && state.lives) {
-      remainder--
-      const turn = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'))
-      const next = step({ ...state, angle: state.angle + turn * 5 / HZ })
-      state = next.state
-      effects = effects.filter(e => ++e.age < 36)
-      for (const burst of next.bursts) {
-        effects.push({ ...burst, age: 0 })
-        if (burst.kind === 'hit') {
-          sound('error')
-          vibrate('error')
-        } else if (burst.kind === 'reflect') {
-          best = Math.max(best, state.combo)
-          sound('hit')
-          vibrate('hit')
-        } else if (burst.kind === 'break') sound('score')
-      }
+  const button = document.createElement('button')
+  button.className = 'ayna-reflect'
+  button.textContent = 'SEKTİR'
+  const touch = matchMedia('(pointer: coarse)')
+  canvas.after(button)
+  let scraps: Scrap[] = [],
+    pulse = 0
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const calm = () => motion.matches || getSettings().reducedMotion
+  function burst(x: number, y: number, fill: string) {
+    if (!calm()) {
+      pulse = 1
+      scraps.push(...tear(x, y, fill))
     }
   }
-
-  function loop(now: number) {
-    if (paused || document.hidden) return
-    update(now)
-    draw(ctx, width, height, state, effects, motion.matches || getSettings().reducedMotion, mobile.matches)
-    if (state.lives) frame = requestAnimationFrame(loop)
-    else finish({ score: state.score, wave: state.wave, best })
+  function effects(c: CanvasRenderingContext2D, dt: number) {
+    pulse = Math.max(0, pulse - dt * 5)
+    scraps = calm() ? [] : moveScraps(scraps, dt)
+    drawScraps(c, scraps)
   }
-
-  function pointer(event: PointerEvent) {
-    if (paused || document.hidden) return
-    if (event.pointerType === 'touch') {
-      if (event.type === 'pointerdown' && finger === null) {
-        finger = event.pointerId
+  function reset() {
+    held.clear()
+    finger = null
+  }
+  const loop = createLoop(canvas, {
+    resize(w, h) {
+      reset()
+      button.hidden = !touch.matches
+      cx = w / 2
+      cy = (h - (touch.matches && h > 434 ? 76 : 0)) / 2
+      scale = Math.min(cx, cy) / 324
+    },
+    frame(c, dt) {
+      pending += dt * HZ
+      const act = actOf(state.wave)
+      while (pending >= 1 && state.lives) {
+        pending--
+        state.angle += ((Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'))) * 5) / HZ
+        const r = step(state)
+        state = r.state
+        best = Math.max(best, state.combo)
+        for (const b of r.bursts) {
+          const hit = b.kind === 'hit'
+          sound(hit ? 'error' : b.kind === 'break' ? 'score' : 'hit')
+          if (b.kind !== 'block') vibrate(hit ? 'error' : 'hit')
+          burst(Math.cos(b.angle) * b.radius, Math.sin(b.angle) * b.radius, hit ? catalog.ayna.counter : catalog.ayna.main)
+        }
+      }
+      const next = actOf(state.wave)
+      if (act !== next) host.act(next, news[next - 1] ?? 'Daha sık atış')
+      c.translate(cx, cy)
+      c.scale(scale, scale)
+      draw(c, state, pulse)
+      effects(c, dt)
+      host.hud({ score: state.score, lives: state.lives, note: canvas.clientWidth > 480 ? state.wave + '. dalga' : '' })
+      if (!state.lives) host.over({ Dalga: state.wave, 'En uzun seri': best })
+    },
+  })
+  function pointer(e: PointerEvent) {
+    if (loop.paused || document.hidden) return
+    if (e.pointerType === 'touch') {
+      if (finger === null && e.type === 'pointerdown') {
+        finger = e.pointerId
         canvas.setPointerCapture(finger)
       }
-      if (finger !== event.pointerId) return
-    } else if (!event.isPrimary || finger !== null) return
-    update(performance.now())
-    const rect = canvas.getBoundingClientRect()
-    const x = event.clientX - rect.left - width / 2
-    const y = event.clientY - rect.top - height / 2
+      if (e.pointerId !== finger) return
+    } else if (!e.isPrimary || finger !== null) return
+    const r = canvas.getBoundingClientRect(),
+      x = e.clientX - r.left - cx,
+      y = e.clientY - r.top - cy
     if (x || y) state.angle = Math.atan2(y, x)
-    if (event.pointerType !== 'touch' && event.type === 'pointerdown' && event.button === 0) state = press(state)
+    if (e.pointerType !== 'touch' && e.type === 'pointerdown' && !e.button) reflect()
   }
-
-  function release(event: PointerEvent) {
-    if (event.pointerId === finger) finger = null
+  function reflect() {
+    if (!loop.paused && !document.hidden) state = press(state)
   }
-
-  function deflect(event: PointerEvent) {
-    if (paused || document.hidden || event.button !== 0) return
-    update(performance.now())
-    state = press(state)
+  function release(e: PointerEvent) {
+    if (e.pointerId === finger) finger = null
   }
-
-  function key(event: KeyboardEvent) {
-    if (paused || document.hidden || !['ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) return
-    event.preventDefault()
-    if (event.repeat) return
-    update(performance.now())
-    if (event.type === 'keyup') held.delete(event.code)
-    else if (event.code === 'Space') state = press(state)
-    else held.add(event.code)
+  loop.on(canvas, 'pointerdown', pointer)
+  loop.on(canvas, 'pointermove', pointer)
+  loop.on(canvas, 'pointerup', release)
+  loop.on(canvas, 'pointercancel', release)
+  loop.on(button, 'pointerdown', e => {
+    if (!e.button) reflect()
+  })
+  loop.on(button, 'click', e => {
+    if (!e.detail) reflect()
+  })
+  loop.on(window, 'keydown', e => {
+    if (loop.paused || !['ArrowRight', 'ArrowLeft', 'Space'].includes(e.code)) return
+    if (e.target instanceof HTMLButtonElement && e.target !== button) return
+    e.preventDefault()
+    if (e.repeat) return
+    if (e.code === 'Space') reflect()
+    else held.add(e.code)
+  })
+  loop.on(window, 'keyup', e => held.delete(e.code))
+  loop.on(window, 'blur', reset)
+  loop.setPaused(false)
+  return {
+    setPaused(value) {
+      reset()
+      button.disabled = value
+      loop.setPaused(value)
+    },
+    stop() {
+      button.remove()
+      loop.stop()
+    },
+    revive() {
+      state = revive(state)
+    },
   }
-
-  function resetInput() {
-    finger = null
-    held.clear()
-    last = performance.now()
-  }
-
-  function setPaused(value: boolean) {
-    if (paused === value) return
-    paused = value
-    reflect.disabled = paused
-    cancelAnimationFrame(frame)
-    resetInput()
-    if (!paused) frame = requestAnimationFrame(loop)
-  }
-
-  resize()
-  frame = requestAnimationFrame(loop)
-  const controller = new AbortController()
-  const options = { signal: controller.signal }
-  window.addEventListener('resize', resize, options)
-  window.addEventListener('keydown', key, options)
-  window.addEventListener('keyup', key, options)
-  window.addEventListener('blur', resetInput, options)
-  canvas.addEventListener('pointermove', pointer, options)
-  canvas.addEventListener('pointerdown', pointer, options)
-  canvas.addEventListener('pointerup', release, options)
-  canvas.addEventListener('pointercancel', release, options)
-  reflect.addEventListener('pointerdown', deflect, options)
-  function stop() {
-    reflect.disabled = false
-    cancelAnimationFrame(frame)
-    controller.abort()
-  }
-  return { setPaused, stop }
 }
