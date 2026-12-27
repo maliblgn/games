@@ -19,7 +19,7 @@ it('keeps settings and records in memory when storage is blocked', async () => {
   expect(readRecord('atilim:record')).toBe(0)
 })
 
-it('keeps preferences and unrelated keys when resetting all nine records', async () => {
+it('keeps preferences and unrelated keys when resetting every record', async () => {
   const data = new Map([['salon:settings', '{"sound":"bad","reducedMotion":true}'],
     ['orbit-pulse:muted', 'true'], ['other:record', '5'], ['glitch-matrix:ordered', '4']])
   const removeItem = vi.fn((key: string) => data.delete(key))
@@ -28,7 +28,7 @@ it('keeps preferences and unrelated keys when resetting all nine records', async
   expect(getSettings()).toEqual({ sound: false, music: true, reducedMotion: true, vibration: true })
   updateSettings({ sound: true })
   expect(resetRecords()).toBe(true)
-  expect(removeItem).toHaveBeenCalledTimes(9)
+  expect(removeItem).toHaveBeenCalledTimes(19)
   expect(data.has('glitch-matrix:ordered')).toBe(false)
   expect(data.get('other:record')).toBe('5')
   expect(JSON.parse(data.get('salon:settings')!).sound).toBe(true)
