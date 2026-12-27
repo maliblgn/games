@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { GameId } from '../games/catalog'
 import { onRun, setDaily, type Run } from '../shared/runs'
 import { read, write } from '../shared/storage'
-import { supabase } from '../online/client'
+import { db } from '../online/client'
 import { scoreGames } from '../online/scores'
 import { programme, today } from './program'
 
@@ -16,7 +16,7 @@ const tell = (next: Gain | null) => { gain = next; listeners.forEach(notify => n
 export const clearGain = () => tell(null)
 export const useGain = () => useSyncExternalStore(notify => { listeners.add(notify); return () => listeners.delete(notify) }, () => gain)
 
-// Today's results stay on the device as well, so a guest sees their own programme fill up.
+// Today's results stay on the device as well, so the programme fills up without a connection.
 let owner = ''
 const key = () => 'salon:daily' + (owner && ':' + owner)
 export function localDaily(): Partial<Record<GameId, number>> {
@@ -32,7 +32,7 @@ function keepDaily(played: string, game: GameId, score: number) {
   write(key(), JSON.stringify({ day: played, scores: { ...scores, [game]: Math.max(scores[game] ?? 0, score) } }))
 }
 
-// Each account and the guest keep their own programme on a shared device.
+// Each account keeps its own programme on a shared device.
 export const setOwner = (name: string) => { owner = name }
 
 let day: string | null = null
@@ -48,16 +48,18 @@ export function openDaily(game: GameId | null) {
   return !!entry
 }
 
-export function listenRuns(signedIn: () => boolean) {
+export function listenRuns() {
   return onRun((run: Run) => {
     const game = scoreGames[run.key as keyof typeof scoreGames]
     if (!game) return
     const score = Math.floor(run.score)
     if (run.daily && day) keepDaily(day, run.game, score)
     // Balance totals carry no user; see the privacy note.
-    void supabase.rpc('log_run', { p_game: game, p_act: run.act, p_seconds: run.seconds }).then(() => {}, () => {})
-    if (!signedIn() || !(score > 0)) return
-    supabase.rpc('finish_run', { p_game: game, p_score: score, p_act: run.act, p_seconds: run.seconds, p_daily: run.daily ? day : null })
+    // Kept for the request: the programme may close while the library is still loading.
+    const daily = run.daily ? day : null
+    void db(supabase => supabase.rpc('log_run', { p_game: game, p_act: run.act, p_seconds: run.seconds })).then(() => {}, () => {})
+    if (!(score > 0)) return
+    db(supabase => supabase.rpc('finish_run', { p_game: game, p_score: score, p_act: run.act, p_seconds: run.seconds, p_daily: daily }))
       .then(({ data, error }) => {
         if (error) console.warn('run not saved:', error.message)
         else tell(data as Gain)

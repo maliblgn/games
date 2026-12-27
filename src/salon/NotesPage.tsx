@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, Copy, Undo2 } from 'lucide-react'
 import { info, isGame } from '../games/catalog'
-import { supabase } from '../online/client'
+import { db } from '../online/client'
 import { moods } from '../shared/HowWasIt'
 import './salon.css'
 
@@ -20,7 +20,7 @@ export default function NotesPage() {
   useEffect(() => {
     let current = true
     setNotes(null)
-    supabase.rpc('read_feedback', { p_done: done }).then(({ data, error }) => {
+    db(supabase => supabase.rpc('read_feedback', { p_done: done })).then(({ data, error }) => {
       if (!current) return
       if (error) setProblem(error.message.includes('not allowed') ? 'Bu sayfa yalnız site sahibine açık.' : 'Notlar yüklenemedi.')
       else setNotes(data as Note[])
@@ -31,7 +31,7 @@ export default function NotesPage() {
   if (problem) return <main className="notice"><p role="alert">{problem}</p><a className="btn" href="#/">Ana ekran</a></main>
 
   async function mark(id: string) {
-    const { error } = await supabase.rpc('mark_feedback', { p_id: id, p_done: !done })
+    const { error } = await db(supabase => supabase.rpc('mark_feedback', { p_id: id, p_done: !done }))
     if (!error) setNotes(list => list?.filter(n => n.id !== id) ?? null)
   }
   const all = notes ?? []

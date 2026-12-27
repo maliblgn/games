@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react'
-import { LogIn } from 'lucide-react'
+import { User } from 'lucide-react'
 import { deleteAccount, logout, saveAvatar } from './account'
 import { Privacy, useAccount } from './AuthGate'
 import type { Profile } from './account'
 import { Avatar, colors, icons } from './Avatar'
 
 export function AccountMenu() {
-  const { status, profile, setProfile } = useAccount()
+  const { username, profile, setProfile } = useAccount()
   if (profile) return <Member profile={profile} setProfile={setProfile}/>
-  return <a className="btn account-button" href="#/giris"><LogIn size={19}/> <span>{status === 'loading' ? 'Hesap' : 'Giriş yap'}</span></a>
+  return <a className="btn account-button" href={'#/profil/' + username}><User size={19}/> <span>{username || 'Hesap'}</span></a>
 }
 
 function Member({ profile, setProfile }: { profile: Profile, setProfile: (profile: Profile) => void }) {

@@ -1,5 +1,5 @@
 import { flushSync } from 'react-dom'
-import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
+import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { info, isGame, theme, type GameId } from './games/catalog'
 import { Hub } from './hub/Hub'
@@ -53,6 +53,8 @@ const exit = () => { location.hash = location.hash.startsWith('#/gunun/') ? '/pr
 
 // A tab left open across a release asks for files that no longer exist. Reload once for the new ones.
 window.addEventListener('vite:preloadError', event => {
+  // Without a connection a new page would not help.
+  if (!navigator.onLine) return
   const last = Number(sessionStorage.getItem('salon:reload'))
   if (Date.now() - last < 30000) return
   sessionStorage.setItem('salon:reload', String(Date.now()))
@@ -74,7 +76,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-// Signed in: nothing left to do on the sign-in page.
+// Whoever sees this is signed in: nothing left to do on the sign-in page.
 function Home() {
   useEffect(() => { location.replace('#/') }, [])
   return null
@@ -96,11 +98,9 @@ function App() {
   const [, game, code] = route.match(/^#\/oda\/([a-z-]+)(?:\/([A-Z0-9]{5}))?$/) ?? []
   const [, daily] = route.match(/^#\/gunun\/([a-z-]+)$/) ?? []
   const [, member] = route.match(/^#\/profil\/([a-z0-9_]+)$/) ?? []
-  const { status, profile } = useAccount()
-  setOwner(profile?.username ?? '')
-  const signedIn = useRef(false)
-  signedIn.current = status === 'member'
-  useEffect(() => listenRuns(() => signedIn.current), [])
+  const { username } = useAccount()
+  setOwner(username)
+  useEffect(() => listenRuns(), [])
   const path = daily ?? route.slice(2)
   const id = game && isOnline(game) ? game : isGame(path) ? path : null
   // Set while rendering: the game reads its seed as soon as it starts.
@@ -112,10 +112,10 @@ function App() {
     <p role="status">Yükleniyor…</p></main>
   if (game && isOnline(game)) return <Suspense fallback={loading}><Members><Lobby key={game} game={game} code={code}/></Members></Suspense>
   if (path === 'skorlar') return <Suspense fallback={loading}><Members><Leaderboard/></Members></Suspense>
-  if (path === 'program' || (daily && !onProgramme)) return <Suspense fallback={loading}><Program key={profile?.username ?? ''}/></Suspense>
+  if (path === 'program' || (daily && !onProgramme)) return <Suspense fallback={loading}><Program key={username}/></Suspense>
   if (member) return <Suspense fallback={loading}><Members><ProfilePage key={member} username={member}/></Members></Suspense>
   if (path === 'gorusler') return <Suspense fallback={loading}><Members><NotesPage/></Members></Suspense>
-  if (path === 'giris') return <Members><Home/></Members>
+  if (path === 'giris') return <Home/>
   if (id) {
     const Game = screens[id]
     return <Suspense fallback={loading}><Game key={route} onExit={exit}/></Suspense>

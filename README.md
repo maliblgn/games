@@ -2,6 +2,8 @@
 
 Tarayıcıda oynanan 26 oyun: 18'i tek kişilik, 8'i iki kişilik. Yayın adresi https://games.muhammedalibilgin.com
 
+Oynamak için kullanıcı adı ve şifreyle bir hesap açılır. Giriş yapmış bir cihazda tek kişilik oyunlar internet yokken de oynanır.
+
 Ana ekranda oklarla ya da imleçle bir oyun seçin, Enter ile açın. Esc her yerde bir adım geri götürür, oyun içinde duraklatır.
 
 ## Çalıştırma
