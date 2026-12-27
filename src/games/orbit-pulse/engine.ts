@@ -1,4 +1,5 @@
-﻿import { sound, vibrate } from '../../shared/feedback'
+﻿import { catalog } from '../catalog'
+import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
 import { painter } from './draw'
 import { award, collides, difficulty, frameAxis, initial, offset, radius, shoot, spikeAngle, target, TAU, type Point } from './rules'
@@ -118,21 +119,14 @@ export function run(canvas: HTMLCanvasElement,
     if (effect?.success && age < 0.16 && !reduced()) {
       c.translate(3 * Math.sin(age*160), 3 * Math.cos(age*140))
     }
-    draw.ring(center, reduced() ? 0 : now / 1000)
+    draw.ring(center, screen === 'playing' ? stats : undefined)
     draw.goal(goal)
     if (difficulty(stats.score).spikes) draw.spike(center, spikeAngle(start, travel, direction))
     if (screen === 'playing') {
-      c.textAlign = 'center'
-      c.fillStyle = '#dbf5ff88'
-      c.font = 'bold 52px Arial'
-      c.fillText(String(stats.score), center.x, center.y + 10)
-      c.font = 'bold 12px Arial'
-      c.fillStyle = '#b0def7'
-      c.fillText(stats.combo + ' KOMBO', center.x, center.y + 32)
-      trail.forEach((point, i) => {
+      if (!reduced()) trail.forEach((point, i) => {
         const strength = (i+1)/trail.length
         c.globalAlpha = strength ** 2 * 0.7
-        draw.dot(point, strength * 5, '#38bdf8')
+        draw.dot(point, strength * 5, catalog['orbit-pulse'].main)
       })
       c.globalAlpha = 1
       draw.orb(offset(center, start + direction * travel, distance))
@@ -144,7 +138,6 @@ export function run(canvas: HTMLCanvasElement,
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000))
     last = now
     clock += dt * 1000
-    const ambient = reduced() ? 0 : clock / 1000
     const w = canvas.clientWidth, h = canvas.clientHeight
     const ratio = Math.min(2, devicePixelRatio)
     if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
@@ -152,9 +145,8 @@ export function run(canvas: HTMLCanvasElement,
       canvas.height = Math.round(h * ratio)
     }
     c.setTransform(ratio, 0, 0, ratio, 0, 0)
-    draw.sky(w, h, ambient)
-    if (screen === 'intro') draw.menu(ambient, Math.min(w * 0.93, h * 0.76, 620))
-    else {
+    draw.sky(w, h)
+    if (screen !== 'intro') {
       if (screen === 'playing') step(dt, clock)
       world(dt, clock, w, h)
     }
