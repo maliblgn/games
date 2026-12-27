@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import type { Link } from '../../online/rooms'
 import { createMatch, type Player } from '../../shared/TurnMatch'
 import { seeded } from '../../shared/seed'
@@ -30,12 +30,16 @@ for (const [name, rules] of Object.entries({ four, boxes, flip })) {
   }, 30000)
 
   test(name + ' links reject illegal moves, resync, finish and alternate', () => {
+    vi.useFakeTimers()
+    let drop = false
     const listeners = new Map<number, (message: unknown) => void>()
     const reports: number[][] = [[], []]
     function endpoint(side: Player): Link {
       return {
         side, names: ['A', 'B'],
-        send: message => listeners.get(1 - side)?.(structuredClone(message)),
+        send(message) {
+          if (!drop) listeners.get(1 - side)?.(structuredClone(message))
+        },
         listen(fn) { listeners.set(side, fn); return () => { listeners.delete(side) } },
         report: (_, winner) => reports[side].push(winner),
       }
@@ -58,7 +62,10 @@ for (const [name, rules] of Object.entries({ four, boxes, flip })) {
           pair[p].move(rules.bot(state, 'Kolay', roll()))
           if (reconnect) {
             pair[other] = make(other)
+            drop = true
             stops[other] = pair[other].connect()!
+            drop = false
+            vi.advanceTimersByTime(2300)
           }
           expect(pair[0].state).not.toBe(state)
           expect(pair[0].history).toEqual(pair[1].history)
@@ -69,7 +76,7 @@ for (const [name, rules] of Object.entries({ four, boxes, flip })) {
         pair[i].rematch()
         expect(pair[1 - i].score()).toEqual(score)
       }
-    } finally { stops.forEach(stop => stop()) }
+    } finally { stops.forEach(stop => stop()); vi.useRealTimers() }
     expect(listeners.size).toBe(0)
   })
 }

@@ -41,9 +41,11 @@ function replay(rules: Rules, round: number, moves: number[]) {
 export function createMatch(rules: Rules, update: () => void, link?: Link) {
   let history: History = { round: 1, actions: [], score: [0, 0] }
   let state = rules.initial(0)
+  let syncing = !!link
   const score = () => history.score.map((n, p) => n + Number(state.result === p))
   const send = () => link?.send(history)
   function commit(next: History, position: Position) {
+    syncing = false
     history = next
     state = position
     if (typeof state.result === 'number') link?.report(history.round, state.result)
@@ -54,9 +56,12 @@ export function createMatch(rules: Rules, update: () => void, link?: Link) {
     if (!link || !Number.isSafeInteger(packet?.round) || packet.round < 1 ||
       !Array.isArray(packet.actions) || packet.actions.length > 60) return
     if (isStale(history, packet)) return send()
-    if (packet.round === history.round && packet.actions.length === history.actions.length) return
+    if (packet.round === history.round && packet.actions.length === history.actions.length) {
+      if (packet.sync === false) syncing = false
+      return
+    }
     const peer = link.side ? 0 : 1
-    const restoring = packet.sync === false && history.round === 1 && !history.actions.length
+    const restoring = syncing && packet.sync === false
     const { round, actions } = packet
     if (restoring) {
       if (!Array.isArray(packet.score) || packet.score.length !== 2 ||
@@ -100,8 +105,9 @@ export function createMatch(rules: Rules, update: () => void, link?: Link) {
         if ((message as { sync?: boolean })?.sync) link.send({ ...history, sync: false })
         else receive(message)
       })
-      link.send({ ...history, sync: true })
-      const timer = setInterval(send, 2200)
+      const heartbeat = () => syncing ? link.send({ ...history, sync: true }) : send()
+      heartbeat()
+      const timer = setInterval(heartbeat, 2200)
       return () => { clearInterval(timer); stop() }
     },
     move(m: number) {
@@ -180,7 +186,7 @@ function Match({ config, level, link, onExit, restart }: Props & { config: Confi
   const { state, history } = match
   const { turn, passed } = state
   const waiting = link ? turn !== link.side : !!level && turn === 1
-  const names = link?.names ?? ['Oyuncu 1', level ? 'Bot · ' + level : 'Oyuncu 2']
+  const names = link?.names ?? ['Mavi', level ? 'Bot · ' + level : 'Kırmızı']
   const counts = names.map((_, i) => (state.owners ?? state.cells).filter(p => p === i).length)
   const loop = useRef<ReturnType<typeof createLoop> | null>(null)
   const bot = useRef<Worker | null>(null)
@@ -220,6 +226,7 @@ function Match({ config, level, link, onExit, restart }: Props & { config: Confi
         if (last !== s) {
           legal = rules.moves(s)
           progress = s.changed ? 0 : 1
+          if (!s.changed) { focus = -1; scraps = [] }
           if (s.changed) {
             sound(s.result !== null ? 'end' : s.turn === last?.turn ? 'score' : 'hit')
             vibrate('hit')
@@ -276,6 +283,9 @@ function Match({ config, level, link, onExit, restart }: Props & { config: Confi
   }, [config, game, level, match, rules, link?.side])
   useLayoutEffect(() => loop.current?.setPaused(paused || result === state), [paused, result, state, link?.side])
 
+  const status = state.result !== null ? state.result === 'draw' ? 'Berabere' : names[state.result] + ' kazandı'
+    : waiting ? names[turn] + ' oynuyor' : link || level ? 'Sıra sende' : turn ? 'Sıra kırmızıda' : 'Sıra mavide'
+
   return <div className="turn-match" style={theme(game)} lang="tr">
     <Stage game={game} playing/>
     <header>
@@ -285,8 +295,7 @@ function Match({ config, level, link, onExit, restart }: Props & { config: Confi
       <p>Maç <b>{match.score().join(' – ')}</b></p>
     </header>
     <main>
-      <p role="status">{state.result !== null ? state.result === 'draw' ? 'Berabere' : names[state.result] + ' kazandı' :
-        (passed ? names[turn ? 0 : 1] + ' pas geçti. ' : '') + (waiting ? names[turn] + ' oynuyor' : link || level ? 'Sıra sende' : 'Sıradaki oyuncu ' + (turn + 1))}</p>
+      <p role="status">{passed && names[turn ? 0 : 1] + ' pas geçti. '}{status}</p>
       <canvas ref={canvas} aria-label={info(game).name + '. ' + hint}/>
       <small>{hint}</small>
     </main>

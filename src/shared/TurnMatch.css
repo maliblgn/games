@@ -11,6 +11,7 @@
 .turn-match header [data-active=true] { background:var(--p1); color:white; transform:rotate(-2deg); }
 .turn-match header div + [data-active=true] { background:var(--p2); transform:rotate(2deg); }
 .turn-match header p { flex-direction:column; gap:0; font-size:13px; flex:none; line-height:1.1; }
+.turn-match header div b { border-left:1px solid currentColor; padding-left:5px; }
 .turn-match header b { font-size:21px; }
 .turn-match main { position:absolute; inset:calc(68px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center; container-type:size; }
 .turn-match canvas { width:min(99cqw,100cqh - 94px,760px); aspect-ratio:1; flex:none; touch-action:none; cursor:pointer; }
