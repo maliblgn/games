@@ -16,7 +16,9 @@ const general: Record<string, [string, string]> = {
 }
 export function describe(id: string): [string, string] {
   if (general[id]) return general[id]
-  const [game, kind] = id.split(':')
+  const [table, kind] = id.split(':')
+  // Glitch Matrix keeps a table for each of its two modes.
+  const game = table.replace(/^(glitch-matrix)-.*/, '$1')
   if (!isGame(game)) return [id, '']
   const { name } = info(game), goal = goalOf(game) ?? 0
   if (kind === 'perde') return [name + ': üçüncü perde', '3. perdeye ulaş']
