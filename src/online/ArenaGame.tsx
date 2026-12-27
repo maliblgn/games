@@ -1,3 +1,4 @@
+import { theme } from '../games/catalog'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { VersusResult } from '../shared/screens'
 import type { Link } from './rooms'
@@ -19,7 +20,7 @@ export function ArenaGame({ link, onExit, create, hockey = false }: Props & { cr
   }, [connection, create])
 
   const { winner, points, waiting, cancelled } = state
-  return <div className={(hockey ? 'lh-root' : 'ns-root') + ' arena-online'} lang="tr">
+  return <div className={(hockey ? 'lh-root' : 'ns-root') + ' arena-online'} style={theme(hockey ? 'lazer-hokeyi' : 'neon-sumo')} lang="tr">
     <canvas className={hockey ? 'lh-field' : 'ns-canvas'} ref={canvas}
       aria-label={hockey ? 'Lazer Hokeyi sahası' : 'Neon Sumo arenası'}/>
     <div className={hockey ? 'lh-bar' : 'ns-hud'}>
@@ -28,7 +29,7 @@ export function ArenaGame({ link, onExit, create, hockey = false }: Props & { cr
     {winner !== null || cancelled ? <VersusResult
       winner={cancelled ? 'Bağlantı koptu, maç iptal edildi' : link.names[winner!] + ' kazandı'}
       stats={{ Skor: points.join(' – ') }} onRestart={() => session.current?.rematch()} onExit={onExit}/> : <>
-      <button className="arena-exit" onClick={onExit}>Çık</button>
+      <button className="btn arena-exit" onClick={onExit}>Çık</button>
       {waiting && <p role="status">Rakip bekleniyor…</p>}
     </>}
   </div>
