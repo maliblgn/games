@@ -30,8 +30,8 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request).then(response => {
       event.waitUntil(refresh())
       return response
-    }).catch(async () => await caches.match('/') ?? Response.error()))
+    }).catch(async () => await caches.match('/', { ignoreVary: true }) ?? Response.error()))
   } else if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(caches.match(request).then(found => found ?? fetch(request)))
+    event.respondWith(caches.match(request, { ignoreVary: true }).then(found => found ?? fetch(request)))
   }
 })
