@@ -1,5 +1,6 @@
-import { GameMenu } from '../../shared/GameMenu'
+import { Solo } from '../../shared/Solo'
+import { play } from './game'
 
 export default function Game({ onExit }: { onExit: () => void }) {
-  return <GameMenu game="topak" onStart={() => {}} onExit={onExit}/>
+  return <Solo game="topak" engine={play} onExit={onExit}/>
 }
