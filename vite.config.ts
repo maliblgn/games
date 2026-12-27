@@ -34,16 +34,6 @@ const offlineList: Plugin = {
   },
 }
 
-// The first screen is written in this typeface; asking for it with the page saves a round trip.
-const fontPreload: Plugin = {
-  name: 'font-preload',
-  transformIndexHtml: {
-    order: 'post',
-    handler: (_, { bundle }) => Object.keys(bundle ?? {}).filter(name => /^assets\/archivo-latin[^/]*\.woff2$/.test(name))
-      .map(name => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: '/' + name, crossorigin: true }, injectTo: 'head' })),
-  },
-}
-
 // Chunks carry their game's name: many would otherwise all be called index, and the service
 // worker and scripts/size.mjs tell releases and games apart by name.
 function chunkName({ facadeModuleId }: { facadeModuleId?: string | null }) {
@@ -53,7 +43,7 @@ function chunkName({ facadeModuleId }: { facadeModuleId?: string | null }) {
 }
 
 export default defineConfig({
-  plugins: [tailwindcss(), miniatures(), offlineList, fontPreload],
+  plugins: [tailwindcss(), miniatures(), offlineList],
   build: { rolldownOptions: { output: { chunkFileNames: chunkName } } },
   test: { exclude: [...configDefaults.exclude, '.worktrees/**'] },
 })
