@@ -157,7 +157,7 @@ function Board({ host, paused, revived }: ViewProps) {
                   data-picked={hit || miss}
                   className={lit || hit ? 'lit' : trap || miss ? 'danger' : ''}
                   onPointerDown={e => {
-                    if (e.isPrimary && e.button === 0 && matchMedia('(pointer: coarse)').matches) choose(i)
+                    if (e.button === 0 && matchMedia('(pointer: coarse)').matches) choose(i)
                   }}
                   onClick={e => {
                     if (!e.detail || !matchMedia('(pointer: coarse)').matches) choose(i)

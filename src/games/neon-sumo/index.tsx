@@ -49,7 +49,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
     {playing ? <>
       <canvas className="ns-canvas" ref={canvas} aria-label="Neon Sumo arenası"/>
       <div className="ns-hud">
-        {score.points.map((value, i) => <span key={i}>{i ? '↑' : 'W'}
+        {score.points.map((value, i) => <span key={i}><i className="for-mouse">{i ? '↑' : 'W'}</i><i className="for-touch">{i + 1}. oyuncu</i>
           <b key={value} data-pop={value > 0 && !reduced}>{value}</b>
         </span>)}
       </div>

@@ -1,5 +1,6 @@
-import { createContext, type FormEvent, type ReactNode, useContext, useEffect, useState } from 'react'
+import { createContext, type FormEvent, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { type Profile, login, logout, register, validate } from './account'
+import { Eye, EyeOff } from 'lucide-react'
 import { theme } from '../games/catalog'
 import { Stage } from '../stage/Stage'
 import { anonKey, getSupabase, storedSession, url } from './client'
@@ -50,6 +51,8 @@ export function SignIn() {
   const [creating, setCreating] = useState(true)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [shown, setShown] = useState(false)
+  const secret = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [server, setServer] = useState<Reach>('ok')
@@ -75,6 +78,8 @@ export function SignIn() {
     if (invalid) return setError(invalid)
     setBusy(true)
     setError('')
+    // Password managers only offer to save a masked field.
+    setShown(false)
     setError(await (creating ? register : login)(username, password))
     setBusy(false)
   }
@@ -92,10 +97,19 @@ export function SignIn() {
         <button type="button" aria-pressed={creating} onClick={() => { setCreating(true); setError('') }}>Hesap oluştur</button>
         <button type="button" aria-pressed={!creating} onClick={() => { setCreating(false); setError('') }}>Giriş yap</button>
       </nav>
-      <label>Kullanıcı adı<input value={username} onChange={e => setUsername(e.target.value)}
-        autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={16} required/></label>
-      <label>Şifre<input type="password" value={password} onChange={e => setPassword(e.target.value)}
-        autoComplete={creating ? 'new-password' : 'current-password'} maxLength={72} required/></label>
+      <label>Kullanıcı adı<input name="username" value={username} onChange={e => setUsername(e.target.value)}
+        onKeyDown={e => {
+          if (e.key !== 'Enter' || password) return
+          e.preventDefault()
+          secret.current?.focus()
+        }}
+        autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="next" maxLength={16} required/></label>
+      <div className="field"><label htmlFor="password">Şifre</label><span>
+        <input id="password" name="password" ref={secret} type={shown ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
+          autoComplete={creating ? 'new-password' : 'current-password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" maxLength={72} required/>
+        {/* Without this the field loses focus and the phone's keyboard closes. */}
+        <button type="button" aria-label="Şifreyi göster" aria-pressed={shown} onMouseDown={e => e.preventDefault()} onClick={() => setShown(!shown)}>{shown ? <EyeOff size={20}/> : <Eye size={20}/>}</button>
+      </span></div>
       {creating && <p className="hint">E-posta istemiyoruz; şifreni unutursan hesap kurtarılamaz.</p>}
       <p className="error" role="alert">{error}</p>
       <button className="btn btn-main" disabled={busy}>{busy ? 'Bekle…' : creating ? 'Hesap oluştur' : 'Giriş yap'}</button>

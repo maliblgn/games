@@ -1,12 +1,15 @@
 .menu {
-  position:relative; isolation:isolate; min-height:100dvh; display:grid; grid-template:auto 1fr / minmax(0,1fr); overflow:hidden;
+  position:relative; isolation:isolate; min-height:100dvh; display:grid; grid-template:auto 1fr / minmax(0,1fr);
+  /* Clip, not hidden: a hidden box would hold the sticky Start button at its own bottom, below the screen. */
+  overflow:hidden; overflow:clip;
   padding:max(14px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));
   color:var(--on); background:var(--field);
 }
 .menu > .stage { z-index:-1; }
 .menu > header { display:flex; align-items:center; justify-content:space-between; min-height:48px; }
 .menu-back { display:flex; align-items:center; gap:8px; min-height:48px; padding-right:12px; font-weight:700; }
-.menu-back:hover { text-decoration:underline; text-underline-offset:4px; }
+@media (hover:hover) { .menu-back:hover { text-decoration:underline; text-underline-offset:4px; } }
+.menu-back:active { opacity:.7; }
 .menu > header p { padding:6px 16px; border-radius:8px; color:#15191e; background:#fffdf6; font-weight:600; box-shadow:0 5px 12px rgb(0 0 0 / .2); }
 .menu > header b { margin-left:6px; font-size:22px; font-weight:850; }
 .menu > section { align-self:center; display:grid; justify-items:start; gap:16px; width:min(42vw,620px); padding-block:12px; }
@@ -39,7 +42,7 @@
 @media (max-height:500px) {
   /* Start stays in view on a phone held sideways. */
   .menu { padding-block:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom)); }
-  .menu > section { gap:7px; width:44vw; padding-block:0; }
+  .menu > section { gap:7px; width:calc(46vw - max(28px,env(safe-area-inset-left))); padding-block:0; }
   .menu-options { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; }
   .choice { display:flex; align-items:center; gap:10px; }
   .choice > span { margin:0; }

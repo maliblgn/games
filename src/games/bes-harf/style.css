@@ -163,8 +163,10 @@
     grid-template-columns: repeat(7, 1fr);
   }
 }
-.word-input .screen-keys button:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .word-input .screen-keys button:hover {
+    transform: translateY(-2px);
+  }
 }
 .word-input .screen-keys button:focus-visible {
   outline: 3px solid var(--counter);

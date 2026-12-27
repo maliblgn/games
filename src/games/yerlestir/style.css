@@ -86,8 +86,10 @@
     height: 92%;
   }
 }
-.fit-hand button:enabled:hover {
-  transform: translateY(-3px);
+@media (hover: hover) {
+  .fit-hand button:enabled:hover {
+    transform: translateY(-3px);
+  }
 }
 .fit-board button[style*='url'] {
   animation: press-paper 0.18s;

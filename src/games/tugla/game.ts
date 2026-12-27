@@ -1,5 +1,6 @@
 import type { Engine, Host } from '../../shared/Solo'
 import { sound, vibrate } from '../../shared/feedback'
+import { isTouch } from '../../shared/device'
 import { createLoop } from '../../shared/loop'
 import { getSettings } from '../../shared/settings'
 import { circle, drawScraps, moveScraps, paper, slab, tear, type Scrap } from '../../stage/paper'
@@ -79,7 +80,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
       c.fillStyle = '#fffdf6'
       c.font = face(22, 750)
       c.textAlign = 'center'
-      c.fillText('Tıkla ya da dokun, top çıksın', field.w / 2, field.h * .7)
+      c.fillText(isTouch() ? 'Dokun, top çıksın' : 'Tıkla, top çıksın', field.w / 2, field.h * .7)
     }
     host.hud({ score: world.score, lives: world.lives, note: noteFor > 0 ? note : world.combo > 3 ? 'Seri ×' + world.combo : '' })
     if (world.dead && !ended) {
@@ -96,7 +97,8 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
     },
     frame,
   })
-  const aim = (e: PointerEvent) => { to = (e.clientX - canvas.getBoundingClientRect().left - left) / view }
+  // A second finger may launch the ball but must not pull the paddle to its own side.
+  const aim = (e: PointerEvent) => { if (e.isPrimary) to = (e.clientX - canvas.getBoundingClientRect().left - left) / view }
   loop.on(window, 'pointermove', aim)
   loop.on(canvas, 'pointerdown', e => {
     if (e.pointerType === 'mouse') aim(e)

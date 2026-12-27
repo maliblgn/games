@@ -10,7 +10,11 @@ import { listenRuns, openDaily, setOwner } from './salon/salon'
 import { loadScene } from './stage/scenes'
 import { tellSpeed } from './shared/perf'
 import { getQuality } from './shared/quality'
+import { watchAudio } from './shared/audio'
+import { leave } from './shared/back'
+import { watchInstall } from './shared/device'
 import { getSettings } from './shared/settings'
+import { watchKeyboard } from './shared/typing'
 import { brand } from './shared/Brand'
 import './style.css'
 
@@ -51,7 +55,7 @@ const Leaderboard = lazy(() => import('./online/Leaderboard'))
 const Program = lazy(() => import('./salon/ProgramPage'))
 const ProfilePage = lazy(() => import('./salon/ProfilePage'))
 const NotesPage = lazy(() => import('./salon/NotesPage'))
-const exit = () => { location.hash = location.hash.startsWith('#/gunun/') ? '/program' : '/' }
+const exit = () => leave(location.hash.startsWith('#/gunun/') ? '#/program' : '#/')
 
 // A tab left open across a release asks for files that no longer exist. Reload once for the new ones.
 window.addEventListener('vite:preloadError', event => {
@@ -80,7 +84,7 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 // Whoever sees this is signed in: nothing left to do on the sign-in page.
 function Home() {
-  useEffect(() => { location.replace('#/') }, [])
+  useEffect(() => leave('#/'), [])
   return null
 }
 
@@ -88,13 +92,20 @@ function App() {
   const [route, setRoute] = useState(location.hash)
   useEffect(() => {
     // The stage is one element on both sides of a move, so the browser carries the set across.
+    let swiped = false
+    const watch = (event: PopStateEvent) => { swiped = event.hasUAVisualTransition }
     const navigate = () => {
       const still = getSettings().reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
-      if (still || !document.startViewTransition) return setRoute(location.hash)
+      // A swipe back has already slid the page away; a second move would look like a stutter.
+      if (still || swiped || !document.startViewTransition) return setRoute(location.hash)
       document.startViewTransition(() => flushSync(() => setRoute(location.hash))).ready.catch(() => {})
     }
+    window.addEventListener('popstate', watch)
     window.addEventListener('hashchange', navigate)
-    return () => window.removeEventListener('hashchange', navigate)
+    return () => {
+      window.removeEventListener('popstate', watch)
+      window.removeEventListener('hashchange', navigate)
+    }
   }, [])
 
   const [, game, code] = route.match(/^#\/oda\/([a-z-]+)(?:\/([A-Z0-9]{5}))?$/) ?? []
@@ -136,5 +147,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) window.addEventListene
     type: 'refresh', seen: performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname),
   })), 3000))
 })
-if (!location.hash) history.replaceState(null, '', '#/')
+watchAudio()
+watchInstall()
+watchKeyboard()
 createRoot(document.getElementById('root')!).render(<Boundary><AuthGate><App/><GainNote/></AuthGate></Boundary>)

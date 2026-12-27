@@ -10,6 +10,7 @@
 }
 .ns-hud > :first-child { color:var(--p1); }
 .ns-hud > :last-child { color:var(--p2); }
+.ns-hud i { font-style:normal; font-size:16px; }
 .ns-hud span b { display:inline-block; font-size:34px; margin-left:10px; }
 .ns-hud span b[data-pop=true] { animation:ns-pop .3s cubic-bezier(.3,1.35,.6,1); }
 @keyframes ns-pop { from { scale:1.6; } }

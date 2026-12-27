@@ -1,3 +1,4 @@
+import { audio } from './audio'
 import { getSettings } from './settings'
 
 const notes = {
@@ -8,13 +9,17 @@ const notes = {
   end: [392, 330, 262],
   record: [523, 659, 784, 1047, 1319],
 }
-let context: AudioContext | undefined
-
 export function sound(effect: keyof typeof notes) {
-  if (!getSettings().sound || typeof AudioContext === 'undefined') return
+  const ctx = getSettings().sound && !document.hidden ? audio() : undefined
+  if (!ctx) return
+  if (ctx.state === 'running') return play(ctx, effect)
+  // Notes given to a sleeping context would all sound at once when it wakes.
+  const asked = performance.now()
+  void ctx.resume().then(() => { if (performance.now() - asked < 300) play(ctx, effect) }, () => {})
+}
+
+function play(ctx: AudioContext, effect: keyof typeof notes) {
   try {
-    const ctx = context ??= new AudioContext()
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
     notes[effect].forEach((frequency, i) => {
       const start = ctx.currentTime + i * 0.09
       const osc = ctx.createOscillator()

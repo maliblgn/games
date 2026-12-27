@@ -3,6 +3,8 @@ import { ArrowLeft, Check, Share2 } from 'lucide-react'
 import { info, theme, type GameId } from '../games/catalog'
 import { useAccount } from '../online/AuthGate'
 import { db } from '../online/client'
+import { leave } from '../shared/back'
+import { copyText, isTouch } from '../shared/device'
 import { type Row, Rows } from '../online/Leaderboard'
 import { Miniature } from '../stage/Miniature'
 import { programme, shareText, today } from './program'
@@ -36,7 +38,7 @@ export default function Program() {
     return () => { current = false }
   }, [board, status])
   useEffect(() => {
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') location.hash = '/' }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') leave('#/') }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [])
@@ -44,8 +46,8 @@ export default function Program() {
   async function share() {
     const text = shareText(day, scores, id => info(id).name)
     try {
-      if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ text })
-      else { await navigator.clipboard.writeText(text); setNotice('Sonuç kopyalandı.') }
+      if (navigator.share && isTouch()) await navigator.share({ text })
+      else setNotice(await copyText(text) ? 'Sonuç kopyalandı.' : 'Kopyalanamadı.')
     } catch (error) { if ((error as Error).name !== 'AbortError') setNotice('Paylaşılamadı.') }
   }
 

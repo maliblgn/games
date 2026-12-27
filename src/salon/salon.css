@@ -1,5 +1,5 @@
 /* Printed matter: a programme, a member's pass and tickets on the salon's table. */
-.playbill { width:min(100%,1080px); margin:auto; display:grid; grid-template-columns:minmax(0,1fr); gap:26px; padding:max(18px,env(safe-area-inset-top)) 20px max(40px,env(safe-area-inset-bottom)); }
+.playbill { width:min(100%,1080px); margin:auto; display:grid; grid-template-columns:minmax(0,1fr); gap:26px; padding:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left)); }
 .playbill > header { display:grid; justify-items:start; gap:10px; }
 .playbill > header > a:first-child { display:flex; align-items:center; gap:8px; min-height:48px; font-weight:650; }
 .playbill h1 { font-size:clamp(38px,7.4vw,92px); }

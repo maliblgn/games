@@ -102,8 +102,8 @@
 
 @media (max-height: 540px) and (orientation: landscape) {
   .matrix .round {
-    width: min(94vw, 760px);
-    grid-template-columns: 1fr min(46vw, calc(100dvh - 98px));
+    width: min(94%, 760px);
+    grid-template-columns: 1fr min(46vw, calc(100dvh - 98px - env(safe-area-inset-bottom)));
     align-items: center;
   }
   .matrix .board-wrap {
