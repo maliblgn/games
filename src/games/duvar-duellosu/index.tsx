@@ -1,5 +1,7 @@
+import { Choice, GameMenu } from '../../shared/GameMenu'
+import { theme } from '../catalog'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Bot, ChessPawn, Clock, User, Users } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bot, ChessPawn, User } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { sound, vibrate } from '../../shared/feedback'
 import { PauseControl, VersusResult } from '../../shared/screens'
@@ -29,49 +31,21 @@ export default function Game({ onExit }: Props) {
     sound('start')
     setRound(n => n + 1)
   }
-  useEffect(() => {
-    if (round) return
-    function key(e: KeyboardEvent) {
-      if (e.key === 'Escape') onExit()
-      if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement) && !e.repeat) start()
-    }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
-  }, [round, onExit])
-
-  return <div className="dd-game" lang="tr">
-    {round ? <Match key={round} level={level} timed={timed} onExit={onExit} restart={start}/> :
-      <section className="dd-menu">
-        <button className="dd-back" onClick={onExit}><ArrowLeft size={18}/> Ana ekran</button>
-        <svg className="dd-mark" viewBox="0 0 320 106" aria-hidden="true">
-          <g transform="skewX(-14) translate(15 0)">
-            {Array.from({ length: 21 }, (_, i) => <rect key={i} x={34 + i % 7 * 37}
-              y={7 + Math.floor(i / 7) * 33} width="30" height="26" rx="5" fill="#334155"/>)}
-            <path d="M104 9v58M175 37h70" stroke="#e9fbff" strokeWidth="5" strokeLinecap="round"/>
-            {[['#38bdf8', 160, 86], ['#fb923c', 197, 20]].map(([color, x, y]) =>
-              <circle key={color} cx={x} cy={y} r="12" fill={String(color)} stroke="white" strokeWidth="2"/>)}
-          </g>
-        </svg>
-        <h1>DUVAR <em>DÜELLOSU</em></h1>
-        <p>Karşı kenara ilk ulaşan kazanır. Noktaya dokunup ilerle veya duvar yönünü seçip tahtada yerini onayla. Her iki tarafa da yol bırak.</p>
-        <p>Rakibin üzerinden atla. Arkası kapalıysa yanına geç.</p>
-        <div className="dd-row">
-          <button aria-pressed={!level} onClick={() => setLevel(null)}><Users size={19}/> İki kişi</button>
-          <button aria-pressed={!!level} onClick={() => setLevel(level ?? 'Orta')}><Bot size={20}/> Bota karşı</button>
-        </div>
-        {level && <div className="dd-row">{levels.map(l =>
-          <button key={l} aria-pressed={l === level} onClick={() => setLevel(l)}>{l}</button>)}</div>}
-        <button className="dd-clock" role="switch" aria-checked={timed} onClick={() => setTimed(!timed)}>
-          <Clock size={18}/> Hamle süresi <b>{timed ? '30 sn' : 'Kapalı'}</b><i/>
-        </button>
-        <small>{timed ? 'Süre dolunca sıra rakibe geçer.' : 'Süre sınırı yok.'}</small>
-        <button className="dd-primary" onClick={start}>Başla</button>
-      </section>}
+  if (!round) return <GameMenu game="duvar-duellosu" onStart={start} onExit={onExit}>
+    <Choice label="Rakip" value={level ? 'bot' : 'human'} options={[['human', 'İki kişi'], ['bot', 'Bot']]}
+      onChange={mode => setLevel(mode === 'bot' ? 'Orta' : null)}/>
+    {level && <Choice label="Zorluk" value={level} options={levels.map(l => [l, l] as const)} onChange={setLevel}/>}
+    <Choice label="Hamle süresi" value={Number(timed)} options={[[1, '30 sn'], [0, 'Süresiz']]}
+      onChange={n => setTimed(!!n)}/>
+    {timed && <p>Süre dolunca sıra rakibe geçer.</p>}
+  </GameMenu>
+  return <div className="dd-game" style={theme('duvar-duellosu')} lang="tr">
+    <Match key={round} level={level} timed={timed} onExit={onExit} restart={start}/>
   </div>
 }
 
 export function Online({ link, onExit }: Props & { link: Link }) {
-  return <div className="dd-game" lang="tr">
+  return <div className="dd-game" style={theme('duvar-duellosu')} lang="tr">
     <Match link={link} level={null} timed onExit={onExit} restart={() => {}}/>
   </div>
 }
@@ -173,12 +147,7 @@ function Match({ level, timed, onExit, restart, link }: Props & {
   }
 
   useEffect(() => {
-    if (winner !== null) {
-      function key(e: KeyboardEvent) { if (e.key === 'Escape') onExit() }
-      window.addEventListener('keydown', key)
-      return () => window.removeEventListener('keydown', key)
-    }
-    if (paused) return
+    if (winner !== null || paused) return
     const start = performance.now()
     const budget = remaining.current.ms
     const clock = timed ? window.setInterval(() => {
@@ -192,7 +161,7 @@ function Match({ level, timed, onExit, restart, link }: Props & {
       clearTimeout(timer)
       if (remaining.current.game === game) remaining.current.ms = Math.max(0, budget - (performance.now() - start))
     }
-  }, [paused, game, state, winner, timed, thinking, level, act, onExit])
+  }, [paused, game, state, winner, timed, thinking, level, act])
 
   function card(p: Player) {
     const active = turn === p
@@ -232,7 +201,7 @@ function Match({ level, timed, onExit, restart, link }: Props & {
         {cells.map(at => <i className="dd-tile" key={at}/>)}
         {state.walls.map(w => wall(w))}
         {state.pawns.map((at, p) => <motion.div key={'pawn' + p} className={'dd-pawn dd-p' + p}
-          initial={false} animate={position(at)} transition={{ duration }}><ChessPawn/></motion.div>)}
+          initial={false} animate={position(at)} transition={{ duration }}>{p + 1}</motion.div>)}
         {!thinking && !waiting && !axis && moves(state).map(at =>
           <button key={'move' + at} className="dd-move" style={position(at)} onClick={() => act(at)}
             aria-label={`${row(at)+1}. satır ${col(at)+1}. sütuna git`}/>)}
@@ -253,20 +222,23 @@ function Match({ level, timed, onExit, restart, link }: Props & {
       </div>
       {card(0)}
       <div className="dd-row">
-        {([null, 'h', 'v'] as const).map((mode, i) => <button key={i} aria-pressed={axis === mode}
+        {([null, 'h', 'v'] as const).map((mode, i) => <button className="btn" key={i} aria-pressed={axis === mode}
           disabled={thinking || waiting || (!!mode && !state.stock[turn])}
           onClick={() => { setAxis(mode); select(null); setHover(null) }}>
-          {['Piyon', '━ Yatay', '┃ Dikey'][i]}</button>)}
+          {['Piyon', 'Yatay', 'Dikey'][i]}</button>)}
       </div>
       <motion.div key={errors} className="dd-help" aria-live="polite" data-error={ghost && !valid}
         animate={{ x: errors && !reducedMotion ? [0, -6, 6, -3, 0] : 0 }} transition={{ duration }}>
-        {thinking ? 'Bot hamlesini seçiyor…' : waiting ? 'Rakibin hamlesi bekleniyor…' : !axis ? (turn ? '↓ Alt kenara ilerle' : '↑ Üst kenara ilerle') :
-          ghost && !valid ? 'Duvar çakışıyor veya yolu kapatıyor.' : selected === null ? 'Duvarın merkezini seç.' : 'Konumu ayarla veya onayla.'}
+        {thinking ? 'Bot hamlesini seçiyor…' : waiting ? 'Rakibin hamlesi bekleniyor…' : !axis ? (turn ? 'Alt kenara ilerle' : 'Üst kenara ilerle') :
+          ghost && !valid ? 'Duvar çakışıyor veya yolu kapatıyor.' : ghost ? 'Duvar uygun. ' + (selected === null ? 'Seç.' : 'Konumu ayarla veya onayla.') : 'Duvarın merkezini seç.'}
       </motion.div>
       {axis && selected !== null && <div className="dd-row dd-adjust">
-        {[-1, -9, 9, 1].map((d, i) => <button key={d} disabled={!anchors.includes(selected + d)}
-          onClick={() => select(selected + d)}>{'←↑↓→'[i]}</button>)}
-        <button className="dd-primary" onClick={() => act({ at: selected, axis })}>Onayla</button>
+        {[ArrowLeft, ArrowUp, ArrowDown, ArrowRight].map((Icon, i) => {
+          const d = [-1, -9, 9, 1][i]
+          return <button className="btn" key={d} disabled={!anchors.includes(selected + d)}
+            aria-label={['Sola', 'Yukarı', 'Aşağı', 'Sağa'][i]} onClick={() => select(selected + d)}><Icon size={18}/></button>
+        })}
+        <button className="btn btn-main" onClick={() => act({ at: selected, axis })}>Onayla</button>
       </div>}
     </main>
   </>
