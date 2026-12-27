@@ -76,3 +76,13 @@
   .pass-face svg { width:44px; height:44px; }
   .pass dl { grid-column:1/-1; grid-template-columns:repeat(3,auto); justify-content:space-between; }
 }
+
+.tally { display:flex; flex-wrap:wrap; gap:8px; }
+.tally button { display:grid; justify-items:start; min-height:44px; padding:8px 14px; border:2px solid var(--line); border-radius:10px; font-size:14px; }
+.tally [aria-pressed=true] { border-color:var(--ink); background:var(--surface); }
+.tally span { color:var(--muted); }
+.notes { display:grid; gap:10px; }
+.notes li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 16px; padding:14px 18px; border-radius:10px; background:var(--surface); box-shadow:0 4px 10px rgb(0 0 0 / .08); }
+.notes p { font-size:17px; font-weight:600; overflow-wrap:anywhere; }
+.notes small { grid-column:1; color:var(--muted); font-size:14px; }
+.notes .btn { grid-area:1/2/3/3; }
