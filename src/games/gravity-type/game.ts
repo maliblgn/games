@@ -105,7 +105,7 @@ export function play(field: HTMLElement, lang: Language,
       sound('error')
       stats.combo = 0
       const target = items.find(i => i.word === lock?.word)
-      target?.node.animate({ translate: reduced || touch ? ['0'] : ['0', '-7px', '7px', '-4px', '0'], color: ['#ff4b91', '#fff'] }, 190)
+      target?.node.animate({ translate: reduced || touch ? ['0'] : ['0', '-7px', '7px', '-4px', '0'], backgroundColor: ['var(--main)', 'var(--counter)'] }, 190)
     }
     if (result.lock && !result.mistake) sound('hit')
     if (result.popped) {
