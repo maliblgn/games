@@ -17,7 +17,8 @@ jobs:
       - name: Site answers
         run: curl --fail --silent --show-error --retry 3 --max-time 20 --output /dev/null "$SITE/"
       - name: Auth answers
-        run: curl --fail --silent --show-error --retry 3 --max-time 20 --output /dev/null -H "apikey: $ANON_KEY" "$API/auth/v1/health"
+        run: |
+          curl --fail --silent --show-error --retry 3 --max-time 20 --output /dev/null -H "apikey: $ANON_KEY" "$API/auth/v1/health"
       # Signed-out visitors may read no table, and nothing here may call a function that writes.
       # A refusal with Postgres error 42501 (insufficient privilege) means the database was asked.
       - name: Database answers
