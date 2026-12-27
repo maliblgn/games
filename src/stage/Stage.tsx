@@ -1,15 +1,17 @@
 import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { useQuality, watchFrames } from '../shared/quality'
 import { useSettings } from '../shared/settings'
 import type { GameId } from '../games/catalog'
 import { scene, type Sheet, wings } from './scenes'
 import { grain } from './grain'
 import { lamp } from './lamp'
+import { castShadow } from './shadow'
 import './stage.css'
 
 const board = { viewBox: '0 0 1600 1000', preserveAspectRatio: 'xMidYMid slice' } as const
 
-function Cut({ sheet }: { sheet: Sheet }) {
-  return <g>
+function Cut({ sheet, className }: { sheet: Sheet, className?: string }) {
+  return <g className={className}>
     {sheet.d && <path d={sheet.d} fill={sheet.color} fillRule="evenodd"/>}
     {sheet.art}
   </g>
@@ -31,14 +33,15 @@ function Curtain({ fill }: { fill: string }) {
   </div>
 }
 
-// The full stage: every sheet is its own layer with a separate, pre-blurred shadow.
-// Light and depth write transforms straight onto those layers. The blur sits inside the
-// moving layer, so it is drawn once and then only carried around.
+// The full stage: every sheet is its own layer with a separate shadow, blurred once into a
+// picture. Light and depth write transforms straight onto those layers. No CSS filter may
+// sit on them: the browser would run it again on every frame.
 export const Stage = memo(function Stage({ game, act = 1, playing = false, curtain = false, className = '' }: {
   game: GameId, act?: number, playing?: boolean, curtain?: boolean, className?: string
 }) {
   const host = useRef<HTMLDivElement>(null)
   const { reducedMotion } = useSettings()
+  const quality = useQuality()
   const { sheets, ground } = playing ? wings(game, act) : scene(game, act)
 
   useEffect(() => {
@@ -48,33 +51,41 @@ export const Stage = memo(function Stage({ game, act = 1, playing = false, curta
     }))
     const light = el.querySelector<HTMLElement>('.stage-lamp')!, side = el.querySelector<SVGElement>('.curtain-side')
     const by = (dx: number, dy: number) => `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0)`
+    let placed = false
     function place(lx: number, ly: number) {
       for (const { z, sheet, shadow } of layers) {
         sheet.style.transform = by(lx * z * -34, ly * z * -20)
-        if (shadow) shadow.style.transform = by(-lx * (6 + z * 30), 8 + z * 16 - ly * (4 + z * 16))
+        if (shadow && (quality < 2 || !placed)) shadow.style.transform = by(-lx * (6 + z * 30), 8 + z * 16 - ly * (4 + z * 16))
       }
       light.style.transform = by(lx * innerWidth * .2, ly * innerHeight * .12)
       if (side) side.style.transform = by(lx * -12, 0)
+      placed = true
     }
     place(lamp.x, lamp.y)
     let px = 9, py = 9
-    let x = lamp.x, y = lamp.y, tx = 0, ty = 0, touched = -Infinity, frame = 0
+    let x = lamp.x, y = lamp.y, tx = 0, ty = 0, touched = -Infinity, frame = 0, last = 0
     function move(event: PointerEvent) {
       tx = event.clientX / innerWidth * 2 - 1
       ty = event.clientY / innerHeight * 2 - 1
       touched = performance.now()
+      if (!frame) frame = requestAnimationFrame(loop)
     }
     function loop(now: number) {
-      // With nobody at the lamp it wanders on its own.
-      if (now - touched > 2600) {
+      // With nobody at the lamp it wanders on its own, slowly enough for half the frames.
+      const idle = now - touched > 2600
+      if (idle && quality) return void (frame = 0)
+      frame = requestAnimationFrame(loop)
+      if (idle && now - last < 30) return
+      const ease = 1 - .945 ** Math.min(6, (now - last) * .06)
+      last = now
+      if (idle) {
         tx = Math.sin(now / 3900) * .75
         ty = Math.cos(now / 5300) * .55
       }
-      x += (tx - x) * .055
-      y += (ty - y) * .055
+      x += (tx - x) * ease
+      y += (ty - y) * ease
       lamp.x = x
       lamp.y = y
-      frame = requestAnimationFrame(loop)
       if (Math.abs(x - px) + Math.abs(y - py) < .002) return
       place(px = x, py = y)
     }
@@ -85,15 +96,36 @@ export const Stage = memo(function Stage({ game, act = 1, playing = false, curta
       cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', move)
     }
-  }, [reducedMotion, game, playing, curtain])
+  }, [reducedMotion, game, playing, curtain, quality])
+
+  // A new act draws a new set, so it is judged again.
+  useEffect(watchFrames, [game, act, playing])
 
   // The board fills its box by cropping; swings need the same scale to find their pivot.
   useLayoutEffect(() => {
     const set = host.current!.querySelector<HTMLElement>('.stage-set')!
-    const watch = new ResizeObserver(([{ contentRect: r }]) => set.style.setProperty('--unit', Math.max(r.width / 1600, r.height / 1000) + 'px'))
+    let timer = 0, unit = 0, cast = 0
+    function shadows() {
+      if (cast === unit) return
+      cast = unit
+      for (const sheet of set.querySelectorAll<HTMLElement>('.sheet')) {
+        const canvas = sheet.querySelector<HTMLCanvasElement>('.sheet-shadow')
+        if (canvas) castShadow(sheet.querySelector<SVGGElement>('.sheet-face')!, canvas, 3 + Number(sheet.dataset.z) * 9, unit).catch(() => { /* The set stands without it. */ })
+      }
+    }
+    const watch = new ResizeObserver(([{ contentRect: r }]) => {
+      unit = Math.max(r.width / 1600, r.height / 1000)
+      set.style.setProperty('--unit', unit + 'px')
+      set.style.setProperty('--edge', String(-1.4 / unit))
+      clearTimeout(timer)
+      if (unit) timer = window.setTimeout(shadows, cast ? 200 : 30)
+    })
     watch.observe(set)
-    return () => watch.disconnect()
-  }, [game])
+    return () => {
+      watch.disconnect()
+      clearTimeout(timer)
+    }
+  }, [game, playing, sheets.length])
 
   // Upright phones: the curtain rises from below, just far enough to carry the text.
   useLayoutEffect(() => {
@@ -107,12 +139,12 @@ export const Stage = memo(function Stage({ game, act = 1, playing = false, curta
     return () => watch.disconnect()
   }, [curtain, game])
 
-  return <div ref={host} className={'stage ' + className} style={{ background: ground }} aria-hidden="true" data-still={reducedMotion} data-playing={playing}>
+  return <div ref={host} className={'stage ' + className} style={{ background: ground }} aria-hidden="true" data-still={reducedMotion} data-playing={playing} data-light={quality === 2}>
     <div className="stage-set" key={game}>
       {sheets.map((sheet, i) => <div className="sheet" key={i} data-from={i % 3} data-z={sheet.z} style={{ '--z': sheet.z, '--i': i } as CSSProperties}>
         <div className={sheet.move ? 'mover move-' + sheet.move : 'mover'} style={sheet.origin ? pivot(sheet.origin) : undefined}>
-          {i > 0 && <div className="sheet-shadow"><svg {...board}><Cut sheet={sheet}/></svg></div>}
-          <svg className="sheet-paper" {...board}><Cut sheet={sheet}/></svg>
+          {i > 0 && <canvas className="sheet-shadow" width="0" height="0"/>}
+          <svg {...board}>{i > 0 && <Cut sheet={sheet} className="sheet-edge"/>}<Cut sheet={sheet} className="sheet-face"/></svg>
         </div>
       </div>)}
     </div>
