@@ -1,10 +1,10 @@
+import { catalog } from '../catalog'
+import { face } from '../../shared/canvas'
 import { coreRadius, goal, hz, radius, type Field, type Point, type Round } from './rules'
 
 export type Spark = Point & { dx: number, dy: number, life: number, color: string }
 
-const aqua = '#55ffec'
-const rose = '#ff507b'
-const gold = '#ffe471'
+const { main, counter, field: ground } = catalog.yanki
 
 export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
   state: Round, path: Point[], core: Point, ticks: number, sparks: Spark[], shake: number, dead: boolean, mobile: boolean, reducedMotion: boolean) {
@@ -19,30 +19,30 @@ export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
   const gap = Math.min(160, (w - inset) / 3)
   function stat(label: string, value: number, offset: number, color: string) {
     const x = center + offset * gap
-    ctx.fillStyle = '#bdc3db'
-    ctx.font = 'bold 11px monospace'
+    ctx.fillStyle = main
+    ctx.font = face(12)
     ctx.fillText(label, x, 17)
-    ctx.font = 'bold 22px monospace'
+    ctx.font = face(22, 850)
     ctx.fillStyle = color
     ctx.fillText(String(value), x, 40)
   }
-  stat('TUR', state.round, -1, aqua)
-  stat('PUAN', state.score, 0, 'white')
-  stat('HAYALET', state.ghosts.length, 1, rose)
+  stat('TUR', state.round, -1, main)
+  stat('PUAN', state.score, 0, main)
+  stat('HAYALET', state.ghosts.length, 1, counter)
   for (let i = 0; i < goal; i++) {
-    ctx.fillStyle = i < state.collected ? gold : '#484965'
+    ctx.fillStyle = i < state.collected ? main : main + '40'
     ctx.fillRect(center + (i - 2) * 15 - 5, 55, 10, 3)
   }
 
   ctx.translate(0, 60)
   ctx.scale(scale, scale)
   ctx.translate(24, 24)
-  ctx.strokeStyle = '#63e5ff33'
+  ctx.strokeStyle = main + '66'
   ctx.strokeRect(-17, -17, width + 34, height + 34)
   if (ticks < hz * 5) {
-    ctx.font = 'bold 15px Arial'
-    ctx.fillStyle = '#dbdef9'
-    ctx.fillText('5 çekirdek topla. Sonraki turda izinden kaç!', width / 2, 26)
+    ctx.font = face(16)
+    ctx.fillStyle = main
+    ctx.fillText('5 çekirdek topla. Sonraki turda izinden kaç!', width / 2, 26, width)
   }
   if (!reducedMotion && shake) ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake)
 
@@ -55,40 +55,36 @@ export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
 
   ctx.save()
   ctx.translate(core.x * width, core.y * height)
-  ctx.strokeStyle = ctx.shadowColor = gold
-  ctx.shadowBlur = 15
+  ctx.strokeStyle = main
   ctx.lineWidth = 1.5
   circle(reducedMotion ? 16 : 16 + Math.sin(ticks / 10) * 2, false)
   ctx.rotate(Math.PI / 4)
-  ctx.fillStyle = gold
+  ctx.fillStyle = main
   const side = coreRadius * Math.SQRT2
   ctx.fillRect(-side / 2, -side / 2, side, side)
-  ctx.fillStyle = 'white'
+  ctx.fillStyle = ground
   ctx.fillRect(-3, -3, 6, 6)
   ctx.restore()
 
   function orb(points: readonly Point[], index: number, enemy: boolean, safe: boolean) {
-    const color = enemy ? rose : aqua
+    const color = enemy ? counter : main
     ctx.save()
     ctx.fillStyle = ctx.strokeStyle = color
-    const opacity = safe ? 0.34 : 1
-    for (let i = reducedMotion ? 0 : Math.min(index, 18); i > 0; i--) {
+    for (let i = reducedMotion || safe ? 0 : Math.min(index, 18); i > 0; i--) {
       const p = points[index - i]
-      ctx.globalAlpha = opacity * (19 - i) / 65
+      ctx.globalAlpha = (19 - i) / 65
       ctx.beginPath()
       ctx.arc(p.x * width, p.y * height, radius * (19 - i) / 21, 0, Math.PI * 2)
       ctx.fill()
     }
-    ctx.globalAlpha = opacity
+    ctx.globalAlpha = 1
     ctx.translate(points[index].x * width, points[index].y * height)
-    ctx.shadowColor = color
-    ctx.shadowBlur = 15
     ctx.lineWidth = 2
-    circle(radius, true)
-    ctx.shadowBlur = 0
-    if (enemy) {
-      ctx.fillStyle = '#370e34'
-      circle(radius - 3, true)
+    if (safe) {
+      circle(radius, false)
+    } else if (enemy) {
+      circle(radius, true)
+      ctx.strokeStyle = ground
       ctx.beginPath()
       ctx.moveTo(-3, -3)
       ctx.lineTo(3, 3)
@@ -96,7 +92,8 @@ export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
       ctx.lineTo(-3, 3)
       ctx.stroke()
     } else {
-      ctx.fillStyle = 'white'
+      circle(radius, true)
+      ctx.fillStyle = ground
       circle(6, true)
     }
     ctx.restore()

@@ -1,53 +1,29 @@
-﻿.matrix {
+.matrix {
   min-height:100dvh; display:grid; place-items:center; text-align:center;
-  background:radial-gradient(ellipse at 50% 12%, #06b6d418, transparent 55%),
-    radial-gradient(ellipse at bottom, #d946ef12, transparent 55%), #09090b;
-  overflow:hidden; padding:68px 0 24px;
-  --pink:#d946ef; --cyan:#06b6d4; --error:#ef4444;
+  background:var(--field); color:var(--on); overflow:hidden; padding:68px 0 24px;
 }
-.matrix > section { width:min(92vw, 490px); }
-.matrix button { display:flex; align-items:center; justify-content:center; gap:10px; border-radius:12px; }
-.sound { position:absolute; top:16px; right:4vw; padding:10px; background:#ffffff0a; }
-.matrix-mark { width:92px; display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin:0 auto 30px; transform:skew(-8deg); }
-.matrix-mark i { aspect-ratio:1; border-radius:4px; background:var(--cyan); box-shadow:0 0 24px #06b6d455; }
-.matrix-mark i:nth-child(2n) { background:#222335; }
-.matrix-mark i:nth-child(5) { background:var(--pink); translate:4px -4px; }
-.matrix h1 { text-transform:uppercase; font:italic 1000 clamp(31px,8.6vw,54px)/1 Arial,sans-serif; letter-spacing:-2px; text-shadow:-3px 2px #d946ef; }
-.matrix em { color:#54eeff; }
-.matrix p { margin:24px auto; color:#d3d4e8; max-width:390px; }
-.modes { display:flex; gap:10px; margin:36px auto 0; }
-.modes button { flex:1; flex-direction:column; gap:4px; padding:16px; font-size:19px; background:#171721; border:1px solid #38334a; }
-.modes small { font-size:13px; opacity:.8; }
-.modes [aria-pressed=true] { color:#72edff; background:#06b6d41a; border-color:var(--cyan); }
-.launch { width:100%; padding:15px; background:#56e6fa; box-shadow:0 4px var(--cyan); color:#09090b; font-size:20px; }
-.matrix button:enabled:hover { filter:brightness(1.23); }
 .matrix .round { width:min(90vw, 54dvh, 480px); min-width:min(270px,90vw); }
-.meter, .meter span, .hints { display:flex; align-items:center; justify-content:space-between; gap:4px; }
-.meter { font-size:clamp(13px, 3.6vw, 17px); }
-.meter b { color:#76eeff; }
-.meter svg { color:var(--error); }
-.round h2 { color:#77edff; margin:2.4vh 0; font-weight:bold; font-size:clamp(19px,4vw,26px); }
-.hints { margin-top:12px; color:#ffa8ee; justify-content:center; gap:8px; height:20px; font-size:14px; }
-.board-wrap { position:relative; margin-bottom:20px; }
-.board { display:grid; grid-auto-rows:1fr; aspect-ratio:1; gap:2%; perspective:800px; clip-path:inset(0); }
-.board button {
-  background:linear-gradient(140deg,#252535,#161621); border:1px solid #48485d;
-  border-radius:clamp(6px,1.8vw,14px); touch-action:manipulation;
+.matrix .meter, .matrix .meter span, .matrix .hints { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+.matrix .meter { font-size:clamp(13px, 3.6vw, 17px); }
+.matrix .round h2 { margin:2.4vh 0; font-weight:850; font-size:clamp(20px,4vw,30px); }
+.matrix .hints { margin-top:12px; justify-content:center; gap:8px; min-height:20px; font-size:14px; }
+.matrix .board-wrap { position:relative; margin-bottom:20px; }
+.matrix .board { display:grid; grid-auto-rows:1fr; aspect-ratio:1; gap:2%; }
+.matrix .board button {
+  display:grid; place-items:center; background:var(--field); border:2px solid var(--main);
+  border-radius:clamp(5px,1.4vw,10px); touch-action:manipulation;
 }
-.board button:enabled:hover { border-color:#89edff; }
-.board .lit { background:#4aedff; border-color:#b5ffff; box-shadow:inset 0 -5px var(--cyan),0 0 20px #06b6d488; color:#072732; }
-.board .danger { background:#631d2a; color:#ff9999; border-color:var(--error); }
-.noise { position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(#ef444477 0 2px, transparent 2px 6px); animation:noise .3s both; }
-@keyframes noise { to { opacity:0; background-position:0 17px; } }
-@media (prefers-reduced-motion:reduce) { .noise { display:none; } }
-
-.matrix .salon-pause { top:16px; left:4vw; }
+.matrix .board .lit { background:var(--main); color:var(--counter); }
+.matrix .board .danger { background:var(--counter); color:var(--main); }
+@media (hover:hover) {
+  .matrix .board button:enabled:hover { outline:2px solid var(--main); outline-offset:1px; }
+}
 .matrix[data-paused=true] .round * { animation-play-state:paused !important; }
-.matrix[data-reduced=false] .board [data-flip=true] { animation:matrix-turn .38s both; }
-@keyframes matrix-turn { 75% { transform:rotateY(193deg); } to { transform:rotateY(180deg); } }
+.matrix[data-reduced=false] .board [data-picked=true] { animation:matrix-pick .38s both; }
+@keyframes matrix-pick { 40% { transform:scale(.88); } }
 .matrix-sparks { position:absolute; inset:0; pointer-events:none; }
-.matrix-sparks i { position:absolute; top:50%; left:50%; width:6px; height:12px; background:var(--cyan); animation:matrix-spark 1s both; }
-.matrix-sparks i:nth-child(odd) { background:var(--pink); animation-duration:.75s; }
+.matrix-sparks i { position:absolute; top:50%; left:50%; width:6px; height:12px; background:var(--main); animation:matrix-spark 1s both; }
+.matrix-sparks i:nth-child(odd) { background:var(--counter); animation-duration:.75s; }
 @keyframes matrix-spark { to { transform:translateY(-32vmin) rotate(360deg); opacity:0; } }
 @media (pointer: coarse) {
   .matrix {
@@ -62,15 +38,6 @@
     user-select: none;
   }
   .matrix:has(.round) { overflow: hidden; touch-action: none; }
-  .matrix button, .matrix .home { min-height: 44px; min-width: 44px; }
-  .matrix .home, .matrix .salon-pause, .matrix .sound {
-    position: absolute;
-    top: calc(6px + env(safe-area-inset-top));
-    z-index: 2;
-  }
-  .matrix .home, .matrix .salon-pause { left: calc(10px + env(safe-area-inset-left)); }
-  .matrix .salon-pause { display: flex; padding: 0 14px; background: #ffffff14; }
-  .matrix .sound { right: calc(10px + env(safe-area-inset-right)); }
   .matrix .round { width: clamp(284px, min(90vw, 100dvh - 252px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 480px); }
   .matrix .board { gap: 4px; }
   .matrix .board button { touch-action: none; }
@@ -89,9 +56,8 @@
     gap: 8px;
   }
   .matrix .board-wrap { grid-area: 1 / 2 / 5 / 3; margin: 0; }
-  .matrix .sound { right: auto; left: calc(86px + env(safe-area-inset-left)); }
   .matrix .meter { flex-wrap: wrap; justify-content: space-evenly; font-size: 14px; }
-  .matrix .meter:first-of-type { margin-top: 52px; }
+  .matrix .meter:first-of-type { margin-top: 60px; }
   .matrix .round h2 { font-size: 17px; margin: 0; }
   .matrix .hints { flex-wrap: wrap; height: auto; }
 }
