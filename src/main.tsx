@@ -44,6 +44,7 @@ const Lobby = lazy(() => import('./online/Lobby'))
 const Leaderboard = lazy(() => import('./online/Leaderboard'))
 const Program = lazy(() => import('./salon/ProgramPage'))
 const ProfilePage = lazy(() => import('./salon/ProfilePage'))
+const NotesPage = lazy(() => import('./salon/NotesPage'))
 const exit = () => { location.hash = location.hash.startsWith('#/gunun/') ? '/program' : '/' }
 
 // A tab left open across a release asks for files that no longer exist. Reload once for the new ones.
@@ -100,7 +101,7 @@ function App() {
   const id = game && isOnline(game) ? game : isGame(path) ? path : null
   // Set while rendering: the game reads its seed as soon as it starts.
   const onProgramme = openDaily(daily && isGame(daily) ? daily : null)
-  const name = id ? info(id).name : member ?? { skorlar: 'Skor tabloları', program: 'Günün Programı', giris: 'Giriş' }[path] ?? ''
+  const name = id ? info(id).name : member ?? { skorlar: 'Skor tabloları', program: 'Günün Programı', giris: 'Giriş', gorusler: 'Oyuncu görüşleri' }[path] ?? ''
   useEffect(() => { document.title = name ? name + ' · ' + brand : brand }, [name])
 
   const loading = <main className="notice" style={id ? { ...theme(id), background: 'var(--field)', color: 'var(--on)' } : undefined}>
@@ -109,6 +110,7 @@ function App() {
   if (path === 'skorlar') return <Suspense fallback={loading}><Members><Leaderboard/></Members></Suspense>
   if (path === 'program' || (daily && !onProgramme)) return <Suspense fallback={loading}><Program key={profile?.username ?? ''}/></Suspense>
   if (member) return <Suspense fallback={loading}><Members><ProfilePage key={member} username={member}/></Members></Suspense>
+  if (path === 'gorusler') return <Suspense fallback={loading}><Members><NotesPage/></Members></Suspense>
   if (path === 'giris') return <Members><Home/></Members>
   if (id) {
     const Game = screens[id]

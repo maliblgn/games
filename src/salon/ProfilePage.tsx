@@ -19,6 +19,8 @@ export default function ProfilePage({ username }: { username: string }) {
   const [failed, setFailed] = useState(false)
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
+  const [staff, setStaff] = useState(false)
+  useEffect(() => { supabase.rpc('is_staff').then(({ data }) => setStaff(data === true)) }, [])
 
   useEffect(() => {
     let current = true
@@ -71,6 +73,7 @@ export default function ProfilePage({ username }: { username: string }) {
       {!data.is_me && <button className="btn" aria-pressed={data.following} onClick={follow}>{data.following ? 'Takip ediliyor' : 'Takip et'}</button>}
     </section>
     <p role="status">{notice}</p>
+    {data.is_me && staff && <a className="btn" href="#/gorusler">Oyuncu görüşleri</a>}
     {data.is_me && <section className="page-block">
       <h2>Çerçeve</h2>
       <div className="frames">{frames.map(([id, label, level]) => <button key={id} aria-pressed={data.frame === id} disabled={data.level < level} onClick={() => wear(id)}>

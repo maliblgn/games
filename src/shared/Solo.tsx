@@ -162,7 +162,7 @@ export function Solo({ game, onExit, recordKey = (game + ':record') as RecordKey
       setPhase('play')
     }}/>}
     {phase === 'result' && result && <ResultScreen score={hud.score} record={result.record} isNew={result.isNew}
-      stats={{ 'Ulaşılan perde': act + '. ' + name, ...result.stats }} goal={goal(hud.score, result.record, act)} onRestart={start} onExit={onExit}/>}
+      stats={{ 'Ulaşılan perde': act + '. ' + name, ...result.stats }} act={act} goal={goal(hud.score, result.record, act)} onRestart={start} onExit={onExit}/>}
   </div>
 }
 

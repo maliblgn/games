@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Music, Music2, Pause, Volume2, VolumeX } from 'lucide-react'
+import { HowWasIt } from './HowWasIt'
 import { updateSettings, useSettings } from './settings'
 import './screens.css'
 
@@ -96,8 +97,8 @@ function useResultKeys({ onRestart, onExit }: Actions) {
   }, [])
 }
 
-export function ResultScreen({ score, record, isNew, stats, onRestart, onExit, recordLabel, goal, lang = 'tr' }: Actions & {
-  recordLabel?: string, goal?: string, lang?: Lang, score: number, record: number, isNew: boolean, stats: Record<string, string | number>
+export function ResultScreen({ score, record, isNew, stats, onRestart, onExit, recordLabel, goal, act, lang = 'tr' }: Actions & {
+  recordLabel?: string, goal?: string, act?: number, lang?: Lang, score: number, record: number, isNew: boolean, stats: Record<string, string | number>
 }) {
   const t = text[lang]
   useResultKeys({ onRestart, onExit })
@@ -112,6 +113,7 @@ export function ResultScreen({ score, record, isNew, stats, onRestart, onExit, r
       {goal && <p className="salon-goal">{goal}</p>}
       <button className="btn btn-main" onClick={onRestart}>{t.again}</button>
       <button className="btn" onClick={onExit}>{t.home}</button>
+      <HowWasIt act={act}/>
     </section>
   </div>
 }
@@ -145,6 +147,7 @@ export function VersusResult({ winner, stats, onRestart, onExit }: Actions & {
       </dl>
       <button className="btn btn-main" onClick={onRestart}>Rövanş</button>
       <button className="btn" onClick={onExit}>Ana ekran</button>
+      <HowWasIt/>
     </section>
   </div>
 }

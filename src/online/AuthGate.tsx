@@ -29,6 +29,7 @@ export function Privacy() {
       Kayıt sırasında kötüye kullanımı sınırlamak için IP adresinin özeti geçici olarak tutulur ve sonraki kayıtlarda silinir.
       Giriş yaptığında oturum altyapısı (Supabase) güvenlik için IP adresini ve tarayıcı bilgini oturum kaydında tutar. Skorlar, maçlar ve
       odalar tarihleriyle birlikte saklanır.
+      Oyun sonunda bıraktığın görüş adın, hesabın ve saatin olmadan saklanır; bu yüzden sonradan bulunup silinemez.
       Hesabını menüden sildiğinde bunların hepsi silinir; rakibinin maç geçmişinde yalnız adsız bir sonuç kalır. Hesapsız oynarsan rekorların yalnız bu cihazda kalır.</p>
   </details>
 }
