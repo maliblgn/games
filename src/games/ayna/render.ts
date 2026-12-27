@@ -1,9 +1,8 @@
+import { catalog } from '../catalog'
+import { face, hearts } from '../../shared/canvas'
 import { ARC, COOLDOWN, ORBIT, SHIELD, WARNING, distance, ready, type Burst, type State } from './rules'
 
-const cyan = '#55f5ed'
-const rose = '#ff577f'
-const gold = '#ffcb71'
-const white = '#edffff'
+const { main, counter, field } = catalog.ayna
 export type Effect = Burst & { age: number }
 
 export function draw(c: CanvasRenderingContext2D, w: number, h: number, s: State, effects: Effect[], reduce: boolean, mobile: boolean) {
@@ -11,8 +10,8 @@ export function draw(c: CanvasRenderingContext2D, w: number, h: number, s: State
   const scale = Math.min(w / 655, h / 810)
   const margin = Math.min(32, w * .05, h * .055)
   const font = Math.min(18, w / 23, h / 18)
-  function label(text: string, x: number, y: number, color = white, size = font) {
-    c.font = 'bold ' + size + 'px monospace'
+  function label(text: string, x: number, y: number, color = main, size = font) {
+    c.font = face(size)
     c.fillStyle = color
     c.fillText(text, x, y, w - 2 * margin)
   }
@@ -32,24 +31,20 @@ export function draw(c: CanvasRenderingContext2D, w: number, h: number, s: State
 
   c.textBaseline = 'middle'
   c.textAlign = 'left'
-  const left = 56
+  const left = 64
   const center = w / 2 + (left - margin) / 2
-  label('CAN', left, margin, rose)
-  for (let i = 0; i < 3; i++) {
-    c.fillStyle = i < s.lives ? rose : '#383450'
-    c.fillRect(left + (2.4 + i) * font, margin - font * .4, font * .7, font * .8)
-  }
+  hearts(c, left, margin - font * .6, s.lives, main, font / 14)
   c.textAlign = 'right'
   label(s.score + ' PUAN', w - margin, margin)
   c.textAlign = 'center'
-  label('DALGA ' + s.wave, center, margin, cyan)
+  label('DALGA ' + s.wave, center, margin, main)
   const hint = s.pause ? 'Dalga tamamlandı' : effects.some(e => e.kind === 'reflect') ? 'Tam sektirme ×' + s.combo :
     s.target !== null ? 'Kalkanı sabit tut' :
     s.cooldown ? 'Bekle…' : s.turrets.some(t => ready(s, t)) ? 'Şimdi sektir!' :
-    s.time < 840 && mobile ? 'Mermi turkuaz olunca SEKTİR’e dokun.' :
-    s.time < 840 ? 'Mermi turkuaz olunca tıkla veya Boşluk’a bas.' :
+    s.time < 840 && mobile ? 'Halka çıkınca SEKTİR’e dokun.' :
+    s.time < 840 ? 'Halka çıkınca tıkla veya Boşluk’a bas.' :
     'KOMBO ×' + Math.max(1, s.combo)
-  label(hint, w / 2, h - margin, s.cooldown ? gold : cyan, font * .88)
+  label(hint, w / 2, h - margin, s.cooldown ? counter : main, font * .88)
 
   c.save()
   c.translate(w / 2, h / 2)
@@ -59,73 +54,61 @@ export function draw(c: CanvasRenderingContext2D, w: number, h: number, s: State
       c.translate(Math.sin(e.age) * (e.kind === 'hit' ? 8 : 3) * (1 - e.age / 36), 0)
     }
   }
-  for (const r of [128, 195, ORBIT, 302]) arc(r, '#798cff27')
-  c.save()
-  for (let i = 0; i < 96; i++) {
-    c.fillStyle = i % 8 ? '#818bbe55' : '#99aaffaa'
-    c.fillRect(302, -1, i % 8 ? 4 : 12, 2)
-    c.rotate(Math.PI / 48)
-  }
-  c.restore()
-
+  arc(ORBIT, main + '50', 2)
   for (const t of s.turrets) {
     c.save()
     c.rotate(t.angle)
     const warning = t.ticks > t.flight && t.ticks <= t.flight + WARNING
-    const color = t.flight < 100 ? gold : rose
+    const color = t.flight < 100 ? main : counter
     if (warning) {
       c.fillStyle = color + '55'
       c.fillRect(SHIELD, -1, ORBIT - SHIELD, 2)
     }
     if (t.ticks <= t.flight) {
       const returning = t.ticks <= 0 && !t.missed
-      const light = returning || ready(s, t) ? cyan : color
       const x = distance(t)
-      const tail = c.createLinearGradient(x, 0, x + (returning ? -65 : 38), 0)
-      tail.addColorStop(0, light)
-      tail.addColorStop(1, light + '00')
-      c.fillStyle = tail
-      c.fillRect(x, -3, returning ? -65 : 38, 6)
-      c.shadowColor = light
-      c.shadowBlur = 14
-      dot(x, 0, returning ? 13 : 7, light)
-      dot(x, 0, returning ? 7 : 3, white)
-      c.shadowBlur = 0
+      if (!reduce) {
+        c.fillStyle = color
+        c.fillRect(x, -2, returning ? -65 : 38, 4)
+      }
+      dot(x, 0, returning ? 13 : 8, color)
+      if (ready(s, t)) {
+        c.save()
+        c.translate(x, 0)
+        arc(17, main, 4)
+        c.restore()
+      }
+      if (returning) dot(x, 0, 7, field)
     }
     c.translate(ORBIT, 0)
     if (warning) arc(31, color, 3, 0, 2 * Math.PI * (1 - (t.ticks - t.flight) / WARNING))
     c.rotate(Math.PI / 4)
-    c.fillStyle = '#211a37'
+    c.fillStyle = color
     c.fillRect(-14, -14, 28, 28)
-    c.strokeStyle = color
-    c.lineWidth = 3
-    c.strokeRect(-14, -14, 28, 28)
     if (t.hp > 1) {
-      c.strokeStyle = white
-      c.strokeRect(-19, -19, 38, 38)
+      c.strokeStyle = main
+      c.lineWidth = 4
+      c.strokeRect(-21, -21, 42, 42)
     }
-    dot(0, 0, warning ? 9 : 5, warning ? white : color)
+    dot(0, 0, warning ? 9 : 5, field)
     c.restore()
   }
 
-  arc(SHIELD, '#75efed38')
+  arc(SHIELD, main + '55')
   c.save()
   c.rotate(s.angle)
   c.lineCap = 'round'
-  c.shadowColor = cyan
-  c.shadowBlur = 15
-  arc(SHIELD, cyan, 8, -ARC, ARC)
-  arc(SHIELD, white, 2, -ARC, ARC)
-  dot(0, 0, 14, cyan)
-  dot(0, 0, 7, white)
+  arc(SHIELD, main, 10, -ARC, ARC)
+  dot(0, 0, 14, main)
+  dot(0, 0, 7, field)
   c.restore()
-  if (s.cooldown) arc(24, gold, 3, 0, 2 * Math.PI * s.cooldown / COOLDOWN)
+  if (s.cooldown) arc(24, counter, 3, 0, 2 * Math.PI * s.cooldown / COOLDOWN)
   if (!reduce) for (const e of effects) {
     c.save()
     c.rotate(e.angle)
     c.translate(e.radius, 0)
     c.globalAlpha = 1 - e.age / 36
-    const color = e.kind === 'hit' ? rose : e.kind === 'block' ? white : cyan
+    const color = e.kind === 'hit' ? counter : main
     for (let i = 0; i < 12; i++) {
       c.rotate(Math.PI / 6)
       dot(5 + e.age * (1 + (i % 3) / 2), 0, 2.5, color)
