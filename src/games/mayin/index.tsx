@@ -1,5 +1,5 @@
 import { Solo, type ViewProps } from '../../shared/Solo'
-import { sound } from '../../shared/feedback'
+import { sound, vibrate } from '../../shared/feedback'
 import './style.css'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Flag, Bomb } from 'lucide-react'
@@ -36,6 +36,7 @@ function Board({ host, paused, revived }: ViewProps) {
       if (marks[i] === 'hidden' || marks[i] === 'flag') {
         setMarks(marks.map((v, j) => (i !== j ? v : v === 'flag' ? 'hidden' : 'flag')))
         sound('hit')
+        vibrate('hit')
       }
       return
     }

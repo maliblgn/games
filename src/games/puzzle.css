@@ -30,9 +30,15 @@
   transition: transform 0.1s;
 }
 .puzzle-table .btn[aria-pressed='true'],
-.puzzle-table .btn:enabled:hover {
+.puzzle-table .btn:enabled:active {
   background: var(--ink);
   color: var(--sheet);
+}
+@media (hover: hover) {
+  .puzzle-table .btn:enabled:hover {
+    background: var(--ink);
+    color: var(--sheet);
+  }
 }
 .puzzle-table .btn:focus-visible {
   outline-color: var(--counter);

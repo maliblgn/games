@@ -5,6 +5,7 @@ import { theme } from '../catalog'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
+import { isTouch } from '../../shared/device'
 import { sound, vibrate } from '../../shared/feedback'
 import { PauseControl, VersusResult } from '../../shared/screens'
 import { useSettings } from '../../shared/settings'
@@ -231,7 +232,7 @@ export function Online({ link, onExit }: { link: Link, onExit: () => void }) {
     {!game.schedule ? <div className="lobby"><section className="page">
       <h1 className="title">Quick-Draw</h1>
       <div className="qd-keys"><b>{link.names[0]}</b><b>{link.names[1]}</b></div>
-      <p>Ekran yeşile dönüp <b>ATEŞ!</b> yazınca ekrana dokun veya Boşluk tuşuna bas. Beş saniyen var. Erken basarsan puanı rakibin alır.</p>
+      <p>Ekran yeşile dönüp <b>ATEŞ!</b> yazınca {isTouch() ? 'ekrana dokun' : 'ekrana tıkla veya Boşluk tuşuna bas'}. Beş saniyen var. Erken basarsan puanı rakibin alır.</p>
       {link.side ? game.ready ? <p>Oda sahibi bekleniyor…</p> :
         <button className="btn btn-main" onClick={() => act('ready')}>Hazırım</button> : <>
         <Choice label="Hedef" value={target} options={points} onChange={setTarget}/>

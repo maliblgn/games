@@ -69,7 +69,8 @@
   border-radius: 50%;
   background:var(--team);
 }
-.dd-move:hover::before { width: 40%; }
+@media (hover:hover) { .dd-move:hover::before { width: 40%; } }
+.dd-move:active::before { width: 40%; }
 .dd-move::after { content: ''; position: absolute; width: 44px; height: 44px; }
 .dd-anchors {
   position: absolute;
