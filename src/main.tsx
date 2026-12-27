@@ -6,8 +6,9 @@ import { Hub } from './hub/Hub'
 import { AuthGate, Members, useAccount } from './online/AuthGate'
 import { isOnline } from './online/rooms'
 import { GainNote } from './salon/GainNote'
-import { listenRuns, openDaily } from './salon/salon'
+import { listenRuns, openDaily, setOwner } from './salon/salon'
 import { getSettings } from './shared/settings'
+import { brand } from './shared/Brand'
 import './style.css'
 
 type Screen = ComponentType<{ onExit: () => void }>
@@ -90,7 +91,8 @@ function App() {
   const [, game, code] = route.match(/^#\/oda\/([a-z-]+)(?:\/([A-Z0-9]{5}))?$/) ?? []
   const [, daily] = route.match(/^#\/gunun\/([a-z-]+)$/) ?? []
   const [, member] = route.match(/^#\/profil\/([a-z0-9_]+)$/) ?? []
-  const { status } = useAccount()
+  const { status, profile } = useAccount()
+  setOwner(profile?.username ?? '')
   const signedIn = useRef(false)
   signedIn.current = status === 'member'
   useEffect(() => listenRuns(() => signedIn.current), [])
@@ -99,13 +101,13 @@ function App() {
   // Set while rendering: the game reads its seed as soon as it starts.
   const onProgramme = openDaily(daily && isGame(daily) ? daily : null)
   const name = id ? info(id).name : member ?? { skorlar: 'Skor tabloları', program: 'Günün Programı', giris: 'Giriş' }[path] ?? ''
-  useEffect(() => { document.title = name ? name + ' · Oyuntu' : 'Oyuntu' }, [name])
+  useEffect(() => { document.title = name ? name + ' · ' + brand : brand }, [name])
 
   const loading = <main className="notice" style={id ? { ...theme(id), background: 'var(--field)', color: 'var(--on)' } : undefined}>
     <p role="status">Yükleniyor…</p></main>
   if (game && isOnline(game)) return <Suspense fallback={loading}><Members><Lobby key={game} game={game} code={code}/></Members></Suspense>
   if (path === 'skorlar') return <Suspense fallback={loading}><Members><Leaderboard/></Members></Suspense>
-  if (path === 'program' || (daily && !onProgramme)) return <Suspense fallback={loading}><Program/></Suspense>
+  if (path === 'program' || (daily && !onProgramme)) return <Suspense fallback={loading}><Program key={profile?.username ?? ''}/></Suspense>
   if (member) return <Suspense fallback={loading}><Members><ProfilePage key={member} username={member}/></Members></Suspense>
   if (path === 'giris') return <Members><Home/></Members>
   if (id) {

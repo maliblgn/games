@@ -1,14 +1,22 @@
+import { paper, drawScraps, moveScraps, tear, type Scrap } from '../../stage/paper'
+import { shade } from '../../stage/color'
 import { face as font } from '../../shared/canvas'
 import { catalog } from '../catalog'
 import { face, half, height, hidden, maxSpeed, radius, width, type Event, type Match } from './rules'
 
 const { main, counter, field, on } = catalog['lazer-hokeyi']
 const colors = [main, counter]
-const white = '#fff'
+const white = '#fffdf6'
+const marking = shade(field, -.13)
+const top = shade(on, .16)
 const mid = width / 2
 type Flash = Event & { age: number }
 
-export function renderer(c: CanvasRenderingContext2D) {
+export function renderer(c: CanvasRenderingContext2D, online = false) {
+  const rink = new Path2D('M-464-270H464Q480-270 480-254V254Q480 270 464 270H-464Q-480 270-480 254V-254Q-480-270-464-270Z')
+  const puck = new Path2D('M-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z')
+  const paddle = new Path2D('M-8-46a8 8 0 0 1 16 0v92a8 8 0 0 1-16 0Z')
+  let scraps: Scrap[] = []
   let flashes: Flash[] = []
   const trails: { x: number, y: number }[][] = [[], []]
 
@@ -25,12 +33,12 @@ export function renderer(c: CanvasRenderingContext2D) {
     const goal = flashes.find(f => f.kind === 'goal')
     const wave = goal ? (1 - goal.age / .6) ** 2 : 0
     c.save()
-    c.fillStyle = field
-    c.fillRect(0, 0, width, height)
+    c.clearRect(0, 0, width, height)
+    paper(c, rink, mid, height / 2, { fill: white, depth: 0, alpha: .78 })
     if (goal) c.translate(Math.sin(goal.age * 90) * wave * 8, Math.cos(goal.age * 120) * wave * 5)
-    c.fillStyle = white
+    c.fillStyle = marking
     c.fillRect(mid - 3, 0, 6, height)
-    c.strokeStyle = white
+    c.strokeStyle = marking
     c.lineWidth = 6
     c.beginPath()
     c.arc(mid, height / 2, 94, 0, Math.PI * 2)
@@ -41,15 +49,15 @@ export function renderer(c: CanvasRenderingContext2D) {
       const color = colors[i]
       const x = i ? width - face + radius : face - radius - 16
       const center = mid * (i + .5)
+      if (online) {
+        c.fillStyle = color
+        c.font = font(80 + (goal?.side === i ? wave * 32 : 0), 850)
+        c.fillText(String(p.score), center, height / 2)
+      }
       c.fillStyle = color
-      c.font = font(115 + (goal?.side === i ? wave * 32 : 0), 850)
-      c.fillText(String(p.score), center, height / 2)
-      c.fillStyle = color
-      for (const y of [2, height - 6]) c.fillRect(i * mid, y, mid, 4)
-      const size = half(p.grow)
-      c.beginPath()
-      c.roundRect(x, p.y - size, 16, size * 2, 8)
-      c.fill()
+      for (const y of [0, height - 9]) c.fillRect(i * mid, y, mid, 9)
+      const hit = flashes.find(f => f.kind === 'hit' && f.side === i)
+      paper(c, paddle, x + 8, p.y, { fill: color, sx: 1 + Math.max(0, .45 - (hit?.age ?? 1) * 3), sy: half(p.grow) / 54 })
       if (p.grow) {
         c.font = font(26)
         c.fillStyle = on
@@ -61,7 +69,7 @@ export function renderer(c: CanvasRenderingContext2D) {
 
     if (state.orb) {
       const { kind, y } = state.orb
-      disc(mid, y, 25, on)
+      paper(c, puck, mid, y, { fill: on, sx: 25 })
       c.fillStyle = white
       if (kind === 'grow') {
         c.fillRect(mid - 5, y - 18, 10, 36)
@@ -106,27 +114,18 @@ export function renderer(c: CanvasRenderingContext2D) {
         })
         c.globalAlpha = 1
       }
-      disc(b.x, b.y, radius + 2, white)
-      disc(b.x, b.y, radius, on)
+      paper(c, puck, b.x, b.y + 3, { fill: on, sx: radius, alpha: c.globalAlpha })
+      paper(c, puck, b.x, b.y - 2, { fill: top, depth: 0, sx: radius, alpha: c.globalAlpha })
       if (heat > .35 || Math.abs(b.spin) > .35) disc(b.x, b.y, heat > .9 ? 7 : 4, white)
       c.globalAlpha = 1
     })
 
-    for (const f of flashes) {
-      const burst = f.kind === 'goal'
-      const color = f.side === undefined ? on : colors[f.side]
-      c.globalAlpha = (1 - f.age / .6) ** 2
-      c.fillStyle = color
-      if (f.kind === 'wall') c.fillRect(f.x - 45, f.y - 6, 90, 12)
-      c.strokeStyle = color
-      c.beginPath()
-      c.arc(f.x, f.y, 10 + f.age * (burst ? 430 : 125), 0, Math.PI * 2)
-      c.stroke()
-      for (let j = 0; j < (burst ? 86 : 22); j++) {
-        const d = f.age * (100 + j * 71 % 260) * (burst ? 1.8 : 1)
-        c.fillRect(f.x + Math.cos(j * 2.4) * d, f.y + Math.sin(j * 2.4) * d, 5, 4)
-      }
+    if (!reduced) for (const e of events) {
+      const burst = e.kind === 'goal'
+      scraps.push(...tear(e.x, e.y, e.side === undefined ? on : colors[e.side], burst ? 32 : 7, burst ? 440 : 170))
     }
+    scraps = reduced ? [] : moveScraps(scraps, dt)
+    drawScraps(c, scraps)
     c.restore()
   }
 }

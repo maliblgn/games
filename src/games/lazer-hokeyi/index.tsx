@@ -1,3 +1,4 @@
+import { Stage } from '../../stage/Stage'
 import { Choice, GameMenu } from '../../shared/GameMenu'
 import { theme } from '../catalog'
 import { ArenaGame, type Props } from '../../online/ArenaGame'
@@ -10,6 +11,7 @@ import type { Mode } from './rules'
 import './style.css'
 
 export default function Game({ onExit }: { onExit: () => void }) {
+  const [points, setPoints] = useState([0, 0])
   const [round, setRound] = useState(0)
   const [mode, setMode] = useState<Mode>('İki kişi')
   const [powers, setPowers] = useState(true)
@@ -22,13 +24,14 @@ export default function Game({ onExit }: { onExit: () => void }) {
 
   function start() {
     sound('start')
+    setPoints([0, 0])
     setResult(null)
     setRound(n => n + 1)
   }
 
   useLayoutEffect(() => {
     if (!playing) return
-    const game = play(canvas.current!, { mode, powers }, setResult)
+    const game = play(canvas.current!, { mode, powers }, setResult, setPoints)
     engine.current = game
     return () => {
       game.stop()
@@ -46,9 +49,10 @@ export default function Game({ onExit }: { onExit: () => void }) {
     {powers && <p>Uzun raket, çift top ve gizli top için ortadaki hedefe vur.</p>}
   </GameMenu>
   return <div className="lh-root" style={theme('lazer-hokeyi')} lang="tr">
+    <Stage game="lazer-hokeyi" playing/>
     {playing ? <>
       <PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>
-      <div className="lh-bar"><b>1. oyuncu</b><b>{opponent}</b></div>
+      <div className="lh-bar"><b>1. oyuncu · {points[0]}</b><b>{points[1]} · {opponent}</b></div>
       <canvas className="lh-field" ref={canvas} aria-label="Lazer Hokeyi sahası"/>
       <p className="lh-turn">Daha büyük saha için telefonu yan çevir.</p>
     </> : result ? <VersusResult winner={(result.winner ? opponent : '1. oyuncu') + ' kazandı'}
@@ -58,5 +62,5 @@ export default function Game({ onExit }: { onExit: () => void }) {
 }
 
 export function Online(props: Props) {
-  return <ArenaGame {...props} create={hockey} hockey/>
+  return <div className="lh-stage"><Stage game="lazer-hokeyi" playing/><ArenaGame {...props} create={hockey} hockey/></div>
 }

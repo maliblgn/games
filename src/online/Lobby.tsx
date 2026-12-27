@@ -23,7 +23,19 @@ const games: Record<OnlineGame, { Game: ComponentType<{ link: Link, onExit: () =
   'duvar-duellosu': {
     Game: lazy(() => import('../games/duvar-duellosu').then(m => ({ default: m.Online }))),
   },
+  'dort-tas': {
+    Game: lazy(() => import('../games/dort-tas').then(m => ({ default: m.Online }))),
+  },
+  'kutu-kapmaca': {
+    Game: lazy(() => import('../games/kutu-kapmaca').then(m => ({ default: m.Online }))),
+  },
+  'cevir': {
+    Game: lazy(() => import('../games/cevir').then(m => ({ default: m.Online }))),
+  },
 }
+
+// Set when a quick match fell through, so the lobby goes straight back to looking.
+let again = ''
 
 export default function Lobby({ game, code }: { game: OnlineGame, code?: string }) {
   const [room, setRoom] = useState<Room | null>(null)
@@ -31,10 +43,11 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
-  const [seeking, setSeeking] = useState(0)
+  const [seeking, setSeeking] = useState(() => again === game ? 1 : 0)
 
   // Each call both looks for a rival and tells the server this tab is still waiting.
   useEffect(() => {
+    again = ''
     if (!seeking) return
     let current = true, timer = 0
     const began = Date.now()
@@ -181,8 +194,25 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
     }
   }, [room, profile.id, side])
 
+  // A quick match can pair us with a tab that closed a moment ago. Give it a while, then look again.
+  useEffect(() => {
+    if (!room.public || rival) return
+    const timer = setTimeout(() => {
+      again = room.game
+      void supabase.rpc('leave_room', { p_room: room.id }).then()
+      location.hash = '/oda/' + room.game
+    }, 12000)
+    return () => clearTimeout(timer)
+  }, [room, rival])
+
   const invite = `${location.origin}/#/oda/${room.game}/${room.code}`
   const { Game } = games[room.game]
+
+  if (!rival && room.public) return <div className="lobby" style={theme(room.game)}><Stage game={room.game} curtain/><main className="page" data-curtain>
+    <h1 className="title">{info(room.game).name}</h1>
+    <p role="status" className="seeking">Rakip bulundu, bağlanıyor…</p>
+    <button className="btn" onClick={onExit}>Vazgeç</button>
+  </main></div>
 
   if (!rival) return <div className="lobby" style={theme(room.game)}><Stage game={room.game} curtain/><main className="page" data-curtain>
     <h1 className="title">{info(room.game).name}</h1>

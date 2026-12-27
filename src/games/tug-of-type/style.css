@@ -36,3 +36,35 @@
 }
 /* The key map only helps next to a real keyboard. */
 @media (pointer:coarse) { .menu .tug-pair { display:none; } }
+
+.tug-root { isolation:isolate; }
+.tug-root > .stage { z-index:-1; }
+.tug-hud { gap:8px; }
+.tug-hud > *, .tug-online .tug-hud { background:#fffdf6; box-shadow:0 5px 0 -1px rgb(0 0 0 / .16),0 10px 14px rgb(0 0 0 / .14); border-radius:8px; padding:4px 12px; line-height:1.15; }
+.tug-hud span { color:var(--team); }
+.tug-online .tug-hud { margin:6px auto; min-height:46px; }
+.tug-card { background:#fffdf6; box-shadow:0 5px 0 -1px rgb(0 0 0 / .16),0 10px 14px rgb(0 0 0 / .14); border-radius:8px; padding-top:10px; }
+.tug-card b { color:var(--team); }
+.tug-track { background:transparent; }
+.tug-beam, .tug-orb { box-shadow:0 5px 0 -1px rgb(0 0 0 / .16),0 10px 14px rgb(0 0 0 / .14); }
+.tug-orb::after { content:''; position:absolute; top:18%; left:18%; width:22%; height:22%; border-radius:50%; background:#fffdf6; opacity:.35; }
+.tug-word { padding:8px 0; font-size:min(5.6vw,8dvh,68px); }
+.tug-word u, .tug-word span:not(:empty) { padding-inline:.1em; border-radius:5px; box-shadow:0 4px 0 rgb(0 0 0 / .16); }
+.tug-word u { background:var(--team); color:white; text-decoration:none; }
+.tug-word span { background:var(--on); }
+@media(max-width:560px) { .tug-hud { padding:0 6px 0 58px; } .tug-hud > * { padding:4px 6px; } }
+@media(max-height:500px) { .tug-word { padding:3px 0; } .tug-card { padding-top:3px; } }
+
+.tug-keys { display:flex; justify-content:center; gap:8px; margin:6px auto 10px; width:min(100%,940px); touch-action:none; user-select:none; }
+.tug-keys > div { display:grid; flex:1; gap:3px; grid-template-columns:repeat(7,1fr); align-content:start; }
+.tug-keys button { background:var(--team); color:white; min-height:44px; border-radius:6px; box-shadow:0 3px 0 rgb(0 0 0 / .18); font-weight:800; }
+.tug-keys button:active { transform:translateY(2px); box-shadow:none; }
+@media(max-width:669px) {
+  .tug-keys { width:96%; gap:6px; }
+  .tug-keys > div { grid-template-columns:repeat(3,1fr); }
+  .tug-track { height:10dvh; margin-bottom:8px; }
+}
+@media(max-height:450px) {
+  .tug-keys { margin-block:2px 4px; }
+  .tug-card { padding-bottom:16px; }
+}

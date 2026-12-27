@@ -10,7 +10,7 @@ export const hockey: Factory = (canvas, side) => {
   canvas.height = height * 2
   const ctx = canvas.getContext('2d')!
   ctx.scale(2, 2)
-  const draw = renderer(ctx)
+  const draw = renderer(ctx, true)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   let state = initial(Math.random())
   let bank = 0

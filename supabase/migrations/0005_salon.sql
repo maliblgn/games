@@ -9,7 +9,7 @@ create table public.salon (
   best_streak integer not null default 0,
   last_day date,
   free_used integer not null default 0,
-  last_run_at timestamptz not null default now()
+  last_run_at timestamptz not null default now() - interval '1 hour'
 );
 create table public.ticket_days (
   user_id uuid not null references public.profiles (id) on delete cascade,
@@ -103,6 +103,8 @@ declare
   given integer;
 begin
   insert into public.salon (user_id) values (p_user) on conflict do nothing;
+  -- The person's row is locked first everywhere, so a run and a match ending together cannot deadlock.
+  perform 1 from public.salon where user_id = p_user for update;
   insert into public.ticket_days (user_id, day) values (p_user, today) on conflict do nothing;
   select earned into had from public.ticket_days where user_id = p_user and day = today for update;
   given := greatest(0, least(p_amount, 200 - had));
@@ -110,6 +112,20 @@ begin
   update public.salon set tickets = tickets + given where user_id = p_user;
   return given;
 end $$;
+
+-- Two missed days in each week are free. Returns the free days used up in the week of p_day,
+-- or null when the row is broken.
+create function public.streak_after(p_last date, p_used integer, p_day date) returns integer
+language sql immutable set search_path = '' as $$
+  select case
+    when p_last is null then null
+    when p_day <= p_last + 1 and date_trunc('week', p_day) = date_trunc('week', p_last) then p_used
+    when g.missed > 4 or p_used + g.before > 2 or g.missed - g.before > 2 then null
+    when date_trunc('week', p_day) = date_trunc('week', p_last) then p_used + g.missed
+    else g.missed - g.before end
+  from (select greatest(0, p_day - p_last - 1) as missed,
+               least(greatest(0, p_day - p_last - 1), 7 - extract(isodow from p_last)::integer) as before) g
+$$;
 
 create function public.award(p_user uuid, p_id text, p_when boolean) returns text[]
 language plpgsql security definer set search_path = '' as $$
@@ -144,8 +160,7 @@ declare
   won text[] := '{}';
   total integer;
   kinds integer;
-  missed integer;
-  old_week integer;
+  used integer;
   done integer;
 begin
   if me is null then raise exception 'not signed in'; end if;
@@ -153,7 +168,7 @@ begin
   if limit_score is null then raise exception 'unknown game'; end if;
   if p_score is null or p_score <= 0 or p_score > limit_score then raise exception 'invalid score'; end if;
 
-  insert into public.salon (user_id, last_run_at) values (me, now() - interval '1 hour') on conflict do nothing;
+  insert into public.salon (user_id) values (me) on conflict do nothing;
   -- One run at a time for each person; the rest of the function relies on this lock.
   select * into mine from public.salon where user_id = me for update;
   if mine.last_run_at > now() - interval '3 seconds' then raise exception 'too fast'; end if;
@@ -181,18 +196,10 @@ begin
         if done = 3 then gained := gained + public.add_tickets(me, 40); end if;
         won := won || public.award(me, 'gunun-uclusu', done = 3);
       end if;
-      -- Two missed days in each week are free; a third one starts the row again.
       if mine.last_day is null or p_daily > mine.last_day then
-        missed := coalesce(p_daily - mine.last_day - 1, 99);
-        old_week := least(missed, 7 - extract(isodow from mine.last_day)::integer);
-        if mine.last_day is null or missed > 9 or mine.free_used + old_week > 2 or missed - old_week > 2 then
-          mine.streak := 1;
-          mine.free_used := 0;
-        else
-          mine.streak := mine.streak + 1;
-          mine.free_used := case when date_trunc('week', p_daily) = date_trunc('week', mine.last_day)
-            then mine.free_used + missed else missed - old_week end;
-        end if;
+        used := public.streak_after(mine.last_day, mine.free_used, p_daily);
+        mine.streak := case when used is null then 1 else mine.streak + 1 end;
+        mine.free_used := coalesce(used, 0);
         update public.salon set streak = mine.streak, free_used = mine.free_used, last_day = p_daily,
           best_streak = greatest(best_streak, mine.streak) where user_id = me;
       end if;
@@ -252,7 +259,7 @@ language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'username', p.username, 'avatar', p.avatar, 'is_me', p.id = auth.uid(),
     'tickets', coalesce(s.tickets, 0), 'level', public.salon_level(coalesce(s.tickets, 0)), 'frame', coalesce(s.frame, 'sade'),
-    'streak', case when s.last_day >= public.salon_today() - 5 then s.streak else 0 end, 'best_streak', coalesce(s.best_streak, 0),
+    'streak', case when public.streak_after(s.last_day, s.free_used, public.salon_today()) is null then 0 else s.streak end, 'best_streak', coalesce(s.best_streak, 0),
     'following', exists (select 1 from public.follows f where f.follower_id = auth.uid() and f.followee_id = p.id),
     'achievements', coalesce((select jsonb_agg(a.id order by a.created_at desc) from public.achievements a where a.user_id = p.id), '[]'),
     'records', coalesce((select jsonb_agg(jsonb_build_object('game', c.game, 'runs', c.runs, 'act', c.best_act,
@@ -279,12 +286,33 @@ $$;
 create function public.daily_board(p_game text) returns table (place bigint, username text, avatar text, score integer, is_me boolean)
 language sql stable security definer set search_path = '' as $$
   with ranked as (
-    select rank() over (order by r.score desc) as place, r.user_id, r.score, r.reached_at
+    select rank() over (order by r.score desc) as place, row_number() over (order by r.score desc, r.reached_at) as line, r.user_id, r.score, r.reached_at
     from public.daily_results r where r.day = public.salon_today() and r.game = p_game)
   select r.place, p.username, p.avatar, r.score, r.user_id = auth.uid()
   from ranked r join public.profiles p on p.id = r.user_id
-  where auth.uid() is not null and (r.place <= 50 or r.user_id = auth.uid())
-  order by r.place, r.reached_at limit 60
+  where auth.uid() is not null and (r.line <= 50 or r.user_id = auth.uid())
+  order by r.line
+$$;
+
+-- The same table as before, except that ties can no longer push the caller's own row out.
+create or replace function public.leaderboard(p_game text, p_period text)
+returns table (place bigint, username text, avatar text, score integer, is_me boolean)
+language sql stable security definer set search_path = '' as $$
+  with best as (
+    select s.user_id, max(s.score) as score, min(s.created_at) as first_at
+    from public.scores s
+    where s.game = p_game and s.created_at >= case p_period
+      when 'day' then date_trunc('day', now() at time zone 'Europe/Istanbul') at time zone 'Europe/Istanbul'
+      when 'week' then date_trunc('week', now() at time zone 'Europe/Istanbul') at time zone 'Europe/Istanbul'
+      else '-infinity'::timestamptz end
+    group by s.user_id
+  ), ranked as (
+    select rank() over (order by score desc) as place, row_number() over (order by score desc, first_at) as line, user_id, score from best
+  )
+  select r.place, p.username, p.avatar, r.score, r.user_id = (select auth.uid())
+  from ranked r join public.profiles p on p.id = r.user_id
+  where r.line <= 50 or r.user_id = (select auth.uid())
+  order by r.line
 $$;
 
 create function public.leaderboard_following(p_game text, p_period text)
@@ -299,13 +327,14 @@ language sql stable security definer set search_path = '' as $$
         when 'week' then date_trunc('week', now() at time zone 'Europe/Istanbul') at time zone 'Europe/Istanbul'
         else '-infinity'::timestamptz end
     group by s.user_id)
+  -- At most 200 people can be followed, so the list needs no cut.
   select rank() over (order by b.score desc), p.username, p.avatar, b.score, b.user_id = auth.uid()
-  from best b join public.profiles p on p.id = b.user_id order by b.score desc, b.first_at limit 60
+  from best b join public.profiles p on p.id = b.user_id order by b.score desc, b.first_at
 $$;
 
 -- Quick match. A waiting player calls again every few seconds; that call is also the sign of
 -- life, so nobody is paired with a tab that was closed.
-alter table public.rooms add column public boolean not null default false, add column seen_at timestamptz not null default now();
+alter table public.rooms add column public boolean not null default false, add column seen_at timestamptz not null default now(), add column matched_at timestamptz;
 create index rooms_open on public.rooms (game, created_at) where public and guest_id is null and closed_at is null;
 
 create function public.quick_match(p_game text) returns public.rooms
@@ -317,16 +346,18 @@ declare
 begin
   if me is null then raise exception 'not signed in'; end if;
   perform pg_advisory_xact_lock(hashtext('quick_match:' || p_game));
+  -- A room someone just joined is handed back however long its host had waited.
   select * into mine from public.rooms where host_id = me and game = p_game and public and closed_at is null
-    and created_at > now() - interval '10 minutes' order by created_at desc limit 1 for update;
+    and case when guest_id is null then created_at > now() - interval '10 minutes' else matched_at > now() - interval '20 seconds' end
+    order by created_at desc limit 1 for update;
   if mine.guest_id is not null then return mine; end if;
   -- Only the younger of two waiting rooms gives way, so both cannot leave at once.
   select * into other from public.rooms where game = p_game and public and guest_id is null and closed_at is null and host_id <> me
-    and seen_at > now() - interval '12 seconds' and (mine.id is null or (created_at, id) < (mine.created_at, mine.id))
+    and seen_at > now() - interval '9 seconds' and created_at > now() - interval '9 minutes' and (mine.id is null or (created_at, id) < (mine.created_at, mine.id))
     order by created_at, id limit 1 for update;
   if other.id is not null then
     if mine.id is not null then update public.rooms set closed_at = now() where id = mine.id; end if;
-    update public.rooms set guest_id = me where id = other.id returning * into other;
+    update public.rooms set guest_id = me, matched_at = now() where id = other.id returning * into other;
     return other;
   end if;
   if mine.id is not null then
@@ -367,7 +398,7 @@ begin
 end $$;
 
 revoke execute on function public.salon_today(), public.salon_level(integer), public.daily_games(date), public.add_tickets(uuid, integer),
-  public.award(uuid, text, boolean), public.log_run(text, integer, integer), public.finish_run(text, integer, integer, integer, date),
+  public.award(uuid, text, boolean), public.streak_after(date, integer, date), public.log_run(text, integer, integer), public.finish_run(text, integer, integer, integer, date),
   public.set_frame(text), public.set_follow(text, boolean), public.salon_profile(text), public.daily_mine(), public.daily_board(text),
   public.leaderboard_following(text, text), public.quick_match(text) from public, anon, authenticated;
 grant execute on function public.finish_run(text, integer, integer, integer, date), public.set_frame(text), public.set_follow(text, boolean),

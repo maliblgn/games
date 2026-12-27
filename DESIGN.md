@@ -1,4 +1,4 @@
-# Oyuntu tasarım kuralları
+# Oyun OynaMali tasarım kuralları
 
 Her oyun bir afiştir: tek düz zemin rengi, birkaç net geometrik şekil, büyük ve geniş bir başlık. Site sayfaları açık gri zeminde (`--paper`) koyu mürekkeple (`--ink`) yazılır.
 

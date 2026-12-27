@@ -1,0 +1,89 @@
+.fold-tray {
+  width: min(94cqw, calc(100cqh - 84px), 590px);
+  aspect-ratio: 1;
+  background: #102d40;
+  padding: 10px;
+  border-radius: 6%;
+  box-shadow: var(--lift);
+  touch-action: none;
+}
+.fold-tray > div {
+  position: relative;
+  height: 100%;
+  container-type: inline-size;
+}
+.fold-tray b,
+.fold-tray i,
+.fold-burst {
+  position: absolute;
+  width: 25%;
+  height: 25%;
+  display: grid;
+  place-items: center;
+  background-size: 100% 100%;
+  font-weight: 850;
+  letter-spacing: -0.04em;
+}
+.fold-tray i {
+  background: #ffffff20;
+  border-radius: 15%;
+  transform: scale(0.92);
+}
+.fold-tray b::after {
+  content: '';
+  position: absolute;
+  right: 4%;
+  bottom: 7%;
+  width: 19%;
+  height: 19%;
+  background: #0002;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.fold-slide b {
+  animation: fold-slide 0.115s ease-out forwards;
+}
+.fold-join b,
+.fold-new b {
+  animation: fold-in 0.21s 0.11s both;
+}
+.fold-arrive b {
+  animation: fold-show 0.11s step-end both;
+}
+@keyframes fold-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fold-slide {
+  95% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes fold-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55, 1.08);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.13, 0.9);
+  }
+  to {
+    transform: none;
+  }
+}
+.puzzle-table[data-still='true'] .fold-slide {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold-slide {
+    display: none;
+  }
+}

@@ -5,6 +5,7 @@ import { theme } from '../games/catalog'
 import { Stage } from '../stage/Stage'
 import { supabase } from './client'
 import { read, write } from '../shared/storage'
+import { Brand } from '../shared/Brand'
 import './online.css'
 
 type Status = 'loading' | 'guest' | 'member' | 'failed'
@@ -20,12 +21,13 @@ export function Privacy() {
   return <details className="privacy">
     <summary>Hangi bilgiler saklanır?</summary>
     <p>Kullanıcı adın, avatarın, şifrenin geri çevrilemez özeti, skorların ve maç sonuçların Frankfurt'taki
-      sunucuda saklanır; biletlerin, başarımların, günlük sonuçların ve takip ettiklerin de öyle. Kullanıcı adı, avatar,
-      skorlar, seviye ve başarımlar diğer oyunculara görünür. Kimi takip ettiğini ve maç geçmişini yalnız sen görürsün. E-posta istenmez.
+      sunucuda saklanır; biletlerin, başarımların, günlük sonuçların ve takip ettiklerin de öyle. Diğer oyuncular kullanıcı adını,
+      avatarını, skorlarını, bilet sayını, seviyeni, serini, başarımlarını, hangi oyunu kaç tur oynadığını, ulaştığın perdeyi ve toplam
+      galibiyet ile yenilgini görebilir. Kimi takip ettiğini ve kiminle maç yaptığını yalnız sen görürsün. E-posta istenmez.
       Oyunları dengelemek için biten her turun yalnız oyunu, süresi ve ulaştığı perde sayılır; bu sayım kimseyle ilişkilendirilmez,
       hesapsız oynarken de yapılır.
       Kayıt sırasında kötüye kullanımı sınırlamak için IP adresinin özeti geçici olarak tutulur ve sonraki kayıtlarda silinir.
-      Hesabını menüden sildiğinde bunların hepsi silinir. Hesapsız oynarsan rekorların yalnız bu cihazda kalır.</p>
+      Hesabını menüden sildiğinde bunların hepsi silinir; rakibinin maç geçmişinde yalnız adsız bir sonuç kalır. Hesapsız oynarsan rekorların yalnız bu cihazda kalır.</p>
   </details>
 }
 
@@ -53,7 +55,7 @@ function SignIn() {
     <Stage game="yanki" curtain/>
     <form onSubmit={submit} data-curtain>
       <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
-      <h1 className="title">Oyuntu</h1>
+      <Brand/>
       <p>Tek kişilik oyunlar hesapsız da açık. Hesap; skor tablosu, bilet, başarım ve çevrimiçi maç için.</p>
       <nav>
         <button type="button" aria-pressed={creating} onClick={() => { setCreating(true); setError('') }}>Hesap oluştur</button>
