@@ -1,6 +1,7 @@
 -- What players say after a run. A note carries no name, no account and no time, only the day.
+-- The id is random: a counter would give away the order in which notes came in.
 create table public.feedback (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   day date not null,
   game text not null,
   mood smallint not null check (mood between 1 and 3),
@@ -11,7 +12,7 @@ create table public.feedback (
   done boolean not null default false
 );
 create index feedback_day on public.feedback (day, member);
-create index feedback_open on public.feedback (done, id desc);
+create index feedback_open on public.feedback (done, day desc);
 
 -- The people who may read the notes. Rows are added by hand in the database.
 create table public.staff (user_id uuid primary key references public.profiles (id) on delete cascade);
@@ -44,15 +45,15 @@ begin
 end $$;
 
 create function public.read_feedback(p_done boolean)
-returns table (id bigint, day date, game text, mood smallint, note text, act integer, touch boolean, member boolean, done boolean)
+returns table (id uuid, day date, game text, mood smallint, note text, act integer, touch boolean, done boolean)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not public.is_staff() then raise exception 'not allowed'; end if;
-  return query select f.id, f.day, f.game, f.mood, f.note, f.act, f.touch, f.member, f.done
-    from public.feedback f where f.done = coalesce(p_done, false) order by f.id desc limit 1000;
+  return query select f.id, f.day, f.game, f.mood, f.note, f.act, f.touch, f.done
+    from public.feedback f where f.done = coalesce(p_done, false) order by f.day desc, f.id limit 1000;
 end $$;
 
-create function public.mark_feedback(p_id bigint, p_done boolean) returns void
+create function public.mark_feedback(p_id uuid, p_done boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_staff() then raise exception 'not allowed'; end if;
@@ -60,6 +61,6 @@ begin
 end $$;
 
 revoke execute on function public.is_staff(), public.send_feedback(text, integer, text, integer, boolean),
-  public.read_feedback(boolean), public.mark_feedback(bigint, boolean) from public, anon, authenticated;
-grant execute on function public.is_staff(), public.read_feedback(boolean), public.mark_feedback(bigint, boolean) to authenticated;
+  public.read_feedback(boolean), public.mark_feedback(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.is_staff(), public.read_feedback(boolean), public.mark_feedback(uuid, boolean) to authenticated;
 grant execute on function public.send_feedback(text, integer, text, integer, boolean) to anon, authenticated;

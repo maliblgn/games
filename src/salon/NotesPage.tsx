@@ -5,7 +5,7 @@ import { supabase } from '../online/client'
 import { moods } from '../shared/HowWasIt'
 import './salon.css'
 
-type Note = { id: number, day: string, game: string, mood: number, note: string, act: number, touch: boolean, member: boolean, done: boolean }
+type Note = { id: string, day: string, game: string, mood: number, note: string, act: number, touch: boolean, done: boolean }
 const name = (game: string) => isGame(game) ? info(game).name : game
 const date = (day: string) => new Date(day).toLocaleDateString('tr', { day: 'numeric', month: 'short' })
 
@@ -30,7 +30,7 @@ export default function NotesPage() {
 
   if (problem) return <main className="notice"><p role="alert">{problem}</p><a className="btn" href="#/">Ana ekran</a></main>
 
-  async function mark(id: number) {
+  async function mark(id: string) {
     const { error } = await supabase.rpc('mark_feedback', { p_id: id, p_done: !done })
     if (!error) setNotes(list => list?.filter(n => n.id !== id) ?? null)
   }
@@ -38,7 +38,7 @@ export default function NotesPage() {
   const games = [...new Set(all.map(n => n.game))].map(id => ({ id, count: all.filter(n => n.game === id).length })).sort((a, b) => b.count - a.count)
   const shown = all.filter(n => !game || n.game === game)
   const written = shown.filter(n => n.note)
-  const copy = () => navigator.clipboard.writeText(written.map(n => `${name(n.game)} | ${moods[n.mood - 1][1]} | ${n.act}. perde | ${n.touch ? 'telefon' : 'bilgisayar'} | ${n.note}`).join('\n'))
+  const copy = () => navigator.clipboard.writeText(written.map(n => `${name(n.game)} | ${moods[n.mood - 1][1]} | ${n.act}. perde | ${n.touch ? 'telefon' : 'bilgisayar'} | ${n.note.replace(/\s+/g, ' ')}`).join('\n'))
     .then(() => setCopied(true), () => setCopied(false))
 
   return <main className="playbill">
@@ -63,7 +63,7 @@ export default function NotesPage() {
         </div>
         <ul className="notes">{shown.map(n => <li key={n.id} data-mood={n.mood}>
           <p>{n.note || 'Yazı bırakmadı.'}</p>
-          <small>{name(n.game)} · {moods[n.mood - 1][1]} · {n.act}. perde · {n.touch ? 'telefon' : 'bilgisayar'} · {n.member ? 'üye' : 'misafir'} · {date(n.day)}</small>
+          <small>{name(n.game)} · {moods[n.mood - 1][1]} · {n.act}. perde · {n.touch ? 'telefon' : 'bilgisayar'} · {date(n.day)}</small>
           <button className="btn" onClick={() => mark(n.id)}>{done ? <><Undo2 size={17}/> Geri al</> : <><Check size={17}/> Yapıldı</>}</button>
         </li>)}</ul>
       </>}
