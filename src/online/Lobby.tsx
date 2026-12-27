@@ -1,29 +1,26 @@
 import { type ComponentType, type FormEvent, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Copy } from 'lucide-react'
 import { useAccount } from './AuthGate'
+import { info, theme } from '../games/catalog'
+import { Poster } from '../games/Poster'
 import { supabase } from './client'
 import { type Link, type OnlineGame, type Room, roomError } from './rooms'
 import { connect } from './transport'
 
-const games: Record<OnlineGame, { name: string, Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
+const games: Record<OnlineGame, { Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
   'tug-of-type': {
-    name: 'Tug-of-Type',
     Game: lazy(() => import('../games/tug-of-type').then(m => ({ default: m.Online }))),
   },
   'quick-draw': {
-    name: 'Quick-Draw',
     Game: lazy(() => import('../games/quick-draw').then(m => ({ default: m.Online }))),
   },
   'lazer-hokeyi': {
-    name: 'Lazer Hokeyi',
     Game: lazy(() => import('../games/lazer-hokeyi').then(m => ({ default: m.Online }))),
   },
   'neon-sumo': {
-    name: 'Neon Sumo',
     Game: lazy(() => import('../games/neon-sumo').then(m => ({ default: m.Online }))),
   },
   'duvar-duellosu': {
-    name: 'Duvar Düellosu',
     Game: lazy(() => import('../games/duvar-duellosu').then(m => ({ default: m.Online }))),
   },
 }
@@ -33,6 +30,7 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
   const [error, setError] = useState('')
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     setRoom(null)
@@ -48,7 +46,7 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
       else setRoom(joined)
     })
     return () => { current = false }
-  }, [code, game])
+  }, [code, game, attempt])
 
   async function create() {
     setBusy(true)
@@ -61,7 +59,10 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
 
   function join(event: FormEvent) {
     event.preventDefault()
-    if (typed.length === 5) location.hash = `/oda/${game}/${typed}`
+    if (typed.length !== 5) return
+    // The same hash fires no event, so ask again directly.
+    if (typed === code) setAttempt(n => n + 1)
+    else location.hash = `/oda/${game}/${typed}`
   }
 
   function leave() {
@@ -69,22 +70,30 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
     location.hash = '/'
   }
 
+  useEffect(() => {
+    if (room) return
+    function escape(event: KeyboardEvent) { if (event.key === 'Escape') location.hash = '/' }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [room])
+
   if (room) return <Table key={room.id} room={room} onExit={leave}/>
 
-  return <main className="board">
+  return <div className="lobby" style={theme(game)}><main className="page">
     <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
-    <h1>{games[game].name}</h1>
+    <h1 className="title">{info(game).name}</h1>
+    <Poster game={game}/>
     {code && !error ? <p role="status">Odaya giriliyor…</p> : <>
-      <button className="primary" disabled={busy} onClick={create}>Oda kur</button>
+      <button className="btn btn-main" disabled={busy} onClick={create}>Oda kur</button>
       <form onSubmit={join}>
         <input aria-label="Oda kodu" placeholder="Oda kodu" value={typed} maxLength={5} spellCheck={false}
           autoCapitalize="characters" onChange={e => setTyped(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}/>
-        <button disabled={typed.length !== 5}>Katıl</button>
+        <button className="btn" disabled={typed.length !== 5}>Katıl</button>
       </form>
-      <a className="board-link" href={'#/' + game}>Aynı cihazda oyna</a>
+      <a className="btn" href={'#/' + game}>{info(game).modes?.includes('karşı') ? 'Aynı cihazda ya da tek başına oyna' : 'Aynı cihazda oyna'}</a>
     </>}
     <p className="error" role="alert">{error}</p>
-  </main>
+  </main></div>
 }
 
 function Table({ room, onExit }: { room: Room, onExit: () => void }) {
@@ -92,7 +101,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
   const side = profile.id === room.host_id ? 0 : 1
   const [rival, setRival] = useState<{ id: string, name: string } | null>(null)
   const [here, setHere] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<boolean | null>(null)
   const handlers = useRef(new Set<(message: unknown) => void>())
   const channel = useRef<ReturnType<typeof connect> | null>(null)
   const [link] = useState(() => ({
@@ -106,6 +115,21 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
   useEffect(() => {
     let current = true
     let asked = ''
+    let retry = 0
+    async function meet(id: string) {
+      const { data: row, error } = await supabase.from('rooms').select('host_id, guest_id').eq('id', room.id).maybeSingle()
+      if (!current || asked !== id) return
+      if (error || !row) {
+        retry = window.setTimeout(meet, 1500, id)
+        return
+      }
+      if (id !== (side ? row.host_id : row.guest_id)) {
+        asked = ''
+        return
+      }
+      const { data } = await supabase.from('profiles').select('username').eq('id', id).maybeSingle()
+      if (current) setRival({ id, name: data?.username ?? 'Rakip' })
+    }
     channel.current = connect(room.id, profile.id, {
       onMessage: message => handlers.current.forEach(handler => handler(message)),
       onPeer(id) {
@@ -113,15 +137,12 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
         if (!id || id === asked) return
         asked = id
         // Presence keys are chosen by the client, so only the other member of the room row counts.
-        supabase.from('rooms').select('host_id, guest_id').eq('id', room.id).maybeSingle().then(async ({ data: row }) => {
-          if (!row || id !== (side ? row.host_id : row.guest_id)) return
-          const { data } = await supabase.from('profiles').select('username').eq('id', id).maybeSingle()
-          if (current) setRival({ id, name: data?.username ?? 'Rakip' })
-        })
+        void meet(id)
       },
     })
     return () => {
       current = false
+      clearTimeout(retry)
       channel.current?.close()
     }
   }, [room, profile.id, side])
@@ -129,17 +150,18 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
   const invite = `${location.origin}/#/oda/${room.game}/${room.code}`
   const { Game } = games[room.game]
 
-  if (!rival) return <main className="board">
-    <h1>{games[room.game].name}</h1>
+  if (!rival) return <div className="lobby" style={theme(room.game)}><main className="page">
+    <h1 className="title">{info(room.game).name}</h1>
     <p>Oda kodu</p>
     <strong className="room-code">{room.code}</strong>
-    <button onClick={() => navigator.clipboard.writeText(invite).then(() => setCopied(true), () => setCopied(false))}>
+    <button className="btn btn-main" onClick={() => navigator.clipboard.writeText(invite).then(() => setCopied(true), () => setCopied(false))}>
       <Copy size={16}/> {copied ? 'Kopyalandı' : 'Davet linkini kopyala'}
     </button>
     <p className="hint">{invite}</p>
+    {copied === false && <p role="alert">Kopyalanamadı. Linki elle seçip kopyala.</p>}
     <p role="status">{side ? 'Oda sahibi bekleniyor…' : 'Rakip bekleniyor…'}</p>
-    <button onClick={onExit}>Odadan çık</button>
-  </main>
+    <button className="btn" onClick={onExit}>Odadan çık</button>
+  </main></div>
 
   const names: [string, string] = side ? [rival.name, profile.username] : [profile.username, rival.name]
   // The database records a match only when both players name the same winner.

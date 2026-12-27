@@ -1,61 +1,32 @@
-.salon-pause, .salon-panel button {
-  min-height: 44px;
-  border: 1px solid #ffffff42;
-  border-radius: 10px;
-  color: white;
-  background: #182039;
-}
 .salon-pause {
-  position: absolute;
-  z-index: 2;
-  left: calc(env(safe-area-inset-left) + 4px);
-  top: calc(env(safe-area-inset-top) + 4px);
-  width: 48px;
-  display: grid;
-  place-items: center;
+  position:absolute; z-index:2; left:calc(env(safe-area-inset-left) + 6px); top:calc(env(safe-area-inset-top) + 6px);
+  display:grid; place-items:center; width:48px; height:48px; border-radius:10px;
+  color:var(--field,var(--paper)); background:var(--on,var(--ink));
 }
+.salon-pause:hover { opacity:.86; }
 .salon-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  overflow: auto;
-  padding: max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));
-  background: #06091bbd;
-  font: 16px/1.4 Arial, sans-serif;
-  color: white;
+  position:fixed; inset:0; z-index:5; display:flex; overflow:auto;
+  padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));
+  color:var(--ink); background:rgb(21 25 30 / .55); font:16px/1.4 var(--font);
 }
-.salon-overlay > strong {
-  margin: auto;
-  font-size: min(38vw,44vh);
-  color: var(--salon-accent,#68f6ff);
-}
+.salon-overlay > strong { margin:auto; color:#fff; font-size:min(38vw,44vh); font-weight:850; font-stretch:125%; line-height:1; }
+/* Panels are always ink on white, whatever the game's ground is. */
 .salon-panel {
-  margin: auto;
-  width: min(100%,390px);
-  display: grid;
-  gap: 12px;
-  text-align: center;
-  padding: clamp(16px,4vh,32px);
-  border: 1px solid #ffffff35;
-  border-radius: 22px;
-  background: linear-gradient(145deg,#202943,#101226);
-  box-shadow: 0 18px 60px #0006;
+  --field:#fff; --on:var(--ink);
+  display:grid; gap:10px; width:min(100%,380px); margin:auto; padding:clamp(16px,4vh,28px);
+  border-radius:16px; text-align:left; background:#fff;
 }
-.salon-panel h2 {
-  font: italic 900 clamp(26px,6vw,40px)/1.15 Arial,sans-serif;
-  color: var(--salon-accent,#68f6ff);
-}
-.salon-panel dl {
-  display: grid;
-  grid-template-columns: repeat(2,1fr);
-  gap: 12px;
-  color: #c4cce3;
-}
-.salon-panel dd { font: bold 24px monospace; color: white; }
-.salon-panel button:first-of-type { background: var(--salon-accent,#68f6ff); color: #101628; }
-.salon-panel button:hover, .salon-pause:hover { border-color: white; }
-@media (max-height: 430px) {
-  .salon-panel { gap: 6px; padding: 10px; }
-  .salon-panel dl { gap: 4px; }
+.salon-panel h2 { font-size:clamp(26px,6vw,34px); font-weight:850; font-stretch:112%; line-height:1.08; letter-spacing:-.02em; text-wrap:balance; overflow-wrap:anywhere; }
+.salon-score { font-size:18px; color:var(--muted); }
+.salon-score b { color:var(--ink); font-size:clamp(52px,16vw,76px); font-weight:850; font-stretch:112%; line-height:1; letter-spacing:-.03em; }
+.salon-panel dl { margin-bottom:8px; }
+.salon-panel dl > div { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:7px 0; border-top:1px solid var(--line); }
+.salon-panel dt { color:var(--muted); }
+.salon-panel dd { font-size:18px; font-weight:750; text-align:right; }
+@media (max-height:430px) {
+  .salon-panel { width:min(100%,560px); grid-template-columns:1fr 1fr; gap:6px 14px; padding:12px 16px; }
+  .salon-panel > :is(h2,dl,.salon-score) { grid-column:1/-1; }
+  .salon-score b { font-size:36px; }
+  .salon-panel dl { margin:0; display:grid; grid-template-columns:1fr 1fr; gap:0 18px; }
+  .salon-panel dl > div { padding:3px 0; }
 }

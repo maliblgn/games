@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { chooseWord, difficulty, keyboard, letter, multiplier, placeCapsule, points, risk, typeKey, type Placement } from './rules'
+import { chooseWord, difficulty, letter, multiplier, placeCapsule, points, risk, typeKey, type Placement } from './rules'
+import { keyboard } from '../../shared/ScreenKeyboard'
 import { words } from './words'
 
 test.each(['tr', 'en'] as const)('%s ekran klavyesi tüm kelimeleri yazabilir', lang => {

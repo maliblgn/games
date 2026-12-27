@@ -1,23 +1,23 @@
-﻿import { sound, vibrate } from '../../shared/feedback'
+import { sound, vibrate } from '../../shared/feedback'
 import { readRecord, saveRecord } from '../../shared/records'
 import { PauseControl, ResultScreen } from '../../shared/screens'
-import { updateSettings, useSettings } from '../../shared/settings'
+import { useSettings } from '../../shared/settings'
 import { read, write } from '../../shared/storage'
 import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { gsap } from 'gsap'
-import { Check, Heart, Play, RotateCw, Volume2, VolumeX, X } from 'lucide-react'
-import { Home } from '../../hub/Home'
+import { Check, Heart, RotateCw, X } from 'lucide-react'
+import { Choice, GameMenu } from '../../shared/GameMenu'
+import { theme } from '../catalog'
 import { useRoundPause } from './effects'
 import { initial, multiplier, pattern, select, settings, type Mode } from './rules'
 import './matrix.css'
 
-const exit = () => { location.hash = '/' }
 const recordKey = (mode: Mode) => `glitch-matrix:${mode}` as const
 
 const labels = {
-  watch: 'DESENİ İZLE', glitch: 'SİSTEM BOZULUYOR...', recall: 'VERİYİ GERİ YÜKLE',
-  won: 'SEVİYE TAMAM',
+  watch: 'Kareleri izle', glitch: 'Hazırlan', recall: 'Kareleri seç',
+  won: 'Seviye tamam',
 }
 
 function draw(level: number) {
@@ -25,7 +25,7 @@ function draw(level: number) {
   return pattern(level, Array.from({ length: count + traps }, () => Math.random()))
 }
 
-export default function GlitchMatrix() {
+export default function GlitchMatrix({ onExit }: { onExit: () => void }) {
   const [mode, setMode] = useState<Mode>('classic')
   const [level, setLevel] = useState(1)
   const [board, setBoard] = useState(() => draw(1))
@@ -33,7 +33,7 @@ export default function GlitchMatrix() {
   const [phase, setPhase] = useState<keyof typeof labels | 'intro' | 'over'>('intro')
   const [step, setStep] = useState(0)
   const grid = useRef<HTMLDivElement>(null)
-  const { sound: enabled, reducedMotion } = useSettings()
+  const { reducedMotion } = useSettings()
   const reduced = useReducedMotion() || reducedMotion
   const [round, setRound] = useState(0)
   const [hint, setHint] = useState(false)
@@ -79,9 +79,7 @@ export default function GlitchMatrix() {
       }
       tl.eventCallback('onComplete', () => setPhase('recall'))
       if (!reduced) {
-        tl.to(el, { clipPath: 'inset(14% 0 19%)', skewX: -7,
-          filter: 'drop-shadow(7px 0 #06b6d4) drop-shadow(-7px 0 #d946ef)', duration: 0.14 })
-          .to(el, { clipPath: 'inset(0%)', skewX: 0, filter: 'none', duration: 0.14 })
+        tl.to(el, { scale: 0.95, duration: 0.14 }).to(el, { scale: 1, duration: 0.14 })
       } else tl.to(el, { opacity: 0.8, duration: 0.2 })
       if (board.rotate && !reduced) tl.to(el, { rotation: 90, duration: 0.65, ease: 'power2.inOut' })
     })
@@ -125,31 +123,23 @@ export default function GlitchMatrix() {
     }
   }
 
-  return <main className="matrix" data-paused={paused} data-reduced={!!reduced}>
-    <button className="sound" disabled={paused || phase === 'over'}
-      onClick={() => updateSettings({ sound: !enabled })} aria-label={enabled ? 'Sesi kapat' : 'Sesi aç'}>
-      {enabled ? <Volume2/> : <VolumeX/>}
-    </button>
-    {phase === 'intro' ? <section>
-      <Home/>
-      <div className="matrix-mark" aria-hidden="true">{Array.from({length: 9}, (_, i) => <i key={i}/>)}</div>
-      <h1 lang="en">Glitch <em>Matrix</em></h1>
-      <p>Yanan kareleri ezberle. Izgara kapandığında aynı kareleri seç.</p>
-      <div className="modes">
-        {(['classic','ordered'] as const).map(m => <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
-          {m === 'classic' ? 'Klasik' : 'Sıralı'}
-          <small>Rekor · {readRecord(recordKey(m)) || '—'}</small>
-        </button>)}
-      </div>
-      <p>{ordered ? 'Kareleri yandıkları sırayla seç.' : 'Kareleri istediğin sırayla seç.'}</p>
-      <button className="launch" onClick={start}><Play fill="currentColor"/>Sisteme Bağlan</button>
-    </section> : phase === 'over' ? <ResultScreen {...result} score={score}
+  if (phase === 'intro') return <GameMenu game="glitch-matrix" record={readRecord(recordKey(mode))}
+    onStart={start} onExit={onExit}>
+    <Choice<Mode> label="Mod ve seviye rekoru" value={mode} onChange={setMode} options={[
+      ['classic', 'Klasik (' + readRecord(recordKey('classic')) + ')'],
+      ['ordered', 'Sıralı (' + readRecord(recordKey('ordered')) + ')'],
+    ]}/>
+    <p>{ordered ? 'Kareleri gösterildikleri sırayla seç.' : 'Kareleri istediğin sırayla seç.'}</p>
+  </GameMenu>
+
+  return <main className="matrix" lang="tr" style={theme('glitch-matrix')} data-paused={paused} data-reduced={!!reduced}>
+    {phase === 'over' ? <ResultScreen {...result} score={score} recordLabel="En iyi seviye"
       stats={{ Seviye: level, Doğruluk: '%' + Math.round(100 * hits / (hits + 3)) }}
-      onRestart={start} onExit={exit}/> : <>
-      <PauseControl key={round} onPause={pause} onRestart={start} onExit={exit}/>
+      onRestart={start} onExit={onExit}/> : <>
+      <PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>
       <section className="round" inert={paused}>
         <div className="meter">
-          <span>Seviye <b>{level}</b></span><span>Skor <b>{score}</b></span>
+          <span>Seviye <b>{level}</b></span><span>Puan <b>{score}</b></span>
           <span aria-label={lives + ' can'}>{[1,2,3].map(n => <Heart key={n} size={19} fill={n <= lives ? 'currentColor' : 'none'}/>)}</span>
         </div>
         <h2 aria-live="polite">{labels[phase]}</h2>
@@ -161,27 +151,26 @@ export default function GlitchMatrix() {
               const hit = found.includes(i)
               const miss = mistakes.includes(i) && !hit
               return <button key={i} aria-label={'Kare ' + (i + 1)} disabled={phase !== 'recall'}
-                data-flip={hit || miss} className={lit || hit ? 'lit' : trap || miss ? 'danger' : ''}
+                data-picked={hit || miss} className={lit || hit ? 'lit' : trap || miss ? 'danger' : ''}
                 onPointerDown={e => {
                   if (e.isPrimary && e.button === 0 && matchMedia('(pointer: coarse)').matches) choose(i)
                 }}
                 onClick={e => {
                   if (!e.detail || !matchMedia('(pointer: coarse)').matches) choose(i)
                 }}>
-                {hit ? <Check style={{transform: reduced ? undefined : 'scaleX(-1)'}}/> : (trap || miss) && <X/>}
+                {hit ? <Check/> : (trap || miss) && <X/>}
               </button>
             })}
           </div>
           {phase === 'won' && !reduced && <div className="matrix-sparks" aria-hidden="true">
             {Array.from({ length: 24 }, (_, i) => <i key={i} style={{ rotate: i * 15 + 'deg' }}/>)}
           </div>}
-          {!reduced && mistakes.length > 0 && <div key={mistakes.length} className="noise"/>}
         </div>
         <div className="meter">
           <span>{ordered ? 'Sıralı' : 'Klasik'} · {phase === 'watch' && ordered ? step + 1 : found.length}/{board.count}</span>
           <span>Kombo {combo} ×{multiplier(combo)}</span>
         </div>
-        <div className="hints">{hint && level === 1 && (ordered ? 'Yanma sırasını takip et.' : 'Mavi kareleri hatırla.')}{board.traps > 0 && 'Kırmızıdan kaçın'} {board.rotate && <><RotateCw size={16}/> 90° sağa</>}</div>
+        <div className="hints">{hint && level === 1 && (ordered ? 'Karelerin sırasını hatırla.' : 'Beyaz kareleri hatırla.')}{board.traps > 0 && 'Çarpılı karelerden kaç.'} {board.rotate && <><RotateCw size={16}/> 90° sağa</>}</div>
       </section>
     </>}
   </main>

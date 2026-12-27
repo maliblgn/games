@@ -13,12 +13,13 @@ export function plan(random: () => number) {
 }
 
 export function resolve(match: Match, shots: Shots, signal: number | null) {
-  const pressed: Player = shots[0] !== null ? 0 : 1
-  const time = shots[pressed]
-  if (time === null) return null
-  const tie = shots[0] !== null && shots[1] !== null
+  if (shots[0] === null && shots[1] === null) return null
   const early = signal === null
-  const winner: Player | null = tie ? null : early ? (pressed === 0 ? 1 : 0) : pressed
+  // Shots landing in one frame still carry their own times, so compare what the players will read.
+  const reaction = (shot: number | null) => shot === null ? Infinity : Math.round(shot - (signal ?? 0))
+  const gap = reaction(shots[0]) - reaction(shots[1])
+  const pressed: Player = gap <= 0 ? 0 : 1
+  const winner: Player | null = gap === 0 ? null : early ? (pressed === 0 ? 1 : 0) : pressed
   const scores: Match['scores'] = [...match.scores]
   const times: Match['times'] = [...match.times]
   if (winner !== null) scores[winner]++

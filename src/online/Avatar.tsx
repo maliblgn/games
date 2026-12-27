@@ -1,7 +1,7 @@
 import { Cat, Crown, Gamepad2, Ghost, Rocket, Zap } from 'lucide-react'
 
 export const icons = { gamepad: Gamepad2, ghost: Ghost, rocket: Rocket, cat: Cat, zap: Zap, crown: Crown }
-export const colors = { cyan: '#68f6ff', violet: '#cba3ff', lime: '#c0ff49', amber: '#ffd77c', rose: '#ff7d9b', blue: '#6aa8ff' }
+export const colors = { cyan: '#0b87a3', violet: '#7a4fc9', lime: '#5b8a10', amber: '#c47a00', rose: '#d0315f', blue: '#1f4fd1' }
 
 export function Avatar({ value, size = 22 }: { value: string, size?: number }) {
   const [icon, color] = value.split('-')

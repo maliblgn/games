@@ -50,8 +50,9 @@ export function play(canvas: HTMLCanvasElement, options: Options, finish: (resul
     elapsed += dt
     const events: Event[] = []
     const targets = state.paddles.map((p, i) => {
-      const up = keys.has(i ? 'ArrowUp' : 'KeyW')
-      const down = keys.has(i ? 'ArrowDown' : 'KeyS')
+      const alone = options.mode !== 'İki kişi'
+      const up = keys.has(i ? 'ArrowUp' : 'KeyW') || (alone && !i && keys.has('ArrowUp'))
+      const down = keys.has(i ? 'ArrowDown' : 'KeyS') || (alone && !i && keys.has('ArrowDown'))
       return p.y + (Number(down) - Number(up)) * height
     })
     for (const touch of touches.values()) targets[touch.side] = touch.y

@@ -1,6 +1,10 @@
 # Neon Salon
 
-Salonda (`#/`) karta tıklayın, 1-8 tuşlarından birine basın ya da ok tuşlarıyla seçip Enter'a basın. Oyunların giriş ve sonuç ekranlarından Ana ekran düğmesi veya Esc ile salona dönebilirsiniz. Tarayıcının geri tuşu önceki adrese döner.
+Tarayıcıda oynanan on üç kısa oyun: sekizi tek kişilik, beşi iki kişilik.
+
+Ana ekranda (`#/`) bir afişe tıklayın ya da ok tuşlarıyla seçip Enter'a basın. Rakam tuşları afişleri ekrandaki sırayla açar. Son oynadığınız oyun büyük afişe geçer. Oyunların giriş ve sonuç ekranlarından Ana ekran düğmesi veya Esc ile dönebilirsiniz.
+
+Görünüm kuralları `DESIGN.md`, oyunların adları ve renkleri `src/games/catalog.ts` dosyasındadır.
 
 ## Çalıştırma
 
@@ -8,13 +12,13 @@ Node.js 22.12+ ve npm ile proje kökünde `npm ci`, ardından `npm run dev` çal
 
 ## Gravity Type (`#/gravity-type`)
 
-Dili seçin ve Enter'a basın veya Başla'ya tıklayın. İlk harf hedefi kilitler. Kelimeyi tamamlayarak kapsülü patlatın. Esc veya Backspace kilidi bırakır. Yanlış harf komboyu sıfırlar. Kaçan her kapsül bir can götürür ve komboyu bozar. Üç can bitince Enter ile yeniden oynayın.
+Dili seçin ve Enter'a basın veya Başla'ya tıklayın. İlk harf hedefi kilitler. Kelimeyi tamamlayarak kapsülü patlatın. Backspace kilidi bırakır, Esc oyunu duraklatır. Yanlış harf komboyu sıfırlar. Kaçan her kapsül bir can götürür ve komboyu bozar. Üç can bitince Enter ile yeniden oynayın.
 
 Puan, harf sayısı × 10 × kombo × risk olarak hesaplanır ve en yakın tam sayıya yuvarlanır. Kombo çarpanı ×1 ile başlar, her kelimede 0,25 artarak ×3'e ulaşır. Kapsül alt kenara yaklaştıkça risk ×1'den ×3'e çıkar. WPM, tamamlanan kelimelerdeki her beş harfi bir kelime sayar. Rekor bu tarayıcıda saklanır.
 
 ## Glitch Matrix (`#/glitch-matrix`)
 
-Turkuaz kareleri izleyin. “VERİYİ GERİ YÜKLE” yazısı gelince karelere tıklayın veya dokunun. Klasik modda sıra serbesttir. Sıralı modda kareleri yandıkları sırayla seçin. Sekme arka plandayken gözlem süresi durur.
+Yanan kareleri izleyin. Izgara kapanınca karelere tıklayın veya dokunun. Klasik modda sıra serbesttir. Sıralı modda kareleri yandıkları sırayla seçin. Sekme arka plandayken gözlem süresi durur.
 
 - Izgara 3×3 başlar, 3, 5 ve 8. seviyelerde birer sıra ve sütun büyür. Hedef sayısı üçten başlar ve her seviyede bir artar, en fazla ızgaranın yarısına ulaşır.
 - Gösterim süresi 1600 ms ile başlar ve her seviyede 100 ms kısalarak 700 ms'ye iner. Sıralı modda bu süre her kare için geçerlidir.
@@ -25,7 +29,7 @@ Turkuaz kareleri izleyin. “VERİYİ GERİ YÜKLE” yazısı gelince karelere 
 
 ## Orbit Pulse (`#/orbit-pulse`)
 
-Küre yörüngede dönerken Space'e basın, tıklayın ya da dokunun. Sıradaki çemberin parlayan yayına denk gelirse yerleşir; yayın ortası "Mükemmel" sayılır. Iskalamak oyunu bitirir. Skor 10'dan sonra dikenlerden kaçın.
+Küre yörüngede dönerken Space'e basın, tıklayın ya da dokunun. Sıradaki çemberin renkli yayına denk gelirse yerleşir; yayın ortası "Mükemmel" sayılır. Iskalamak oyunu bitirir. Skor 10'dan sonra dikenlerden kaçın.
 
 ## Atılım (`#/atilim`)
 
@@ -37,7 +41,7 @@ Küre yörüngede dönerken Space'e basın, tıklayın ya da dokunun. Sıradaki 
 
 ## Balyoz (`#/balyoz`)
 
-Hareket ettikçe zincirli top savrulur. Top yalnız hızlıyken (parlarken) düşmanı ezer; ağır düşman daha yüksek hız ister. Üç canınız var.
+Hareket ettikçe zincirli top savrulur. Top yalnız hızlıyken düşmanı ezer; ağır düşman daha yüksek hız ister. Üç canınız var.
 
 ## Ayna (`#/ayna`)
 

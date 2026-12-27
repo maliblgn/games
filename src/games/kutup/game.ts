@@ -1,7 +1,8 @@
+import { catalog } from '../catalog'
 import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
 import { advance, initial, nextObstacle, radius, step, width, type Obstacle, type Orb, type Run } from './rules'
-import { draw } from './render'
+import { amber, draw } from './render'
 
 export type Particle = { x: number, y: number, vx: number, vy: number, life: number, color: string }
 
@@ -39,7 +40,7 @@ export function play(canvas: HTMLCanvasElement, finish: (run: Run) => void) {
   function flip() {
     if (paused || document.hidden || run.dead) return
     run = { ...run, pole: run.pole === 1 ? -1 : 1 }
-    burst('#ffffff', 7)
+    burst(catalog.kutup.main, 7)
   }
 
   function pointer(event: PointerEvent) {
@@ -70,13 +71,13 @@ export function play(canvas: HTMLCanvasElement, finish: (run: Run) => void) {
       sound('score')
       vibrate('hit')
       orbs = orbs.filter(o => o !== next.picked)
-      burst('#ffe576', 16)
+      burst(amber, 16)
       shake = 0.06
     }
     if (run.dead) {
       sound('error')
       vibrate('error')
-      burst('#ff546e', 32)
+      burst(catalog.kutup.counter, 32)
       shake = 0.16
     }
     const behind = run.distance - canvas.clientHeight / scale()

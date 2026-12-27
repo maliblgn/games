@@ -1,4 +1,4 @@
-﻿import { sound, vibrate } from '../../shared/feedback'
+import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
 import Matter from 'matter-js'
 import { chooseWord, difficulty, letter, placeCapsule, points, risk, typeKey, type Language, type Lock, type Placement } from './rules'
@@ -92,11 +92,6 @@ export function play(field: HTMLElement, lang: Language,
 
   function keydown(event: KeyboardEvent) {
     if (paused || event.key === 'Escape' || event.ctrlKey || event.metaKey || event.altKey || event.repeat || document.hidden || !stats.lives) return
-    // Reserve P for pause unless it types the next letter of a live word.
-    if (event.key.toLowerCase() === 'p') {
-      if (lock ? lock.word[lock.typed] !== 'p' : !items.some(item => item.word.startsWith('p'))) return
-      event.stopPropagation()
-    }
     if (event.key === 'Backspace') event.preventDefault()
     press(event.key)
   }
@@ -110,7 +105,7 @@ export function play(field: HTMLElement, lang: Language,
       sound('error')
       stats.combo = 0
       const target = items.find(i => i.word === lock?.word)
-      target?.node.animate({ translate: reduced || touch ? ['0'] : ['0', '-7px', '7px', '-4px', '0'], color: ['#ff4b91', '#fff'] }, 190)
+      target?.node.animate({ translate: reduced || touch ? ['0'] : ['0', '-7px', '7px', '-4px', '0'], backgroundColor: ['var(--main)', 'var(--counter)'] }, 190)
     }
     if (result.lock && !result.mistake) sound('hit')
     if (result.popped) {

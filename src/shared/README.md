@@ -8,7 +8,15 @@
 
 ## Ekranlar
 
-`screens.tsx` bileşenlerini oyunun kapsayıcısında gösterin. Rengi `--salon-accent`, düğme yerini oyun stilinde `.salon-pause` ile ayarlayabilirsiniz.
+Açılış ekranı `GameMenu`'dür. Adı, açıklamayı, tuşları ve afişi `src/games/catalog.ts` ile `Poster.tsx`'ten alır. Enter başlatır, Esc çıkar.
+
+```tsx
+<GameMenu game="atilim" record={readRecord(recordKey)} onStart={start} onExit={onExit}>
+  <Choice label="Mod" value={mode} options={[['classic', 'Klasik'], ['ordered', 'Sıralı']]} onChange={setMode}/>
+</GameMenu>
+```
+
+`screens.tsx` bileşenlerini oyunun kapsayıcısında gösterin. Renkleri `style={theme('oyun-adı')}` ile, düğme yerini oyun stilinde `.salon-pause` ile ayarlayabilirsiniz.
 
 ```tsx
 <PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>
@@ -16,6 +24,6 @@
   stats={{ 'En uzun zincir': best }} onRestart={start} onExit={onExit}/>
 ```
 
-İlkini yalnızca tur sürerken, ikincisini tur bitince gösterin. Her yeniden başlatmada `round` değerini artırın. Sabit bir `pause(paused: boolean)` işlevi verin. Duraklatırken döngüyü, sayaçları ve girdileri durdurun, devam ederken zaman farkını sıfırlayın. Bileşen Esc, P, sekme gizleme ve 3-2-1 sayımını yönetir. Oyun sırasında ayrıca Esc ile çıkış dinlemeyin.
+İlkini yalnızca tur sürerken, ikincisini tur bitince gösterin. Her yeniden başlatmada `round` değerini artırın. Sabit bir `pause(paused: boolean)` işlevi verin. Duraklatırken döngüyü, sayaçları ve girdileri durdurun, devam ederken zaman farkını sıfırlayın. Bileşen Esc, P, sekme gizleme, ses düğmesi ve 3-2-1 sayımını yönetir. Harf yazılan oyunlarda `letterKey={false}` verin; P o zaman duraklatmaz. Sonuç ekranları Enter ile tekrar oynatır, Esc ile çıkar; oyunlarda bu tuşları ayrıca dinlemeyin.
 
 İki kişilik oyunlarda sonuç için `<VersusResult winner="1. oyuncu kazandı" stats={...} onRestart={start} onExit={onExit}/>` kullanın; rekor tutulmaz.
