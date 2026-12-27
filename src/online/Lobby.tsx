@@ -1,11 +1,14 @@
 import { type ComponentType, type FormEvent, lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Copy } from 'lucide-react'
+import { ArrowLeft, Copy, Share2 } from 'lucide-react'
 import { useMember } from './AuthGate'
 import { info, theme } from '../games/catalog'
 import { Stage } from '../stage/Stage'
 import { supabase } from './client'
 import { type Link, type OnlineGame, type Room, roomError } from './rooms'
 import { connect } from './transport'
+import { leave, useBack } from '../shared/back'
+import { copyText, isTouch } from '../shared/device'
+import { useAwake } from '../shared/wake'
 
 const games: Record<OnlineGame, { Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
   'tug-of-type': {
@@ -105,19 +108,14 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
     else location.hash = `/oda/${game}/${typed}`
   }
 
-  function leave() {
-    if (room) supabase.rpc('leave_room', { p_room: room.id }).then()
-    location.hash = '/'
-  }
-
   useEffect(() => {
     if (room) return
-    function escape(event: KeyboardEvent) { if (event.key === 'Escape') location.hash = '/' }
+    function escape(event: KeyboardEvent) { if (event.key === 'Escape') leave('#/') }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [room])
 
-  if (room) return <Table key={room.id} room={room} onExit={leave}/>
+  if (room) return <Table key={room.id} room={room} onExit={() => leave('#/')}/>
 
   return <div className="lobby" style={theme(game)}><Stage game={game} curtain/><main className="page" data-curtain>
     <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
@@ -134,7 +132,8 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
       <button className="btn" disabled={busy} onClick={create}>Arkadaşın için oda kur</button>
       <form onSubmit={join}>
         <input aria-label="Oda kodu" placeholder="Oda kodu" value={typed} maxLength={5} spellCheck={false}
-          autoCapitalize="characters" onChange={e => setTyped(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}/>
+          autoCapitalize="characters" autoCorrect="off" autoComplete="off" inputMode="text" enterKeyHint="go"
+          onChange={e => setTyped(e.target.value.toUpperCase().replace(/İ/g, 'I').replace(/[^A-Z0-9]/g, ''))}/>
         <button className="btn" disabled={typed.length !== 5}>Katıl</button>
       </form>
       <a className="btn" href={'#/' + game}>{info(game).modes?.includes('karşı') ? 'Aynı cihazda ya da tek başına oyna' : 'Aynı cihazda oyna'}</a>
@@ -199,14 +198,21 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
     if (!room.public || rival) return
     const timer = setTimeout(() => {
       again = room.game
-      void supabase.rpc('leave_room', { p_room: room.id }).then()
-      location.hash = '/oda/' + room.game
+      leave('#/oda/' + room.game)
     }, 12000)
     return () => clearTimeout(timer)
   }, [room, rival])
 
+  // Going back must not throw a running match away: the first press only asks.
+  const [asking, setAsking] = useState(false)
+  useBack(() => !rival || asking ? onExit() : setAsking(true), !asking)
+  useAwake(!!rival)
+  // The table closes on every way out, the browser's own back included.
+  useEffect(() => () => void supabase.rpc('leave_room', { p_room: room.id }).then(), [room.id])
+
   const invite = `${location.origin}/#/oda/${room.game}/${room.code}`
   const { Game } = games[room.game]
+  const canShare = isTouch() && 'share' in navigator
 
   if (!rival && room.public) return <div className="lobby" style={theme(room.game)}><Stage game={room.game} curtain/><main className="page" data-curtain>
     <h1 className="title">{info(room.game).name}</h1>
@@ -218,7 +224,11 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
     <h1 className="title">{info(room.game).name}</h1>
     <p>Oda kodu</p>
     <strong className="room-code">{room.code}</strong>
-    <button className="btn btn-main" onClick={() => navigator.clipboard.writeText(invite).then(() => setCopied(true), () => setCopied(false))}>
+    {canShare && <button className="btn btn-main" onClick={() => {
+      // Closing the share sheet rejects too; nothing went wrong then.
+      navigator.share({ text: `${info(room.game).name} oynayalım mı? Oda kodu: ${room.code}`, url: invite }).catch(() => {})
+    }}><Share2 size={18}/> Daveti paylaş</button>}
+    <button className={canShare ? 'btn' : 'btn btn-main'} onClick={() => copyText(invite).then(setCopied)}>
       <Copy size={16}/> {copied ? 'Kopyalandı' : 'Davet linkini kopyala'}
     </button>
     <p className="hint">{invite}</p>
@@ -236,6 +246,12 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
   }
   return <>
     <Suspense fallback={null}><Game key={rival.id} link={{ ...link, roomId: room.id, side, names, report }} onExit={onExit}/></Suspense>
+    {asking && <div className="salon-overlay"><section className="salon-panel" role="dialog" aria-label="Odadan çık">
+      <h2>Odadan çıkılsın mı?</h2>
+      <p>Maç sürüyor. Çıkarsan yarıda kalır.</p>
+      <button className="btn btn-main" onClick={() => setAsking(false)}>Maça dön</button>
+      <button className="btn" onClick={onExit}>Odadan çık</button>
+    </section></div>}
     {!here && <p className="room-lost" role="status">Rakip ayrıldı ya da bağlantısı koptu.</p>}
   </>
 }

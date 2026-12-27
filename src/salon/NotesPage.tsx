@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, Copy, Undo2 } from 'lucide-react'
 import { info, isGame } from '../games/catalog'
 import { supabase } from '../online/client'
+import { copyText } from '../shared/device'
 import { moods } from '../shared/HowWasIt'
 import './salon.css'
 
@@ -38,8 +39,8 @@ export default function NotesPage() {
   const games = [...new Set(all.map(n => n.game))].map(id => ({ id, count: all.filter(n => n.game === id).length })).sort((a, b) => b.count - a.count)
   const shown = all.filter(n => !game || n.game === game)
   const written = shown.filter(n => n.note)
-  const copy = () => navigator.clipboard.writeText(written.map(n => `${name(n.game)} | ${moods[n.mood - 1][1]} | ${n.act}. perde | ${n.touch ? 'telefon' : 'bilgisayar'} | ${n.note.replace(/\s+/g, ' ')}`).join('\n'))
-    .then(() => setCopied(true), () => setCopied(false))
+  const copy = () => copyText(written.map(n => `${name(n.game)} | ${moods[n.mood - 1][1]} | ${n.act}. perde | ${n.touch ? 'telefon' : 'bilgisayar'} | ${n.note.replace(/\s+/g, ' ')}`).join('\n'))
+    .then(setCopied)
 
   return <main className="playbill">
     <header>

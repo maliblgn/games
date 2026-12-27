@@ -3,6 +3,7 @@ import { LogIn } from 'lucide-react'
 import { deleteAccount, logout, saveAvatar } from './account'
 import { Privacy, useAccount } from './AuthGate'
 import type { Profile } from './account'
+import { openDialog } from '../shared/back'
 import { Avatar, colors, icons } from './Avatar'
 
 export function AccountMenu() {
@@ -28,7 +29,7 @@ function Member({ profile, setProfile }: { profile: Profile, setProfile: (profil
   }
 
   return <>
-    <button className="btn account-button" onClick={() => dialog.current?.showModal()}>
+    <button className="btn account-button" onClick={() => openDialog(dialog.current)}>
       <Avatar value={profile.avatar}/> <span>{profile.username}</span>
     </button>
     <dialog ref={dialog} className="sheet-dialog" aria-labelledby="account-title" onClose={() => setNotice('')}>

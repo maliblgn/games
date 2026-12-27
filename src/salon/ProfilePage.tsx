@@ -3,6 +3,7 @@ import { ArrowLeft, Lock } from 'lucide-react'
 import { info, isGame } from '../games/catalog'
 import { Avatar } from '../online/Avatar'
 import { supabase } from '../online/client'
+import { leave } from '../shared/back'
 import { all, describe } from './achievements'
 import { frames, ticketsFor } from './salon'
 import './salon.css'
@@ -32,7 +33,7 @@ export default function ProfilePage({ username }: { username: string }) {
     return () => { current = false }
   }, [username])
   useEffect(() => {
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') location.hash = '/' }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') leave('#/') }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [])
@@ -103,7 +104,7 @@ export default function ProfilePage({ username }: { username: string }) {
       <section className="page-block">
         <h2>Takip ettiklerin</h2>
         <form onSubmit={event => { event.preventDefault(); if (search) location.hash = '/profil/' + search }}>
-          <input aria-label="Kullanıcı adı" placeholder="Kullanıcı adı" value={search} maxLength={16} autoCapitalize="none" spellCheck={false}
+          <input aria-label="Kullanıcı adı" placeholder="Kullanıcı adı" value={search} maxLength={16} autoCapitalize="none" autoCorrect="off" autoComplete="off" enterKeyHint="search" spellCheck={false}
             onChange={e => setSearch(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}/>
           <button className="btn" disabled={search.length < 3}>Oyuncu bul</button>
         </form>
