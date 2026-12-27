@@ -140,6 +140,8 @@ export function Hub() {
       {([['sound', 'Ses'], ['music', 'Müzik'], ['vibration', 'Titreşim'], ['reducedMotion', 'Hareketi azalt']] as const).map(([name, label]) =>
         <label key={name}>{label}<input type="checkbox" role="switch" checked={settings[name]}
           onChange={e => updateSettings({ [name]: e.target.checked })}/></label>)}
+      <label>Görüntü<select value={settings.picture} onChange={e => updateSettings({ picture: e.target.value as typeof settings.picture })}>
+        <option value="auto">Otomatik</option><option value="full">Tam</option><option value="light">Hafif</option></select></label>
       <button className="btn danger" onClick={() => {
         if (!window.confirm('Bu cihazdaki bütün rekorlar silinsin mi? Bu işlem geri alınamaz.')) return
         setNotice(resetRecords() ? 'Rekorlar sıfırlandı.' : 'Kalıcı kayıtlar silinemedi.')

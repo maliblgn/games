@@ -81,3 +81,4 @@
   .box { margin-bottom:2px; }
 }
 @media (prefers-reduced-motion:reduce) { .bill > *, .hub[data-wide=true] .boxes { animation:none; } }
+.sheet-dialog select { min-height:44px; padding:0 10px; border:2px solid var(--ink); border-radius:10px; background:#fffdf6; color:inherit; font:inherit; }

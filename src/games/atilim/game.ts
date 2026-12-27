@@ -1,5 +1,6 @@
 import type { Engine, Host } from '../../shared/Solo'
 import { createActs } from '../../shared/acts'
+import { pixelRatio } from '../../shared/quality'
 import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
 import { drawScraps, moveScraps, tear, type Scrap } from '../../stage/paper'
@@ -38,6 +39,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
   let freeze = 0
   let shake = 0
   let frame = 0
+  let ratio = 0
   let paused = true
   let last = 0
   // One finger at a time: hold, drag to aim, lift to dash.
@@ -45,14 +47,18 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
   const range = () => 280 + taken.range * 55
   const reach = () => radius + 4 + taken.wing * 7
 
+  function rescale() {
+    ratio = pixelRatio()
+    canvas.width = canvas.clientWidth * ratio
+    canvas.height = canvas.clientHeight * ratio
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+  }
+
   function resize() {
     view = arena(canvas.clientWidth, canvas.clientHeight, touch.matches)
     width = view.width
     height = view.height
-    const ratio = Math.min(window.devicePixelRatio, 2)
-    canvas.width = canvas.clientWidth * ratio
-    canvas.height = canvas.clientHeight * ratio
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    rescale()
     function constrain(p: Point) {
       p.x = clamp(p.x, radius, width - radius)
       p.y = clamp(p.y, radius, height - radius)
@@ -286,6 +292,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
     if (press) press.held += dt
     update(dt * (press ? timeScale(press.held, !stats.cooldown && !dash) : 1))
     follow()
+    if (ratio !== pixelRatio()) rescale()
     draw(ctx, {
       ...view, player, end: endpoint(player, aim, width, height, range()), trail: dash?.from,
       stats, time, enemies, gems, scraps, wing: 1 + taken.wing * 0.22, shield, shake: motion.matches ? 0 : shake, aiming: !!press?.aimed,

@@ -7,6 +7,7 @@ const defaults = {
   music: true,
   vibration: true,
   reducedMotion: false,
+  picture: 'auto' as 'auto' | 'full' | 'light',
 }
 type Settings = typeof defaults
 
@@ -14,7 +15,8 @@ function load() {
   const result = { ...defaults }
   try {
     const stored = JSON.parse(read(key) ?? '{}')
-    for (const name of Object.keys(defaults) as (keyof Settings)[]) {
+    if (['full', 'light'].includes(stored?.picture)) result.picture = stored.picture
+    for (const name of ['sound', 'music', 'vibration', 'reducedMotion'] as const) {
       if (typeof stored?.[name] === 'boolean') result[name] = stored[name]
     }
   } catch { /* Ignore malformed preferences. */ }

@@ -1,4 +1,5 @@
 import { createLoop } from '../../shared/loop'
+import { pixelRatio } from '../../shared/quality'
 import { paper } from '../../stage/paper'
 import { face } from '../../shared/canvas'
 import { catalog } from '../catalog'
@@ -203,7 +204,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       bodies: { position: Matter.Vector }[], sparks: Spark[], reduced: boolean
     }) {
     const w = canvas.clientWidth, h = canvas.clientHeight
-    const ratio = Math.min(devicePixelRatio, 2)
+    const ratio = pixelRatio()
     if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
       canvas.width = Math.round(w * ratio)
       canvas.height = Math.round(h * ratio)

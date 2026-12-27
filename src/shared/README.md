@@ -29,6 +29,7 @@ Her tek kişilik oyun `Solo.tsx` kabuğunda çalışır. Menü, sahne, can ve pu
 
 ## Diğer
 
+- `quality.ts`: yavaş cihazda görüntüyü kademeli hafifletir. Canvas oranını `devicePixelRatio` yerine `pixelRatio()` ile al ve her karede yokla; oran değişince yalnız canvas'ın piksel sayısı değişir, oyun ölçüsü değişmez. `createLoop` bunu kendisi yapar.
 - `feedback.ts`: `sound('start' | 'hit' | 'error' | 'score' | 'end' | 'record')`, `vibrate('hit' | 'error')`. Ayarı kendileri kontrol eder.
 - `records.ts`: Rekor anahtarı `<oyun>:record`; kaydı kabuk yapar.
 - `screens.tsx`: iki kişilik oyunlarda `PauseControl` ve `VersusResult`.
