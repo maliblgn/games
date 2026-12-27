@@ -1,11 +1,12 @@
 import { flushSync } from 'react-dom'
-import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useState } from 'react'
+import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { info, isGame, theme, type GameId } from './games/catalog'
 import { Hub } from './hub/Hub'
-import { AuthGate } from './online/AuthGate'
+import { AuthGate, Members, useAccount } from './online/AuthGate'
 import { isOnline } from './online/rooms'
-import { reportScores } from './online/scores'
+import { GainNote } from './salon/GainNote'
+import { listenRuns, openDaily, setOwner } from './salon/salon'
 import { getSettings } from './shared/settings'
 import { brand } from './shared/Brand'
 import './style.css'
@@ -41,7 +42,9 @@ const screens: Record<GameId, Screen> = {
 }
 const Lobby = lazy(() => import('./online/Lobby'))
 const Leaderboard = lazy(() => import('./online/Leaderboard'))
-const exit = () => { location.hash = '/' }
+const Program = lazy(() => import('./salon/ProgramPage'))
+const ProfilePage = lazy(() => import('./salon/ProfilePage'))
+const exit = () => { location.hash = location.hash.startsWith('#/gunun/') ? '/program' : '/' }
 
 // A tab left open across a release asks for files that no longer exist. Reload once for the new ones.
 window.addEventListener('vite:preloadError', event => {
@@ -66,6 +69,12 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
+// Signed in: nothing left to do on the sign-in page.
+function Home() {
+  useEffect(() => { location.replace('#/') }, [])
+  return null
+}
+
 function App() {
   const [route, setRoute] = useState(location.hash)
   useEffect(() => {
@@ -80,22 +89,35 @@ function App() {
   }, [])
 
   const [, game, code] = route.match(/^#\/oda\/([a-z-]+)(?:\/([A-Z0-9]{5}))?$/) ?? []
-  const path = route.slice(2)
+  const [, daily] = route.match(/^#\/gunun\/([a-z-]+)$/) ?? []
+  const [, member] = route.match(/^#\/profil\/([a-z0-9_]+)$/) ?? []
+  const { status, profile } = useAccount()
+  setOwner(profile?.username ?? '')
+  const signedIn = useRef(false)
+  signedIn.current = status === 'member'
+  useEffect(() => listenRuns(() => signedIn.current), [])
+  const path = daily ?? route.slice(2)
   const id = game && isOnline(game) ? game : isGame(path) ? path : null
-  const name = id ? info(id).name : path === 'skorlar' ? 'Skor tabloları' : ''
+  // Set while rendering: the game reads its seed as soon as it starts.
+  const onProgramme = openDaily(daily && isGame(daily) ? daily : null)
+  const name = id ? info(id).name : member ?? { skorlar: 'Skor tabloları', program: 'Günün Programı', giris: 'Giriş' }[path] ?? ''
   useEffect(() => { document.title = name ? name + ' · ' + brand : brand }, [name])
 
   const loading = <main className="notice" style={id ? { ...theme(id), background: 'var(--field)', color: 'var(--on)' } : undefined}>
     <p role="status">Yükleniyor…</p></main>
-  if (game && isOnline(game)) return <Suspense fallback={loading}><Lobby key={game} game={game} code={code}/></Suspense>
-  if (path === 'skorlar') return <Suspense fallback={loading}><Leaderboard/></Suspense>
+  if (game && isOnline(game)) return <Suspense fallback={loading}><Members><Lobby key={game} game={game} code={code}/></Members></Suspense>
+  if (path === 'skorlar') return <Suspense fallback={loading}><Members><Leaderboard/></Members></Suspense>
+  if (path === 'program' || (daily && !onProgramme)) return <Suspense fallback={loading}><Program key={profile?.username ?? ''}/></Suspense>
+  if (member) return <Suspense fallback={loading}><Members><ProfilePage key={member} username={member}/></Members></Suspense>
+  if (path === 'giris') return <Members><Home/></Members>
   if (id) {
     const Game = screens[id]
-    return <Suspense fallback={loading}><Game onExit={exit}/></Suspense>
+    return <Suspense fallback={loading}><Game key={route} onExit={exit}/></Suspense>
   }
   return <Hub/>
 }
 
-reportScores()
+// Offline play. Skipped in development, where a cached page would hide changes.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })
 if (!location.hash) history.replaceState(null, '', '#/')
-createRoot(document.getElementById('root')!).render(<Boundary><AuthGate><App/></AuthGate></Boundary>)
+createRoot(document.getElementById('root')!).render(<Boundary><AuthGate><App/><GainNote/></AuthGate></Boundary>)
