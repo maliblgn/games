@@ -14,7 +14,7 @@ import './style.css'
 const recordKey = 'gravity-type:record'
 const exit = () => { location.hash = '/' }
 
-export function GravityType() {
+export default function GravityType() {
   const [lang, setLang] = useState<Language>('tr')
   const [round, setRound] = useState(0)
   const [stats, setStats] = useState(initial)

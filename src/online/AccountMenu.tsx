@@ -21,10 +21,10 @@ export function AccountMenu() {
   }
 
   return <>
-    <button className="account-button" onClick={() => dialog.current?.showModal()}>
+    <button className="btn account-button" onClick={() => dialog.current?.showModal()}>
       <Avatar value={profile.avatar}/> {profile.username}
     </button>
-    <dialog ref={dialog} className="account-dialog" aria-labelledby="account-title" onClose={() => setNotice('')}>
+    <dialog ref={dialog} className="sheet" aria-labelledby="account-title" onClose={() => setNotice('')}>
       <h2 id="account-title">{profile.username}</h2>
       <div className="choices">
         {Object.keys(icons).map(name => <button key={name} aria-label={'Simge ' + name} aria-pressed={icon === name}
@@ -35,10 +35,10 @@ export function AccountMenu() {
           aria-pressed={color === name} onClick={() => choose(icon + '-' + name)}><i style={{ background: hex }}/></button>)}
       </div>
       <p role="status">{notice}</p>
-      <button onClick={logout}>Çıkış yap</button>
-      <button className="danger" onClick={remove}>Hesabı sil</button>
+      <button className="btn" onClick={logout}>Çıkış yap</button>
+      <button className="btn danger" onClick={remove}>Hesabı sil</button>
       <Privacy/>
-      <button onClick={() => dialog.current?.close()}>Kapat</button>
+      <button className="btn btn-main" onClick={() => dialog.current?.close()}>Kapat</button>
     </dialog>
   </>
 }

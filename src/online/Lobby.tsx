@@ -1,29 +1,26 @@
 import { type ComponentType, type FormEvent, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Copy } from 'lucide-react'
 import { useAccount } from './AuthGate'
+import { info, theme } from '../games/catalog'
+import { Poster } from '../games/Poster'
 import { supabase } from './client'
 import { type Link, type OnlineGame, type Room, roomError } from './rooms'
 import { connect } from './transport'
 
-const games: Record<OnlineGame, { name: string, Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
+const games: Record<OnlineGame, { Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
   'tug-of-type': {
-    name: 'Tug-of-Type',
     Game: lazy(() => import('../games/tug-of-type').then(m => ({ default: m.Online }))),
   },
   'quick-draw': {
-    name: 'Quick-Draw',
     Game: lazy(() => import('../games/quick-draw').then(m => ({ default: m.Online }))),
   },
   'lazer-hokeyi': {
-    name: 'Lazer Hokeyi',
     Game: lazy(() => import('../games/lazer-hokeyi').then(m => ({ default: m.Online }))),
   },
   'neon-sumo': {
-    name: 'Neon Sumo',
     Game: lazy(() => import('../games/neon-sumo').then(m => ({ default: m.Online }))),
   },
   'duvar-duellosu': {
-    name: 'Duvar Düellosu',
     Game: lazy(() => import('../games/duvar-duellosu').then(m => ({ default: m.Online }))),
   },
 }
@@ -82,20 +79,21 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
 
   if (room) return <Table key={room.id} room={room} onExit={leave}/>
 
-  return <main className="page">
+  return <div className="lobby" style={theme(game)}><main className="page">
     <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
-    <h1>{games[game].name}</h1>
+    <h1 className="title">{info(game).name}</h1>
+    <Poster game={game}/>
     {code && !error ? <p role="status">Odaya giriliyor…</p> : <>
-      <button className="primary" disabled={busy} onClick={create}>Oda kur</button>
+      <button className="btn btn-main" disabled={busy} onClick={create}>Oda kur</button>
       <form onSubmit={join}>
         <input aria-label="Oda kodu" placeholder="Oda kodu" value={typed} maxLength={5} spellCheck={false}
           autoCapitalize="characters" onChange={e => setTyped(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}/>
-        <button disabled={typed.length !== 5}>Katıl</button>
+        <button className="btn" disabled={typed.length !== 5}>Katıl</button>
       </form>
-      <a className="board-link" href={'#/' + game}>Aynı cihazda oyna</a>
+      <a className="btn" href={'#/' + game}>{info(game).modes?.includes('karşı') ? 'Aynı cihazda ya da tek başına oyna' : 'Aynı cihazda oyna'}</a>
     </>}
     <p className="error" role="alert">{error}</p>
-  </main>
+  </main></div>
 }
 
 function Table({ room, onExit }: { room: Room, onExit: () => void }) {
@@ -152,18 +150,18 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
   const invite = `${location.origin}/#/oda/${room.game}/${room.code}`
   const { Game } = games[room.game]
 
-  if (!rival) return <main className="page">
-    <h1>{games[room.game].name}</h1>
+  if (!rival) return <div className="lobby" style={theme(room.game)}><main className="page">
+    <h1 className="title">{info(room.game).name}</h1>
     <p>Oda kodu</p>
     <strong className="room-code">{room.code}</strong>
-    <button onClick={() => navigator.clipboard.writeText(invite).then(() => setCopied(true), () => setCopied(false))}>
+    <button className="btn btn-main" onClick={() => navigator.clipboard.writeText(invite).then(() => setCopied(true), () => setCopied(false))}>
       <Copy size={16}/> {copied ? 'Kopyalandı' : 'Davet linkini kopyala'}
     </button>
     <p className="hint">{invite}</p>
     {copied === false && <p role="alert">Kopyalanamadı. Linki elle seçip kopyala.</p>}
     <p role="status">{side ? 'Oda sahibi bekleniyor…' : 'Rakip bekleniyor…'}</p>
-    <button onClick={onExit}>Odadan çık</button>
-  </main>
+    <button className="btn" onClick={onExit}>Odadan çık</button>
+  </main></div>
 
   const names: [string, string] = side ? [rival.name, profile.username] : [profile.username, rival.name]
   // The database records a match only when both players name the same winner.

@@ -7,9 +7,10 @@ export type Result = Stats & { time: number }
 export type Enemy = Point & {
   size: number, warning: number, runner: boolean, target: Point | null
 }
-export type Spark = Point & { vx: number, vy: number, life: number }
+export type Spark = Point & { vx: number, vy: number, life: number, size: number, runner: boolean }
 type Dash = { from: Point, to: Point, elapsed: number, kills: number }
 const duration = 0.085
+export const shardLife = 0.42
 
 export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void) {
   const ctx = canvas.getContext('2d')!
@@ -127,13 +128,16 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     enemies.push({ x, y, size: 15, warning: 0.75, runner: runners && Math.random() < 0.32, target: null })
   }
 
-  function burst(p: Point) {
+  function burst(p: Enemy) {
     if (motion.matches || getSettings().reducedMotion) return
     shake = 0.12
-    for (let i = 0; i < 16; i++) {
-      const angle = Math.random() * Math.PI * 2
-      const speed = 70 + Math.random() * 260
-      sparks.push({ x: p.x, y: p.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 0.3 })
+    for (let i = 0; i < 9; i++) {
+      const angle = (i + Math.random()) * Math.PI * 2 / 9
+      const speed = 90 + Math.random() * 230
+      sparks.push({
+        x: p.x, y: p.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        life: shardLife, size: 6 + Math.random() * 8, runner: p.runner,
+      })
     }
   }
 

@@ -1,6 +1,7 @@
 import { createContext, type FormEvent, type ReactNode, useContext, useEffect, useState } from 'react'
 import { type Profile, login, logout, register, validate } from './account'
 import { supabase } from './client'
+import { read, write } from '../shared/storage'
 import './online.css'
 
 const Account = createContext<{ profile: Profile, setProfile: (profile: Profile) => void } | null>(null)
@@ -17,7 +18,7 @@ export function Privacy() {
 }
 
 function SignIn() {
-  const [creating, setCreating] = useState(true)
+  const [creating, setCreating] = useState(() => read('salon:member') === null)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -29,13 +30,16 @@ function SignIn() {
     if (invalid) return setError(invalid)
     setBusy(true)
     setError('')
-    setError(await (creating ? register : login)(username, password))
+    const problem = await (creating ? register : login)(username, password)
+    // Someone who has signed in here before most likely wants to do it again.
+    if (!problem) write('salon:member', '1')
+    setError(problem)
     setBusy(false)
   }
 
   return <main className="gate">
     <form onSubmit={submit}>
-      <h1>Neon <em>Salon</em></h1>
+      <h1 className="title">Neon Salon</h1>
       <nav>
         <button type="button" aria-pressed={creating} onClick={() => { setCreating(true); setError('') }}>Hesap oluştur</button>
         <button type="button" aria-pressed={!creating} onClick={() => { setCreating(false); setError('') }}>Giriş yap</button>
@@ -46,7 +50,7 @@ function SignIn() {
         autoComplete={creating ? 'new-password' : 'current-password'} maxLength={72} required/></label>
       {creating && <p className="hint">E-posta istemiyoruz; şifreni unutursan hesap kurtarılamaz.</p>}
       <p className="error" role="alert">{error}</p>
-      <button className="primary" disabled={busy}>{busy ? 'Bekle…' : creating ? 'Hesap oluştur' : 'Giriş yap'}</button>
+      <button className="btn btn-main" disabled={busy}>{busy ? 'Bekle…' : creating ? 'Hesap oluştur' : 'Giriş yap'}</button>
       <Privacy/>
     </form>
   </main>
@@ -84,8 +88,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return <main className="gate">
     {failed ? <div>
       <p>Sunucuya ulaşılamadı.</p>
-      <button onClick={() => setAttempt(n => n + 1)}>Tekrar dene</button>
-      <button onClick={logout}>Çıkış yap</button>
+      <button className="btn btn-main" onClick={() => setAttempt(n => n + 1)}>Tekrar dene</button>
+      <button className="btn" onClick={logout}>Çıkış yap</button>
     </div> : <p role="status">Yükleniyor…</p>}
   </main>
 }
