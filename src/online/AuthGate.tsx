@@ -49,18 +49,12 @@ function SignIn() {
     setBusy(false)
   }
 
-<<<<<<< HEAD
   return <main className="gate" style={theme('yanki')}>
     <Stage game="yanki" curtain/>
     <form onSubmit={submit} data-curtain>
       <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
       <h1 className="title">Oyuntu</h1>
       <p>Tek kişilik oyunlar hesapsız da açık. Hesap; skor tablosu, bilet, başarım ve çevrimiçi maç için.</p>
-=======
-  return <main className="gate">
-    <form onSubmit={submit}>
-      <h1 className="title">Oyuntu</h1>
->>>>>>> feat/tiyatro
       <nav>
         <button type="button" aria-pressed={creating} onClick={() => { setCreating(true); setError('') }}>Hesap oluştur</button>
         <button type="button" aria-pressed={!creating} onClick={() => { setCreating(false); setError('') }}>Giriş yap</button>
