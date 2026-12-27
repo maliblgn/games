@@ -40,7 +40,7 @@ export function Hub() {
   const cards = useRef<HTMLDivElement>(null)
   useEffect(() => {
     function key(event: KeyboardEvent) {
-      if (document.querySelector('dialog[open]') || (event.key === 'Enter' && event.target instanceof HTMLButtonElement)) return
+      if (document.querySelector('dialog[open]') || (event.key === 'Enter' && event.target instanceof Element && event.target.closest('a, button'))) return
       if (event.altKey || event.metaKey || event.ctrlKey || event.repeat) return
       const links = cards.current!.querySelectorAll('a')
       const index = Math.max(0, [...links].indexOf(document.activeElement as HTMLAnchorElement))

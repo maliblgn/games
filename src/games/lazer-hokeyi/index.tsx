@@ -66,7 +66,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
         </svg>
         <h1 className="lh-title">LAZER HOKEYİ</h1>
         <p>Hareket hâlindeyken vur, topa falso ver.<br/>7 gol atan kazanır.</p>
-        <div className="lh-guide"><b>Sol · W / S</b><b>Sağ · ↑ / ↓</b></div>
+        <div className="lh-guide">{mode === 'İki kişi' ? <><b>Sol · W / S</b><b>Sağ · ↑ / ↓</b></> : <b>W / S veya ↑ / ↓</b>}</div>
         <p>Dokunmatik ekranda kendi yarında sürükle.</p>
         <div className="lh-options" role="group" aria-label="Rakip">
           <button aria-pressed={mode === 'İki kişi'} onClick={() => setMode('İki kişi')}>İki kişi</button>

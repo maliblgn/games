@@ -1,35 +1,18 @@
-﻿import { sound } from '../../shared/feedback'
+import { sound } from '../../shared/feedback'
 import { readRecord, saveRecord } from '../../shared/records'
 import { PauseControl, ResultScreen } from '../../shared/screens'
+import { ScreenKeyboard } from '../../shared/ScreenKeyboard'
 import { useSettings } from '../../shared/settings'
 import { read, write } from '../../shared/storage'
 import { Home } from '../../hub/Home'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { initial, play } from './game'
-import { keyboard, multiplier, type Language } from './rules'
+import { multiplier, type Language } from './rules'
 import { Logo, Scenery } from './Scenery'
 import './style.css'
 
 const recordKey = 'gravity-type:record'
 const exit = () => { location.hash = '/' }
-
-function Keyboard({ lang, press }: { lang: Language; press: (key: string) => void }) {
-  function key(value: string, label: string) {
-    return <button key={value} onPointerDown={event => {
-      if (event.isPrimary && event.button === 0) press(value)
-    }} onClick={event => {
-      if (event.detail === 0) press(value)
-    }}>{label}</button>
-  }
-  return <div className="type-keys">
-    <div>
-      {keyboard[lang].map(row => <div key={row}>
-        {[...row].map(char => key(char, char.toLocaleUpperCase(lang)))}
-      </div>)}
-      {key('Backspace', lang === 'tr' ? 'Kilidi bırak' : 'Release lock')}
-    </div>
-  </div>
-}
 
 export function GravityType() {
   const [lang, setLang] = useState<Language>('tr')
@@ -93,7 +76,7 @@ export function GravityType() {
         GRAVITY TYPE
       </div>
       {playing ? <>
-        <PauseControl key={round} onPause={pause} onRestart={start} onExit={exit}/>
+        <PauseControl key={round} lang={lang} letterKey={false} onPause={pause} onRestart={start} onExit={exit}/>
         <span>{tr ? 'PUAN' : 'SCORE'} <strong>{stats.score}</strong></span>
         <span>{tr ? 'KOMBO' : 'COMBO'} {stats.combo} ×{multiplier(stats.combo)}</span>
         <span className="hearts" aria-label={String(stats.lives)}>{'♥'.repeat(stats.lives)}{'♡'.repeat(3 - stats.lives)}</span>
@@ -109,9 +92,9 @@ export function GravityType() {
       {hint && !stats.score && stats.lives === 3 && <div className="type-hint">
         {tr ? 'İlk harfle kilitlen, Backspace ile bırak.' : 'Type to lock on, Backspace to release.'}
       </div>}
-      <Keyboard lang={lang} press={key => engine.current?.press(key)}/>
-    </> : result ? <ResultScreen {...result} score={stats.score}
-      stats={{ 'En iyi kombo': stats.best, WPM: stats.wpm }} onRestart={start} onExit={exit}/> :
+      <ScreenKeyboard lang={lang} press={key => engine.current?.press(key)} extra={['Backspace', tr ? 'Kilidi bırak' : 'Release lock']}/>
+    </> : result ? <ResultScreen {...result} lang={lang} score={stats.score}
+      stats={tr ? { 'En iyi kombo': stats.best, 'Kelime/dk': stats.wpm } : { 'Best combo': stats.best, WPM: stats.wpm }} onRestart={start} onExit={exit}/> :
       <section className="absolute flex flex-col items-center text-center">
         <Logo />
         <p>{tr ? 'Kelimeleri yere düşmeden yaz!' : 'Type the words before they fall!'}</p>

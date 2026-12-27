@@ -1,4 +1,4 @@
-﻿import { sound } from '../../shared/feedback'
+import { sound } from '../../shared/feedback'
 import { readRecord, saveRecord } from '../../shared/records'
 import { PauseControl, ResultScreen } from '../../shared/screens'
 import { read, write } from '../../shared/storage'
@@ -20,6 +20,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
   const [best, setBest] = useState(() => ({ record: readRecord(recordKey), isNew: false }))
   const [round, setRound] = useState(0)
   const [hint, setHint] = useState(false)
+  const ended = useRef(0)
   const { sound: enabled, reducedMotion } = useSettings()
   const [paused, setPaused] = useState(false)
   const pause = useCallback((value: boolean) => {
@@ -39,6 +40,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
       setScreen(next)
       setStats(result)
       if (next === 'over') {
+        ended.current = performance.now()
         const saved = saveRecord(recordKey, result.score)
         sound(saved.isNew ? 'record' : 'end')
         setBest(saved)
@@ -54,12 +56,13 @@ export default function Game({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (screen !== 'playing' && e.key === 'Escape' && !e.repeat) onExit()
-      if (e.code !== 'Space' || e.altKey || e.metaKey || e.ctrlKey) return
+      if ((e.code !== 'Space' && (e.key !== 'Enter' || screen === 'playing')) || e.altKey || e.metaKey || e.ctrlKey) return
       if (e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return
       e.preventDefault()
       if (e.repeat || document.hidden) return
       if (screen === 'playing') engine.current?.act()
-      else start()
+      // A late jump must not skip the result.
+      else if (performance.now() - ended.current > 700) start()
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)

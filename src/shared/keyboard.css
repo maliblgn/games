@@ -1,0 +1,24 @@
+.screen-keys { display:none; }
+@media (pointer:coarse) {
+  /* A positioned box keeps the keys above absolutely placed scenery. */
+  .screen-keys {
+    display:block; flex:none; position:relative; z-index:2; width:100%;
+    padding:8px 4px max(8px,env(safe-area-inset-bottom)); background:var(--keys,#14181d);
+    touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  .screen-keys > div { width:min(100%,760px); margin:auto; display:flex; flex-direction:column; gap:6px; }
+  .screen-keys > div > div { display:flex; justify-content:center; gap:4px; }
+  .screen-keys button {
+    min-height:46px; padding:0; border:0; border-radius:6px;
+    color:#14181d; background:#fff; font-size:18px; font-weight:700;
+  }
+  .screen-keys > div > div > button { flex:1 1 0; min-width:0; max-width:56px; }
+  .screen-keys > div > button { font-size:15px; }
+  .screen-keys button:active { background:var(--key-active,#ffd23f); }
+}
+@media (pointer:coarse) and (max-height:500px) {
+  .screen-keys { padding-block:4px max(4px,env(safe-area-inset-bottom)); }
+  .screen-keys > div { gap:3px; position:relative; }
+  .screen-keys > div > div > button { min-height:34px; font-size:15px; }
+  .screen-keys > div > button { position:absolute; right:0; bottom:0; width:84px; min-height:34px; font-size:12px; }
+}

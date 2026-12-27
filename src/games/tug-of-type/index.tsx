@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti'
 import { ArrowLeft, Flame, Keyboard, Swords } from 'lucide-react'
 import { sound, vibrate } from '../../shared/feedback'
 import { PauseControl, VersusResult } from '../../shared/screens'
+import { ScreenKeyboard } from '../../shared/ScreenKeyboard'
 import { useSettings } from '../../shared/settings'
 import { goal, keys, newRound, owner, pick, press, target, wpm, type Language, type Round } from './rules'
 import './style.css'
@@ -78,13 +79,7 @@ export function Online({ link, onExit }: { link: Link, onExit: () => void }) {
     </main> : <>
       <div className="tug-hud">{scores.join(' – ')} · İlk {target(game.best)} tur</div>
       <Arena key={game.step} round={field} still={reducedMotion} link={link}/>
-      {playing ? <input autoFocus autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false}
-        lang={game.language} aria-label="Kelimeyi yaz" placeholder="Klavyeyi açmak için dokun"
-        onPaste={e => e.preventDefault()} onChange={e => {
-          if ((e.nativeEvent as InputEvent).isComposing) return
-          for (const key of e.target.value) if (owner(key, game.language)) act({ key })
-          e.target.value = ''
-        }}/> : <div className="salon-overlay"><section className="salon-panel">
+      {playing ? <ScreenKeyboard lang={game.language} press={key => act({ key })}/> : <div className="salon-overlay"><section className="salon-panel">
         <h2>{link.names[field.winner!]} {winner === null ? 'turu aldı' : 'maçı kazandı'}</h2>
         <p>{scores.join(' – ')}</p>
         <button onClick={() => act('next')}>{winner === null ? 'Sonraki tur' : 'Rövanş'}</button>

@@ -1,4 +1,4 @@
-.gate, .board {
+.gate, .page {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -19,11 +19,11 @@
   background: linear-gradient(145deg,#202943,#101226);
   color: white;
 }
-.gate h1, .board h1 { font: italic 900 clamp(30px,8vw,44px)/1.1 Arial,sans-serif; text-align: center; text-transform: uppercase; }
+.gate h1, .page h1 { font: italic 900 clamp(30px,8vw,44px)/1.1 Arial,sans-serif; text-align: center; text-transform: uppercase; }
 .gate em { font-style: normal; color: #6dfaff; }
-.gate nav, .board nav, .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.gate nav, .page nav, .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .gate nav button { flex: 1; }
-.gate button, .board button, .board select, .account-dialog button, .account-button, .board-link {
+.gate button, .page button, .page select, .account-dialog button, .account-button, .board-link {
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid #ffffff42;
@@ -31,7 +31,7 @@
   color: white;
   background: #182039;
 }
-.gate button[aria-pressed='true'], .board button[aria-pressed='true'], .account-dialog button[aria-pressed='true'] {
+.gate button[aria-pressed='true'], .page button[aria-pressed='true'], .account-dialog button[aria-pressed='true'] {
   border-color: #68f6ff;
   box-shadow: 0 0 12px #06b6d466;
 }
@@ -56,16 +56,16 @@
 .account-dialog::backdrop { background: #06091bcc; }
 .account-dialog i { display: block; width: 20px; height: 20px; border-radius: 50%; }
 .account-dialog .danger { border-color: #ff7d9b; color: #ff9bb0; }
-.board { gap: 14px; }
-.board > a { align-self: flex-start; display: flex; align-items: center; gap: 6px; min-height: 44px; }
-.board button svg { display: inline; vertical-align: -3px; }
-.board table { width: min(100%,520px); border-collapse: collapse; }
-.board th, .board td { padding: 10px; border-bottom: 1px solid #ffffff1c; text-align: left; }
-.board td svg { display: inline; margin-right: 6px; vertical-align: -3px; }
-.board th:last-child, .board td:last-child { text-align: right; font-family: monospace; }
-.board tr.me { background: #68f6ff22; }
-.board form { display: flex; gap: 8px; }
-.board input {
+.page { gap: 14px; }
+.page > a { align-self: flex-start; display: flex; align-items: center; gap: 6px; min-height: 44px; }
+.page button svg { display: inline; vertical-align: -3px; }
+.page table { width: min(100%,520px); border-collapse: collapse; }
+.page th, .page td { padding: 10px; border-bottom: 1px solid #ffffff1c; text-align: left; }
+.page td svg { display: inline; margin-right: 6px; vertical-align: -3px; }
+.page th:last-child, .page td:last-child { text-align: right; font-family: monospace; }
+.page tr.me { background: #68f6ff22; }
+.page form { display: flex; gap: 8px; }
+.page input {
   width: 9em;
   min-height: 44px;
   padding: 8px 12px;
@@ -76,8 +76,8 @@
   text-align: center;
   letter-spacing: .2em;
 }
-.board button.primary { background: #68f6ff; color: #101628; font-weight: bold; }
-.board button:disabled { opacity: .5; }
+.page button.primary { background: #68f6ff; color: #101628; font-weight: bold; }
+.page button:disabled { opacity: .5; }
 .room-code { font: bold 44px monospace; letter-spacing: .25em; color: #68f6ff; }
 .room-lost {
   position: fixed;

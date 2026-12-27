@@ -8,7 +8,7 @@ Node.js 22.12+ ve npm ile proje kökünde `npm ci`, ardından `npm run dev` çal
 
 ## Gravity Type (`#/gravity-type`)
 
-Dili seçin ve Enter'a basın veya Başla'ya tıklayın. İlk harf hedefi kilitler. Kelimeyi tamamlayarak kapsülü patlatın. Esc veya Backspace kilidi bırakır. Yanlış harf komboyu sıfırlar. Kaçan her kapsül bir can götürür ve komboyu bozar. Üç can bitince Enter ile yeniden oynayın.
+Dili seçin ve Enter'a basın veya Başla'ya tıklayın. İlk harf hedefi kilitler. Kelimeyi tamamlayarak kapsülü patlatın. Backspace kilidi bırakır, Esc oyunu duraklatır. Yanlış harf komboyu sıfırlar. Kaçan her kapsül bir can götürür ve komboyu bozar. Üç can bitince Enter ile yeniden oynayın.
 
 Puan, harf sayısı × 10 × kombo × risk olarak hesaplanır ve en yakın tam sayıya yuvarlanır. Kombo çarpanı ×1 ile başlar, her kelimede 0,25 artarak ×3'e ulaşır. Kapsül alt kenara yaklaştıkça risk ×1'den ×3'e çıkar. WPM, tamamlanan kelimelerdeki her beş harfi bir kelime sayar. Rekor bu tarayıcıda saklanır.
 

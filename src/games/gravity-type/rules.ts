@@ -1,8 +1,4 @@
 export type Language = 'tr' | 'en'
-export const keyboard = {
-  tr: ['qwertyuıopğü', 'asdfghjklşi', 'zxcvbnmöç'],
-  en: ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
-}
 export type Lock = { word: string; typed: number } | null
 
 export type Placement = { x: number; y: number; width: number }

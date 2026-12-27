@@ -3,10 +3,20 @@ import { Pause } from 'lucide-react'
 import './screens.css'
 
 type Actions = { onRestart: () => void, onExit: () => void }
+type Lang = 'tr' | 'en'
 
-export function PauseControl({ onPause, onRestart, onExit }: Actions & {
-  onPause: (paused: boolean) => void
+const text = {
+  tr: { pause: 'Duraklat', paused: 'Duraklatıldı', resume: 'Devam', restart: 'Yeniden başla', exit: 'Çık',
+    over: 'Oyun bitti', best: 'Yeni rekor!', score: 'Puan', record: 'Rekor', again: 'Tekrar oyna', home: 'Ana ekran' },
+  en: { pause: 'Pause', paused: 'Paused', resume: 'Resume', restart: 'Restart', exit: 'Quit',
+    over: 'Game over', best: 'New record!', score: 'Score', record: 'Best', again: 'Play again', home: 'Home' },
+}
+
+// Typing games pass letterKey={false}: there P is a letter, and a typo must not pause.
+export function PauseControl({ onPause, onRestart, onExit, letterKey = true, lang = 'tr' }: Actions & {
+  onPause: (paused: boolean) => void, letterKey?: boolean, lang?: Lang
 }) {
+  const t = text[lang]
   // null = playing, 0 = menu, positive = countdown
   const [count, setCount] = useState<number | null>(null)
 
@@ -20,7 +30,7 @@ export function PauseControl({ onPause, onRestart, onExit }: Actions & {
     }
     function key(e: KeyboardEvent) {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.key !== 'Escape' && e.key.toLowerCase() !== 'p') return
+      if (e.key !== 'Escape' && !(letterKey && e.key.toLowerCase() === 'p')) return
       e.preventDefault()
       if (count === 0 && !document.hidden) setCount(3)
       else pause()
@@ -32,7 +42,7 @@ export function PauseControl({ onPause, onRestart, onExit }: Actions & {
       document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('keydown', key)
     }
-  }, [count, onPause])
+  }, [count, onPause, letterKey])
 
   useEffect(() => {
     if (!count) return
@@ -47,32 +57,33 @@ export function PauseControl({ onPause, onRestart, onExit }: Actions & {
     return () => clearTimeout(timer)
   }, [count, onPause])
 
-  if (count === null) return <button className="salon-pause" aria-label="Duraklat" title="Duraklat (Esc / P)"
+  if (count === null) return <button className="salon-pause" aria-label={t.pause} title={t.pause + (letterKey ? ' (Esc / P)' : ' (Esc)')}
     onClick={() => { onPause(true); setCount(0) }}><Pause size={21}/></button>
 
   return <div className="salon-overlay">
     {count ? <strong role="status">{count}</strong> :
-      <section className="salon-panel" role="dialog" aria-label="Oyun duraklatıldı">
-        <h2>Duraklatıldı</h2>
-        <button autoFocus onClick={() => setCount(3)}>Devam</button>
-        <button onClick={onRestart}>Yeniden başla</button>
-        <button onClick={onExit}>Çık</button>
+      <section className="salon-panel" role="dialog" aria-label={t.paused}>
+        <h2>{t.paused}</h2>
+        <button autoFocus onClick={() => setCount(3)}>{t.resume}</button>
+        <button onClick={onRestart}>{t.restart}</button>
+        <button onClick={onExit}>{t.exit}</button>
       </section>}
   </div>
 }
 
-export function ResultScreen({ score, record, isNew, stats, onRestart, onExit }: Actions & {
-  score: number, record: number, isNew: boolean, stats: Record<string, string | number>
+export function ResultScreen({ score, record, isNew, stats, onRestart, onExit, recordLabel, lang = 'tr' }: Actions & {
+  recordLabel?: string, lang?: Lang, score: number, record: number, isNew: boolean, stats: Record<string, string | number>
 }) {
+  const t = text[lang]
   return <div className="salon-overlay">
     <section className="salon-panel">
-      <h2>{isNew ? 'Yeni rekor!' : 'Oyun bitti'}</h2>
+      <h2>{isNew ? t.best : t.over}</h2>
       <dl>
-        {Object.entries({ Puan: score, Rekor: record, ...stats }).map(([label, value]) =>
+        {Object.entries({ [t.score]: score, [recordLabel ?? t.record]: record, ...stats }).map(([label, value]) =>
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      <button onClick={onRestart}>Tekrar oyna</button>
-      <button onClick={onExit}>Ana ekran</button>
+      <button onClick={onRestart}>{t.again}</button>
+      <button onClick={onExit}>{t.home}</button>
     </section>
   </div>
 }

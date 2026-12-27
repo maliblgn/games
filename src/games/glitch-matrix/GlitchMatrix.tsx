@@ -1,4 +1,4 @@
-﻿import { sound, vibrate } from '../../shared/feedback'
+import { sound, vibrate } from '../../shared/feedback'
 import { readRecord, saveRecord } from '../../shared/records'
 import { PauseControl, ResultScreen } from '../../shared/screens'
 import { updateSettings, useSettings } from '../../shared/settings'
@@ -143,7 +143,7 @@ export default function GlitchMatrix() {
       </div>
       <p>{ordered ? 'Kareleri yandıkları sırayla seç.' : 'Kareleri istediğin sırayla seç.'}</p>
       <button className="launch" onClick={start}><Play fill="currentColor"/>Sisteme Bağlan</button>
-    </section> : phase === 'over' ? <ResultScreen {...result} score={score}
+    </section> : phase === 'over' ? <ResultScreen {...result} score={score} recordLabel="En iyi seviye"
       stats={{ Seviye: level, Doğruluk: '%' + Math.round(100 * hits / (hits + 3)) }}
       onRestart={start} onExit={exit}/> : <>
       <PauseControl key={round} onPause={pause} onRestart={start} onExit={exit}/>

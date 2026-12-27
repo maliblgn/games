@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Component, lazy, type ReactNode, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { GravityType } from './games/gravity-type/GravityType'
 import { Hub } from './hub/Hub'
@@ -27,6 +27,29 @@ const versus = {
 }
 const exit = () => { location.hash = '/' }
 
+// A tab left open across a release asks for files that no longer exist. Reload once for the new ones.
+window.addEventListener('vite:preloadError', event => {
+  const last = Number(sessionStorage.getItem('salon:reload'))
+  if (Date.now() - last < 30000) return
+  sessionStorage.setItem('salon:reload', String(Date.now()))
+  event.preventDefault()
+  location.reload()
+})
+
+class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return <main className="notice" role="alert">
+      <h1>Sayfa açılamadı</h1>
+      <p>Bağlantını kontrol edip yeniden dene.</p>
+      <button onClick={() => location.reload()}>Yeniden yükle</button>
+      <a href="/">Ana ekran</a>
+    </main>
+  }
+}
+
 function App() {
   const [route, setRoute] = useState(location.hash)
   useEffect(() => {
@@ -53,4 +76,4 @@ function App() {
 
 reportScores()
 if (!location.hash) history.replaceState(null, '', '#/')
-createRoot(document.getElementById('root')!).render(<AuthGate><App/></AuthGate>)
+createRoot(document.getElementById('root')!).render(<Boundary><AuthGate><App/></AuthGate></Boundary>)

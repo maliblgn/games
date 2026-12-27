@@ -68,7 +68,7 @@
 .tug-online .tug-back { align-self:flex-start; padding:8px }
 .tug-online .tug-hud { margin-top:0 }
 .tug-online .tug-card b { overflow-wrap:anywhere }
-.tug-online input { margin:0 auto; width:min(100%,360px); padding:12px; border:1px solid #75deff; border-radius:10px; text-align:center; font-size:16px }
+.tug-online .screen-keys { margin:auto -4vw calc(-1 * max(18px,env(safe-area-inset-bottom))); width:auto }
 @media (pointer:coarse) {
   .tug-online .tug-track { height:64px; margin:10px 0 }
   .tug-online .tug-field { margin:0 auto; padding-bottom:12px }

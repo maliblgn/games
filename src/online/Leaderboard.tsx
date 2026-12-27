@@ -30,7 +30,13 @@ export default function Leaderboard() {
     return () => { current = false }
   }, [game, period])
 
-  return <main className="board">
+  useEffect(() => {
+    function escape(event: KeyboardEvent) { if (event.key === 'Escape') location.hash = '/' }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [])
+
+  return <main className="page">
     <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
     <h1>Skor tabloları</h1>
     <select aria-label="Oyun" value={game} onChange={e => setGame(e.target.value)}>
@@ -43,7 +49,7 @@ export default function Leaderboard() {
       : !rows ? <p role="status">Yükleniyor…</p>
       : !rows.length ? <p>Henüz skor yok. İlk sen ol.</p>
       : <table>
-        <thead><tr><th>Sıra</th><th>Oyuncu</th><th>Puan</th></tr></thead>
+        <thead><tr><th>Sıra</th><th>Oyuncu</th><th>{game.startsWith('glitch-matrix') ? 'Seviye' : 'Puan'}</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.username} className={row.is_me ? 'me' : ''}>
           <td>{row.place}</td><td><Avatar value={row.avatar} size={18}/> {row.username}</td><td>{row.score}</td>
         </tr>)}</tbody>
