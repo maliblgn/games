@@ -1,0 +1,62 @@
+.mine-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: var(--sheet);
+  padding: 5px 6px 5px 14px;
+  border-radius: 14px;
+  box-shadow: var(--lift);
+}
+.mine-tools span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--counter);
+  margin-inline: 6px;
+}
+.mine-tools .btn {
+  box-shadow: none;
+}
+.mine-scroll {
+  max-width: 98%;
+  max-height: calc(100% - 90px);
+  overflow: auto;
+  border-radius: 16px;
+  background: var(--sheet);
+  box-shadow: var(--lift);
+  overscroll-behavior: contain;
+}
+.mine-field {
+  display: grid;
+  width: max-content;
+  padding: 7px;
+}
+.mine-field button {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background-size: 100% 100%;
+  font-weight: 850;
+  font-size: clamp(19px, 3.5cqh, 28px);
+  border-radius: 17%;
+  touch-action: manipulation;
+}
+.mine-field [data-mark='flag'] {
+  color: var(--counter);
+}
+.mine-field [data-mark='open'] {
+  background: color-mix(in srgb, var(--field) 40%, white);
+  border: 1px solid var(--sheet);
+}
+.mine-field [data-mark='hit'] {
+  background: var(--counter);
+  color: white;
+}
+.mine-field button:focus-visible {
+  outline: 3px solid var(--counter);
+  outline-offset: -4px;
+}
+.mine-field [data-mark='hidden']:hover {
+  transform: translateY(-2px);
+}

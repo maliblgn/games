@@ -1,0 +1,103 @@
+.pour-count {
+  padding: 6px 16px;
+  border-radius: 8px;
+  background: var(--sheet);
+  color: var(--field);
+  box-shadow: var(--lift);
+}
+.pour-shelf {
+  display: flex;
+  justify-content: center;
+  align-content: center;
+  flex-wrap: wrap;
+  gap: clamp(10px, 3cqh, 36px) 0;
+}
+.pour-shelf button {
+  width: clamp(44px, min(19cqw, calc((100cqh - 155px) / 5)), 134px);
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+}
+.pour-shelf button > div {
+  width: 80%;
+  aspect-ratio: 1/2;
+  position: relative;
+  transition: transform 0.1s;
+  filter: drop-shadow(0 6px 1px #0003);
+}
+.pour-shelf button[aria-pressed='true'] > div {
+  transform: translateY(-10%) rotate(-6deg);
+}
+.pour-glass {
+  position: absolute;
+  inset: 0;
+  background: var(--sheet);
+  border-radius: 12%;
+  clip-path: polygon(23% 0, 77% 0, 77% 7%, 70% 7%, 70% 22%, 100% 34%, 100% 100%, 0 100%, 0 34%, 30% 22%, 30% 7%, 23% 7%);
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 0 8% 8%;
+}
+.pour-glass > div {
+  height: 16%;
+  display: grid;
+  place-items: center;
+}
+.pour-glass > div:first-child {
+  border-radius: 0 0 18% 18%;
+}
+.pour-glass svg {
+  width: 80%;
+  height: 100%;
+}
+.pour-shelf i {
+  position: absolute;
+  width: 40%;
+  height: 9%;
+  background: var(--main);
+  top: -7%;
+  left: 30%;
+  border-radius: 16%;
+}
+.pour-shelf button:has(.pour-tip) {
+  z-index: 1;
+}
+.pour-tip {
+  animation: pour-tip 0.32s ease-in-out;
+}
+.pour-shelf button:hover {
+  transform: translateY(-3px);
+}
+@media (min-height: 501px) {
+  .pour-shelf[data-small='true'] button {
+    width: clamp(60px, min(31cqw, calc((100cqh - 155px) / 4)), 136px);
+  }
+}
+@keyframes pour-tip {
+  42%,
+  62% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--tilt));
+  }
+}
+.pour-fill {
+  animation: press-paper 0.24s;
+}
+.pour-actions {
+  display: flex;
+  gap: 6px;
+}
+.pour-actions .btn {
+  padding: 0 clamp(8px, 2cqw, 14px);
+  font-size: clamp(14px, 4cqw, 16px);
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .pour-shelf button {
+    width: clamp(44px, 7.5cqw, 74px);
+  }
+  .pour-shelf {
+    gap: 10px 0;
+  }
+  .pour-shelf button > div {
+    aspect-ratio: 1/1.75;
+  }
+}
