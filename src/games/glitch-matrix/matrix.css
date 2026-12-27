@@ -1,63 +1,118 @@
 .matrix {
-  min-height:100dvh; display:grid; place-items:center; text-align:center;
-  background:var(--field); color:var(--on); overflow:hidden; padding:68px 0 24px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  touch-action: none;
 }
-.matrix .round { width:min(90vw, 54dvh, 480px); min-width:min(270px,90vw); }
-.matrix .meter, .matrix .meter span, .matrix .hints { display:flex; align-items:center; justify-content:space-between; gap:4px; }
-.matrix .meter { font-size:clamp(13px, 3.6vw, 17px); }
-.matrix .round h2 { margin:2.4vh 0; font-weight:850; font-size:clamp(20px,4vw,30px); }
-.matrix .hints { margin-top:12px; justify-content:center; gap:8px; min-height:20px; font-size:14px; }
-.matrix .board-wrap { position:relative; margin-bottom:20px; }
-.matrix .board { display:grid; grid-auto-rows:1fr; aspect-ratio:1; gap:2%; }
+.matrix .round {
+  width: min(88vw, calc(100dvh - 216px), 480px);
+  display: grid;
+  gap: 16px;
+}
+.matrix h2 {
+  font-size: clamp(20px, 4vw, 30px);
+  font-weight: 850;
+}
+.matrix p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 750;
+}
+.matrix .board-wrap {
+  position: relative;
+}
 .matrix .board button {
-  display:grid; place-items:center; color:var(--field); background:var(--main);
-  border-radius:clamp(5px,1.4vw,10px); touch-action:manipulation;
+  box-shadow:
+    0 -2px 0 #fff5,
+    0 5px 0 #0002,
+    0 10px 14px #0002;
+  font-weight: 850;
+  font-size: 20px;
 }
-.matrix .board .lit { background:var(--counter); color:var(--main); }
-.matrix .board .danger { background:var(--danger); color:#fff; }
-@media (hover:hover) {
-  .matrix .board button:enabled:hover { outline:2px solid var(--main); outline-offset:1px; }
+.matrix .board button:focus-visible {
+  outline: 3px solid var(--main);
+  outline-offset: 2px;
 }
-.matrix[data-paused=true] .round * { animation-play-state:paused !important; }
-.matrix[data-reduced=false] .board [data-picked=true] { animation:matrix-pick .38s both; }
-@keyframes matrix-pick { 40% { transform:scale(.88); } }
-.matrix-sparks { position:absolute; inset:0; pointer-events:none; }
-.matrix-sparks i { position:absolute; top:50%; left:50%; width:6px; height:12px; background:var(--main); animation:matrix-spark 1s both; }
-.matrix-sparks i:nth-child(odd) { background:var(--counter); animation-duration:.75s; }
-@keyframes matrix-spark { to { transform:translateY(-32vmin) rotate(360deg); opacity:0; } }
-@media (pointer: coarse) {
-  .matrix {
-    position: relative;
-    height: 100dvh;
-    overflow: auto;
-    align-items: safe center;
-    padding: calc(60px + env(safe-area-inset-top)) env(safe-area-inset-right)
-      calc(12px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    user-select: none;
+.matrix .board {
+  display: grid;
+  grid-auto-rows: 1fr;
+  aspect-ratio: 1;
+  gap: 2%;
+}
+.matrix .board button {
+  display: grid;
+  place-items: center;
+  color: var(--field);
+  background: var(--main);
+  border-radius: clamp(5px, 1.4vw, 10px);
+  touch-action: none;
+}
+.matrix .board .lit {
+  background: var(--counter);
+  color: var(--main);
+}
+.matrix .board .danger {
+  background: var(--main);
+  color: #fff;
+}
+@media (hover: hover) {
+  .matrix .board button:enabled:hover {
+    outline: 2px solid var(--main);
+    outline-offset: 1px;
   }
-  .matrix:has(.round) { overflow: hidden; touch-action: none; }
-  .matrix .round { width: clamp(284px, min(90vw, 100dvh - 252px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 480px); }
-  .matrix .board { gap: 4px; }
-  .matrix .board button { touch-action: none; }
-  .matrix .round h2 { margin: 10px 0; }
-  .matrix .board-wrap { margin-bottom: 10px; }
-  .matrix .hints { margin-top: 6px; font-size: 13px; }
 }
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
-  .matrix:has(.round) { padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); }
+.matrix[data-paused='true'] .round * {
+  animation-play-state: paused !important;
+}
+.matrix[data-reduced='false'] .board [data-picked='true'] {
+  animation: matrix-pick 0.38s both;
+}
+@keyframes matrix-pick {
+  40% {
+    transform: scale(0.88);
+  }
+}
+.matrix-sparks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.matrix-sparks i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 12px;
+  background: var(--main);
+  animation: matrix-spark 1s both;
+}
+.matrix-sparks i:nth-child(odd) {
+  background: var(--counter);
+  animation-duration: 0.75s;
+}
+@keyframes matrix-spark {
+  to {
+    transform: translateY(-32vmin) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
   .matrix .round {
-    display: grid;
-    width: min(100%, 800px);
-    grid-template-columns: minmax(160px, 1fr) clamp(284px, 100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom), 48vw);
+    width: min(94vw, 760px);
+    grid-template-columns: 1fr min(46vw, calc(100dvh - 98px));
     align-items: center;
-    padding: 0 8px;
-    gap: 8px;
   }
-  .matrix .board-wrap { grid-area: 1 / 2 / 5 / 3; margin: 0; }
-  .matrix .meter { flex-wrap: wrap; justify-content: space-evenly; font-size: 14px; }
-  .matrix .meter:first-of-type { margin-top: 60px; }
-  .matrix .round h2 { font-size: 17px; margin: 0; }
-  .matrix .hints { flex-wrap: wrap; height: auto; }
+  .matrix .board-wrap {
+    grid-area: 1/2/3/3;
+  }
+  .matrix h2 {
+    align-self: end;
+  }
+  .matrix p {
+    align-self: start;
+  }
 }
