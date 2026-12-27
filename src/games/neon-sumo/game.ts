@@ -1,3 +1,5 @@
+import { createLoop } from '../../shared/loop'
+import { paper } from '../../stage/paper'
 import { face } from '../../shared/canvas'
 import { catalog } from '../catalog'
 import type { SumoState } from './snapshot'
@@ -32,8 +34,6 @@ export function play(canvas: HTMLCanvasElement, goal: number, update: (s: Score)
   let intermission = 0
   let sparks: Spark[] = []
   let paused = false
-  let last = 0
-  let frame = 0
   let bank = 0
   let reduced = false
   let impact = false
@@ -129,16 +129,12 @@ export function play(canvas: HTMLCanvasElement, goal: number, update: (s: Score)
     }
   }
 
-  function loop(now: number) {
-    const dt = last ? Math.min(.1, (now - last) / 1000) : 0
-    last = now
+  function frame(_: CanvasRenderingContext2D, dt: number) {
     if (advance(dt)) {
+      loop?.setPaused(true)
       sound('end')
       finish({ points, hits })
-      return
-    }
-    paint()
-    frame = requestAnimationFrame(loop)
+    } else paint()
   }
 
   function advance(dt: number) {
@@ -154,11 +150,10 @@ export function play(canvas: HTMLCanvasElement, goal: number, update: (s: Score)
     draw({ bodies, pilots, time, end, shake, sparks, reduced })
   }
 
-  if (!manual) {
-    frame = requestAnimationFrame(loop)
-    window.addEventListener('keydown', key)
-    canvas.addEventListener('pointerdown', pointer)
-  }
+  const loop = manual ? null : createLoop(canvas, { resize() {}, frame })
+  loop?.on(window, 'keydown', key)
+  loop?.on(canvas, 'pointerdown', pointer)
+  loop?.setPaused(false)
   return {
     paint, launch, advance,
     snapshot(): SumoState {
@@ -177,16 +172,10 @@ export function play(canvas: HTMLCanvasElement, goal: number, update: (s: Score)
     setPaused(value: boolean) {
       if (paused === value) return
       paused = value
-      last = 0
-      if (paused) cancelAnimationFrame(frame)
-      else frame = requestAnimationFrame(loop)
+      loop?.setPaused(value)
     },
     stop() {
-      if (!manual) {
-        cancelAnimationFrame(frame)
-        window.removeEventListener('keydown', key)
-        canvas.removeEventListener('pointerdown', pointer)
-      }
+      loop?.stop()
       Events.off(engine, 'collisionStart', collision)
       Engine.clear(engine)
     },
@@ -195,6 +184,12 @@ export function play(canvas: HTMLCanvasElement, goal: number, update: (s: Score)
 
 export function renderer(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!
+  const round = new Path2D('M-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z')
+  const knot = new Path2D('M-34-176q34-50 68 0l-12 46h-44Z')
+  const belt = new Path2D('M-148 26Q0 92 148 26V80Q0 176-148 80Z')
+  const arrow = new Path2D('M 64 0 L 36 -14 L 41 0 L 36 14 Z')
+  const scrap = new Path2D('M-4-5L6 1L-4 5Z')
+  const white = '#fffdf6'
   function ring(r: number, color: string, width: number, arc = Math.PI * 2) {
     ctx.beginPath()
     ctx.arc(0, 0, r, -Math.PI / 2, arc - Math.PI / 2)
@@ -221,19 +216,16 @@ export function renderer(canvas: HTMLCanvasElement) {
     if (shake > 0 && !reduced) ctx.translate(Math.sin(time * 160) * 6, Math.cos(time * 190) * 5)
     if (h > w) ctx.rotate(-Math.PI / 2)
     const limit = radius(time)
+    paper(ctx, round, 0, 0, { fill: white, sx: limit, depth: 2 })
     ring(limit, on, 6)
-    ctx.fillStyle = '#fff'
-    ctx.fill()
     if (time >= 10) {
       ctx.setLineDash([10, 12])
       ring(limit + 10, on, 5)
       ctx.setLineDash([])
     }
     if (!reduced) for (const s of sparks) {
-      ctx.globalAlpha = Math.min(1, s.life * 4)
-      ctx.fillStyle = s.color
-      const size = s.vx === 0 ? s.life * 150 : 5
-      ctx.fillRect(s.x - size / 2, s.y - size / 2, size, size)
+      paper(ctx, scrap, s.x, s.y, { fill: s.color, sx: s.vx === 0 ? s.life * 9 : 1,
+        turn: s.life * 14 + s.vx, depth: .4, alpha: Math.min(1, s.life * 4) })
     }
     ctx.globalAlpha = 1
     bodies.forEach(({ position: { x, y } }, i) => {
@@ -246,20 +238,24 @@ export function renderer(canvas: HTMLCanvasElement) {
         ring(43, on, 6)
         ctx.setLineDash([])
       }
-      ring(disc, colors[i], 2)
-      ctx.fillStyle = colors[i]
-      ctx.fill()
-      if (p.wait > 0) ring(25, '#fff', 5, Math.PI * 2 * (1 - p.wait / cooldown))
       ctx.save()
       ctx.rotate(p.angle)
-      ctx.fillStyle = on
-      ctx.fill(new Path2D('M 60 0 L 31 -14 L 36 0 L 31 14 Z'))
+      paper(ctx, arrow, 0, 0, { fill: on })
       ctx.restore()
       if (h > w) ctx.rotate(Math.PI / 2)
-      ctx.font = face(29, 850)
+      const look = i ? -7 : 7
+      if (!reduced && shake > 0) ctx.scale(1.09, .92)
+      paper(ctx, knot, 0, 0, { fill: on, sx: disc / 150 })
+      paper(ctx, round, 0, 0, { fill: colors[i], sx: disc })
+      paper(ctx, belt, 0, 0, { fill: white, sx: disc / 150, depth: .25 })
+      paper(ctx, round, look - 6, -10, { fill: on, depth: 0, sx: 3.2 })
+      paper(ctx, round, look + 6, -10, { fill: on, depth: 0, sx: 3.2 })
+      ctx.fillStyle = on
+      ctx.fillRect(look - 5, -2, 10, 2.5)
+      ctx.font = face(14, 850)
       ctx.textAlign = 'center'
-      ctx.fillStyle = '#fff'
-      ctx.fillText(String(i + 1), 0, 10)
+      ctx.fillText(String(i + 1), 0, 24)
+      if (p.wait > 0) ring(36, on, 4, Math.PI * 2 * (1 - p.wait / cooldown))
       ctx.restore()
     })
     if (h > w) ctx.rotate(Math.PI / 2)
@@ -268,7 +264,7 @@ export function renderer(canvas: HTMLCanvasElement) {
     ctx.textAlign = 'center'
     ctx.font = face(54, 850)
     ctx.fillStyle = on
-    ctx.fillText(message, 0, -115)
+    ctx.fillText(message, 0, h > w ? -154 : -115)
     ctx.font = face(23)
     ctx.fillText(time >= 10 ? 'Çember daralıyor' : 'Daralmaya ' + Math.ceil(10 - Math.max(time, 0)) + ' sn', 0, 305)
   }

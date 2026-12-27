@@ -1,3 +1,5 @@
+import { seeded } from '../../shared/seed'
+import { Stage } from '../../stage/Stage'
 import { Choice, GameMenu } from '../../shared/GameMenu'
 import { theme } from '../catalog'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -40,12 +42,14 @@ export default function Game({ onExit }: Props) {
     {timed && <p>Süre dolunca sıra rakibe geçer.</p>}
   </GameMenu>
   return <div className="dd-game" style={theme('duvar-duellosu')} lang="tr">
+    <Stage game="duvar-duellosu" playing/>
     <Match key={round} level={level} timed={timed} onExit={onExit} restart={start}/>
   </div>
 }
 
 export function Online({ link, onExit }: Props & { link: Link }) {
   return <div className="dd-game" style={theme('duvar-duellosu')} lang="tr">
+    <Stage game="duvar-duellosu" playing/>
     <Match link={link} level={null} timed onExit={onExit} restart={() => {}}/>
   </div>
 }
@@ -68,6 +72,7 @@ function Match({ level, timed, onExit, restart, link }: Props & {
   level: Level | null, timed: boolean, restart: () => void, link?: Link
 }) {
   const [game, setGame] = useState<Turns<Action>>({ round: 1, actions: [] })
+  const [host] = useState(() => ({ random: seeded(Date.now()) }))
   const latest = useRef(game)
   const state = useMemo(() => replay(game.actions), [game])
   const [paused, pause] = useState(false)
@@ -155,13 +160,13 @@ function Match({ level, timed, onExit, restart, link }: Props & {
       if (left <= 0) act('pass')
       else setSeconds(Math.ceil(left / 1000))
     }, 100) : undefined
-    const timer = thinking ? window.setTimeout(() => act(bot(state, level, Math.random())), 650) : undefined
+    const timer = thinking ? window.setTimeout(() => act(bot(state, level, host.random())), 650) : undefined
     return () => {
       clearInterval(clock)
       clearTimeout(timer)
       if (remaining.current.game === game) remaining.current.ms = Math.max(0, budget - (performance.now() - start))
     }
-  }, [paused, game, state, winner, timed, thinking, level, act])
+  }, [paused, game, state, winner, timed, thinking, level, act, host])
 
   function card(p: Player) {
     const active = turn === p

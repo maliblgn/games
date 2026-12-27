@@ -20,3 +20,11 @@
 .qd-tap { display:none; }
 @media (pointer:coarse) { .qd-key { display:none; } .qd-tap { display:inline; } }
 @media (max-width:480px) { .qd-leave.btn { padding-inline:8px; font-size:14px; } }
+
+.qd-root { isolation:isolate; }
+.qd-root > .stage { z-index:-1; }
+.qd-ammo { background:#fffdf6; box-shadow:0 5px 0 -1px rgb(0 0 0 / .16),0 10px 14px rgb(0 0 0 / .14); border-radius:8px; margin:calc(8px + env(safe-area-inset-top)) auto 0; width:max-content; padding:11px; }
+.qd-side svg { filter:drop-shadow(0 -1px 0 #fffdf6) drop-shadow(0 8px 0 rgb(0 0 0 / .15)); }
+.qd-side b { background:#fffdf6; box-shadow:0 5px 0 -1px rgb(0 0 0 / .16),0 10px 14px rgb(0 0 0 / .14); border-radius:8px; padding:4px 8px; width:fit-content; max-width:88%; margin:auto; }
+.qd-field:not([data-phase=fire]) h2 { width:fit-content; max-width:94%; inset-inline:0; margin:auto; padding:4px 16px; background:#fffdf6; box-shadow:0 5px 0 -1px rgb(0 0 0 / .16),0 10px 14px rgb(0 0 0 / .14); border-radius:8px; }
+@media(max-height:480px) { .qd-side svg { bottom:16%; } .qd-field:not([data-phase=fire]) h2 { font-size:6dvh; } }

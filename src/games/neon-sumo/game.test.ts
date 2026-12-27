@@ -13,6 +13,7 @@ it('aynı motorla iki tur üst üste çarpışma ve saha dışı puanı üretir'
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   vi.stubGlobal('devicePixelRatio', 1)
   vi.stubGlobal('Path2D', class {})
+  vi.stubGlobal('document', { hidden: false })
   const canvas = Object.assign(new EventTarget(), {
     clientWidth: 800, clientHeight: 600,
     getContext: () => new Proxy({}, { get: () => () => {} }),

@@ -19,3 +19,10 @@
 @media (pointer:coarse) and (orientation:portrait) {
   .lh-turn { display:block; position:absolute; bottom:10%; left:0; right:0; text-align:center; pointer-events:none; }
 }
+
+.lh-root { isolation:isolate; }
+.lh-root > .stage { z-index:-1; }
+.lh-bar b { background:#fffdf6; box-shadow:0 5px 0 -1px rgb(0 0 0 / .16),0 10px 14px rgb(0 0 0 / .14); border-radius:8px; padding:6px 12px; min-height:44px; line-height:32px; white-space:nowrap; }
+.lh-stage .arena-online { background:transparent; }
+.lh-field { box-shadow:0 5px 0 -1px rgb(0 0 0 / .16),0 10px 14px rgb(0 0 0 / .14); border-radius:12px; }
+.lh-turn { font-weight:750; }
