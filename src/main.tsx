@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { Component, type ComponentType, lazy, type ReactNode, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { info, isGame, theme, type GameId } from './games/catalog'
@@ -5,6 +6,8 @@ import { Hub } from './hub/Hub'
 import { AuthGate } from './online/AuthGate'
 import { isOnline } from './online/rooms'
 import { reportScores } from './online/scores'
+import { getSettings } from './shared/settings'
+import { brand } from './shared/Brand'
 import './style.css'
 
 type Screen = ComponentType<{ onExit: () => void }>
@@ -22,6 +25,19 @@ const screens: Record<GameId, Screen> = {
   'lazer-hokeyi': lazy(() => import('./games/lazer-hokeyi')),
   'quick-draw': lazy(() => import('./games/quick-draw')),
   'duvar-duellosu': lazy(() => import('./games/duvar-duellosu')),
+  'kule': lazy(() => import('./games/kule')),
+  'topak': lazy(() => import('./games/topak')),
+  'seksek': lazy(() => import('./games/seksek')),
+  'tugla': lazy(() => import('./games/tugla')),
+  'kivrim': lazy(() => import('./games/kivrim')),
+  'yerlestir': lazy(() => import('./games/yerlestir')),
+  'katla': lazy(() => import('./games/katla')),
+  'mayin': lazy(() => import('./games/mayin')),
+  'sise': lazy(() => import('./games/sise')),
+  'bes-harf': lazy(() => import('./games/bes-harf')),
+  'dort-tas': lazy(() => import('./games/dort-tas')),
+  'kutu-kapmaca': lazy(() => import('./games/kutu-kapmaca')),
+  'cevir': lazy(() => import('./games/cevir')),
 }
 const Lobby = lazy(() => import('./online/Lobby'))
 const Leaderboard = lazy(() => import('./online/Leaderboard'))
@@ -53,7 +69,12 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
 function App() {
   const [route, setRoute] = useState(location.hash)
   useEffect(() => {
-    const navigate = () => setRoute(location.hash)
+    // The stage is one element on both sides of a move, so the browser carries the set across.
+    const navigate = () => {
+      const still = getSettings().reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (still || !document.startViewTransition) return setRoute(location.hash)
+      document.startViewTransition(() => flushSync(() => setRoute(location.hash))).ready.catch(() => {})
+    }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
@@ -62,7 +83,7 @@ function App() {
   const path = route.slice(2)
   const id = game && isOnline(game) ? game : isGame(path) ? path : null
   const name = id ? info(id).name : path === 'skorlar' ? 'Skor tabloları' : ''
-  useEffect(() => { document.title = name ? name + ' · Neon Salon' : 'Neon Salon' }, [name])
+  useEffect(() => { document.title = name ? name + ' · ' + brand : brand }, [name])
 
   const loading = <main className="notice" style={id ? { ...theme(id), background: 'var(--field)', color: 'var(--on)' } : undefined}>
     <p role="status">Yükleniyor…</p></main>

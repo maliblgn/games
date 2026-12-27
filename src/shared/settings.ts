@@ -4,6 +4,7 @@ import { read, write } from './storage'
 const key = 'salon:settings'
 const defaults = {
   sound: read('glitch-matrix:sound') !== 'off' && read('orbit-pulse:muted') !== 'true',
+  music: true,
   vibration: true,
   reducedMotion: false,
 }

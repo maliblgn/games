@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef } from 'react'
 import { ArrowLeft, Play } from 'lucide-react'
 import { info, markPlayed, theme, type GameId } from '../games/catalog'
-import { Poster } from '../games/Poster'
+import { Stage } from '../stage/Stage'
 import './menu.css'
 
 // The opening screen of every game. Options go in as children; Enter starts, Esc leaves.
@@ -30,12 +30,12 @@ export function GameMenu({ game, record, children, startLabel = 'Başla', onStar
   }, [onExit])
 
   return <main className="menu" style={theme(game)} lang="tr">
+    <Stage game={game} curtain/>
     <header>
       <button className="menu-back" onClick={onExit}><ArrowLeft size={20}/> Ana ekran</button>
       {record !== undefined && <p>Rekor <b>{record}</b></p>}
     </header>
-    <div className="menu-art"><Poster game={game}/></div>
-    <section>
+    <section data-curtain>
       <h1 className="title">{name}</h1>
       <p>{how}</p>
       <dl className="menu-controls">

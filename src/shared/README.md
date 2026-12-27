@@ -1,29 +1,35 @@
 # Ortak oyun parçaları
 
-Örnek bağlantı için `src/games/atilim/index.tsx` ve `game.ts` dosyalarına bakın.
+Örnekler: canvas oyunu için `src/games/kule/`, büyük canvas oyunu için `src/games/atilim/`.
 
-- `settings.ts` içindeki `useSettings()` React bileşenini güncel tutar. Motor içinde `getSettings()`, değişiklik için `updateSettings({ sound: false })` kullanın. `sound`, `vibration` ve `reducedMotion` değerleri `salon:settings` altında saklanır. Depolama kapalıysa değişiklikler sayfa yenilenene kadar kalır.
-- `feedback.ts` içindeki `sound('start')` çağrısını doğrudan başlatma tıklamasında veya tuşunda yapın. Diğer efektler `hit`, `error`, `score`, `end`, `record`. İsabet ve can kaybında `vibrate('hit')` veya `vibrate('error')` çağırın. İki yardımcı da ayarı kendisi kontrol eder.
-- `records.ts` içindeki `readRecord(key)` mevcut rekoru okur. Tur sonunda bir kez `const { record, isNew } = saveRecord(key, score)` çağırıp sonucu saklayın. Eşitlik rekor sayılmaz. `resetRecords()` yalnızca listedeki rekorları siler ve kalıcı silme başarılıysa `true` döner.
+## Tek kişilik oyun
 
-## Ekranlar
-
-Açılış ekranı `GameMenu`'dür. Adı, açıklamayı, tuşları ve afişi `src/games/catalog.ts` ile `Poster.tsx`'ten alır. Enter başlatır, Esc çıkar.
+Her tek kişilik oyun `Solo.tsx` kabuğunda çalışır. Menü, sahne, can ve puan biletleri, duraklatma, perde duyurusu, ikinci şans, sonuç, rekor, müzik ve tur raporu kabuğundur; oyun bunları çizmez.
 
 ```tsx
-<GameMenu game="atilim" record={readRecord(recordKey)} onStart={start} onExit={onExit}>
-  <Choice label="Mod" value={mode} options={[['classic', 'Klasik'], ['ordered', 'Sıralı']]} onChange={setMode}/>
-</GameMenu>
+<Solo game="kule" engine={play} onExit={onExit}/>          // canvas
+<Solo game="katla" view={Board} onExit={onExit}/>          // React
 ```
 
-`screens.tsx` bileşenlerini oyunun kapsayıcısında gösterin. Renkleri `style={theme('oyun-adı')}` ile, düğme yerini oyun stilinde `.salon-pause` ile ayarlayabilirsiniz.
+- `engine(canvas, host)` `{ setPaused, stop, revive }` döner. Canvas saydamdır, zemini boyama; arkada sahne var. Üstteki biletler canvas'ın dışındadır.
+- `view` bileşeni `{ host, paused, revived }` alır. `revived` artınca ikinci şans kullanılmıştır: son hatayı geri al.
+- `host.random()` dışında rastgelelik kullanma (görsel kırıntılar hariç). Günlük oyunda herkese aynı tohumu verir.
+- `host.hud({ score, lives, note })` her karede çağrılabilir. Süresi ve canı olmayan oyunlarda `lives` verme.
+- `host.act(n, 'yenilik')` yeni perdeyi duyurur, sahnenin rengini değiştirir.
+- `host.over(stats)` turu bitirir. Kabuk ikinci şansı kendisi sunar ve `revive()` çağırır; `revive` turu gerçekten oynanır duruma getirmeli. İkinci şansın anlamı yoksa ikinci değere `true` ver.
 
-```tsx
-<PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>
-<ResultScreen score={score} record={record} isNew={isNew}
-  stats={{ 'En uzun zincir': best }} onRestart={start} onExit={onExit}/>
-```
+`acts.ts`: `createActs()` süreye bağlı perde sayar. `tick(dt)` yeni perdede `true` döner, `level` 0 ile 1 arası baskıdır, `hurt()` 8 saniye yumuşatır. Zorluk her zaman `level` ve `act` ile hesaplanır, puanla değil. Süre yerine bölümle ilerleyen oyun `createActs(Infinity)` ve `next()` kullanır. Yeni perdede bir can geri verilir.
 
-İlkini yalnızca tur sürerken, ikincisini tur bitince gösterin. Her yeniden başlatmada `round` değerini artırın. Sabit bir `pause(paused: boolean)` işlevi verin. Duraklatırken döngüyü, sayaçları ve girdileri durdurun, devam ederken zaman farkını sıfırlayın. Bileşen Esc, P, sekme gizleme, ses düğmesi ve 3-2-1 sayımını yönetir. Harf yazılan oyunlarda `letterKey={false}` verin; P o zaman duraklatmaz. Sonuç ekranları Enter ile tekrar oynatır, Esc ile çıkar; oyunlarda bu tuşları ayrıca dinlemeyin.
+## Görünüm
 
-İki kişilik oyunlarda sonuç için `<VersusResult winner="1. oyuncu kazandı" stats={...} onRestart={start} onExit={onExit}/>` kullanın; rekor tutulmaz.
+- `stage/paper.ts`: `paper(c, path, x, y, { fill, turn, sx, sy, depth })` canvas'a gölgeli, kenarı ışıklı kâğıt parça basar. `circle`, `slab`, `tear`, `moveScraps`, `drawScraps` yardımcıdır. `shadowBlur` kullanma, telefonda yavaştır. `Path2D` nesnelerini her karede yeniden kurma.
+- `stage/Stage.tsx`: `<Stage game act playing/>` sahnenin kendisi. DOM parçalarında aynı yönlü gölge için `lamp` değerlerini ya da `solo.css` içindeki bilet gölgesini kullan.
+- Renkler `catalog.ts` içindeki `field, on, main, counter` ve `#fffdf6` ile sınırlı kalır; türev için `stage/color.ts` `shade(hex, açıklık, ton)`.
+- Yazı canvas'ta `face(boyut, kalınlık)` ile. Oyun alanında 14 pikselden küçük yazı yok.
+
+## Diğer
+
+- `feedback.ts`: `sound('start' | 'hit' | 'error' | 'score' | 'end' | 'record')`, `vibrate('hit' | 'error')`. Ayarı kendileri kontrol eder.
+- `records.ts`: Rekor anahtarı `<oyun>:record`; kaydı kabuk yapar.
+- `screens.tsx`: iki kişilik oyunlarda `PauseControl` ve `VersusResult`.
+- `ScreenKeyboard.tsx`: Türkçe ekran klavyesi. Harf yazılan oyunda `Solo`'ya `typing` ver.

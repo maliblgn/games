@@ -30,16 +30,18 @@ export type State = {
   pause: number
 }
 
-export type Burst = { angle: number, radius: number, kind: 'block' | 'reflect' | 'hit' | 'break' }
+export type Burst = { angle: number; radius: number; kind: 'block' | 'reflect' | 'hit' | 'break' }
 
-function formation(wave: number) {
-  const count = Math.min(wave, 6)
-  const gap = Math.max(88, 168 - wave * 9)
-  const flight = Math.max(115, 225 - wave * 15)
+export const actOf = (wave: number) => Math.ceil(wave / 3)
+export function formation(wave: number) {
+  const act = actOf(wave)
+  const count = Math.min(6, 1 + Math.floor((wave + 1) / 3))
+  const gap = Math.max(92, 206 - wave * 7)
+  const flight = Math.max(126, 246 - wave * 6)
   const turrets = Array.from({ length: count }, (_, i) => ({
-    angle: (wave - 1) * 2.4 + i * Math.PI * 2 / count,
-    hp: wave >= 4 && i % 2 === 0 ? 2 : 1,
-    flight: wave >= 3 && i % 2 ? 82 : flight,
+    angle: (wave - 1) * 2.4 + (i * Math.PI * 2) / count,
+    hp: act >= 2 && i % 2 === 0 ? 2 : 1,
+    flight: act >= 3 && i % 2 ? Math.max(88, 146 - wave * 3) : flight,
     ticks: WARNING + flight + i * gap,
     missed: false,
   }))
@@ -48,8 +50,15 @@ function formation(wave: number) {
 
 export function initial(): State {
   return {
-    ...formation(1), angle: 0, lives: 3, score: 0, combo: 0,
-    time: 0, cooldown: 0, target: null, pause: 0,
+    ...formation(1),
+    angle: 0,
+    lives: 3,
+    score: 0,
+    combo: 0,
+    time: 0,
+    cooldown: 0,
+    target: null,
+    pause: 0,
   }
 }
 
@@ -67,12 +76,15 @@ export function press(s: State): State {
   return target ? { ...s, target: target.angle } : { ...s, cooldown: COOLDOWN }
 }
 
-export function step(state: State): { state: State, bursts: Burst[] } {
+export function step(state: State): { state: State; bursts: Burst[] } {
   const bursts: Burst[] = []
   if (!state.lives) return { state, bursts }
   const s = { ...state, time: state.time + 1, cooldown: Math.max(0, state.cooldown - 1) }
   if (s.pause) {
-    if (--s.pause === 0) Object.assign(s, formation(s.wave + 1))
+    if (--s.pause === 0) {
+      if (s.wave % 3 === 0) s.lives = Math.min(3, s.lives + 1)
+      Object.assign(s, formation(s.wave + 1))
+    }
     return { state: s, bursts }
   }
 
@@ -113,4 +125,14 @@ export function step(state: State): { state: State, bursts: Burst[] } {
 export function distance(t: Turret) {
   const progress = t.ticks > 0 || t.missed ? t.ticks / t.flight : -t.ticks / RETURN
   return SHIELD + (ORBIT - SHIELD) * progress
+}
+
+export function revive(s: State): State {
+  return {
+    ...s,
+    lives: 1,
+    target: null,
+    cooldown: 0,
+    turrets: s.turrets.map((t, i) => ({ ...t, missed: false, ticks: WARNING + t.flight + i * 160 })),
+  }
 }

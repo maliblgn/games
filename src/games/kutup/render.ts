@@ -1,121 +1,49 @@
+import { circle, paper, slab } from '../../stage/paper'
 import { catalog } from '../catalog'
-import { face } from '../../shared/canvas'
-import { depth, halfHeight, orbRadius, radius, score, width, type Obstacle, type Orb, type Run } from './rules'
-import type { Particle } from './game'
-
-const { field, main, counter, on } = catalog.kutup
-// Everything to collect is amber; black always hurts.
-export const amber = '#f0a800'
-
-export function draw(ctx: CanvasRenderingContext2D, unit: number, run: Run, obstacles: Obstacle[],
-  orbs: Orb[], particles: Particle[], trail: number[], time: number, shake: number, touch: boolean) {
-  const w = ctx.canvas.clientWidth
-  const h = ctx.canvas.clientHeight
-  const top = h * 0.74 / unit
-  const bottom = h / unit - top
-  const color = run.pole < 0 ? main : counter
-  ctx.clearRect(0, 0, w, h)
-  ctx.save()
-  ctx.translate((w - width * unit) / 2, h * 0.74)
-  ctx.scale(unit, unit)
-  ctx.translate(shake * 24 * Math.sin(time * 160), shake * 18 * Math.cos(time * 127))
-
-  function circle(x: number, y: number, r: number, fill: string) {
-    ctx.fillStyle = fill
-    ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fill()
-  }
-  function sign(x: number, y: number, plus: boolean, fill: string) {
-    ctx.fillStyle = fill
-    ctx.fillRect(x - 5, y - 1, 10, 2)
-    if (plus) ctx.fillRect(x - 1, y - 5, 2, 10)
-  }
-
-  for (const left of [true, false]) {
-    ctx.save()
-    if (!left) {
-      ctx.translate(width, 0)
-      ctx.scale(-1, 1)
+import { width, position, type createWorld } from './rules'
+const { main, counter, on } = catalog.kutup,
+  white = '#fffdf6'
+const wall = slab(24, 98, 4),
+  sign = slab(14, 4, 1),
+  orb = circle(11),
+  pip = circle(4),
+  ball = circle(15)
+const spike = new Path2D('M0 -36L148 0L0 36Z'),
+  fold = new Path2D('M0 0H148L0 36Z')
+const saw = new Path2D(
+  'M0 -38L10 -25L27 -27L25 -10L38 0L25 10L27 27L10 25L0 38L-10 25L-27 27L-25 10L-38 0L-25 -10L-27 -27L-10 -25Z',
+)
+const shield = new Path2D('M0 -19L17 -12V1Q16 14 0 21Q-16 14 -17 1V-12Z')
+export function draw(c: CanvasRenderingContext2D, w: ReturnType<typeof createWorld>, pulse: number, height: number) {
+  const { distance, x, pole } = w.run
+  for (const side of [-1, 1]) {
+    const fill = side < 0 ? main : counter,
+      at = side < 0 ? -12 : width + 12
+    for (let y = (distance % 100) - Math.ceil((height * 0.75) / 100) * 100 - 100; y < height * 0.25 + 50; y += 100) {
+      paper(c, wall, at, y, { fill })
+      paper(c, sign, at, y, { fill: white, depth: 0 })
+      if (side < 0) paper(c, sign, at, y, { fill: white, turn: Math.PI / 2, depth: 0 })
     }
-    const tint = left ? main : counter
-    ctx.fillStyle = tint
-    // The walls fill the rest of the screen, so a pole reads as a side and not as a line.
-    ctx.fillRect(-w / unit, -top, w / unit, top + bottom)
-    for (let y = run.distance % 96 - Math.ceil(top / 96) * 96; y < bottom; y += 96) {
-      sign(-14, y, left, field)
-    }
-    ctx.restore()
   }
-
-  for (const o of obstacles) {
-    ctx.save()
-    ctx.translate(o.side === 0 ? width / 2 : o.side < 0 ? 0 : width, run.distance - o.at)
-    ctx.lineWidth = 2
-    ctx.strokeStyle = on
-    if (o.side) {
-      ctx.scale(-o.side, 1)
-      ctx.beginPath()
-      ctx.moveTo(0, -halfHeight)
-      ctx.lineTo(depth, 0)
-      ctx.lineTo(0, halfHeight)
-      ctx.closePath()
-      ctx.fillStyle = on
-      ctx.fill()
-      ctx.stroke()
+  for (const o of w.obstacles) {
+    const y = distance - position(o, w.acts.time),
+      at = o.side === -1 ? 0 : width
+    if (!o.side) {
+      paper(c, saw, width / 2, y, { fill: on, turn: w.acts.time })
+      paper(c, orb, width / 2, y, { fill: white })
     } else {
-      circle(0, 0, halfHeight, on)
-      ctx.stroke()
-      ctx.rotate(time * 2)
-      for (let i = 0; i < 8; i++) {
-        ctx.rotate(Math.PI / 4)
-        ctx.fillStyle = on
-        ctx.fillRect(18, -3, 13, 6)
-      }
-      circle(0, 0, 10, field)
+      paper(c, spike, at, y, { fill: on, sx: -o.side, sy: 1 })
+      paper(c, fold, at, y, { fill: o.side < 0 ? main : counter, sx: -o.side, sy: 1, depth: 0 })
+      if (o.moving) paper(c, orb, at - 28 * o.side, y, { fill: white })
     }
-    ctx.restore()
   }
-
-  for (const o of orbs) {
-    const y = run.distance - o.at
-    circle(o.x, y, orbRadius, amber)
+  for (const o of w.orbs) {
+    paper(c, o.shield ? shield : orb, o.x, distance - o.at, { fill: o.shield ? main : on })
+    paper(c, o.shield ? sign : pip, o.x, distance - o.at, { fill: white })
   }
-  for (let i = trail.length - 1; i >= 0; i--) {
-    ctx.globalAlpha = (1 - i / trail.length) * 0.36
-    circle(trail[i], i * 2.6, radius * (1 - i / trail.length), color)
-  }
-  ctx.globalAlpha = 1
-  if (!run.dead) {
-    circle(run.x, 0, radius, color)
-    sign(run.x, 0, run.pole < 0, field)
-  }
-  for (const p of particles) {
-    ctx.globalAlpha = p.life / 0.28
-    circle(p.x, p.y, 2, p.color)
-  }
-  ctx.restore()
-
-  ctx.save()
-  const size = touch ? Math.min(18, (w - 56) / 20) : Math.min(18, w / 21, h / 18)
-  ctx.font = face(size)
-  ctx.textAlign = 'center'
-  ctx.fillStyle = field
-  ctx.fillRect(0, 0, w, touch ? 52 : size * 3)
-  const center = w < 500 ? (w + 60) / 2 : w / 2
-  const y = touch ? 32 : size * 1.85
-  ctx.fillStyle = on
-  ctx.fillText('Puan ' + score(run), center - size * 3, y, size * 10)
-  circle(center + size * 3, y - size * .35, size * .46, amber)
-  ctx.fillStyle = on
-  ctx.fillText(String(run.orbs), center + size * 5, y, size * 2.5)
-  if (time < 4) {
-    ctx.globalAlpha = Math.min(1, 4 - time)
-    ctx.fillStyle = field
-    ctx.fillRect(0, h * 0.84, w, size * 3)
-    ctx.fillStyle = color
-    ctx.font = face(size * 0.88)
-    ctx.fillText(touch ? 'Kutbunu değiştirmek için dokun' : 'Boşluk veya dokunuşla kutbunu değiştir', w / 2, h * 0.84 + size * 1.8, w * 0.94)
-  }
-  ctx.restore()
+  if (w.shield || w.safe) paper(c, shield, x, 0, { fill: on, sx: 1.45, alpha: w.safe ? 0.55 : 1 })
+  paper(c, ball, x, 0, { fill: white, sx: 1.2 })
+  paper(c, ball, x, 0, { fill: pole < 0 ? main : counter, sx: 1 + pulse * 0.15, sy: 1 - pulse * 0.15 })
+  paper(c, sign, x, 0, { fill: white, depth: 0 })
+  if (pole < 0) paper(c, sign, x, 0, { fill: white, turn: Math.PI / 2, depth: 0 })
 }

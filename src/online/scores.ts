@@ -11,6 +11,16 @@ const games = {
   'balyoz:record': 'balyoz',
   'ayna:record': 'ayna',
   'kutup:record': 'kutup',
+  'kule:record': 'kule',
+  'topak:record': 'topak',
+  'seksek:record': 'seksek',
+  'tugla:record': 'tugla',
+  'kivrim:record': 'kivrim',
+  'yerlestir:record': 'yerlestir',
+  'katla:record': 'katla',
+  'mayin:record': 'mayin',
+  'sise:record': 'sise',
+  'bes-harf:record': 'bes-harf',
 } as const
 
 export function reportScores() {

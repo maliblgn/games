@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collect, distance, drag, grace, initial, move, replay, spawn, type Ghost } from './rules'
+import { createWorld, collect, distance, drag, grace, initial, move, replay, spawn, type Ghost } from './rules'
 
 const field = { width: 800, height: 400 }
 const a = { x: 0.2, y: 0.5 }
@@ -24,13 +24,16 @@ describe('Yankı', () => {
     expect(next).toEqual({ score: 50, round: 2, collected: 0, ghosts: [{ ...ghost, safe: true }] })
     expect(collect(next, [a]).score).toBe(70)
     const third = collect({ ...next, collected: 4, ghosts: [{ ...ghost, index: 2 }] }, [b])
-    expect(third.ghosts.map(g => [g.index, g.safe])).toEqual([[0, true], [0, true]])
+    expect(third.ghosts.map(g => [g.index, g.safe])).toEqual([
+      [0, true],
+      [0, true],
+    ])
   })
 
-  it('keeps only the last eight paths', () => {
+  it('keeps only the last five paths', () => {
     let state = initial
-    for (let i = 0; i < 45; i++) state = collect(state, i < 5 ? [a] : [b])
-    expect(state.ghosts).toHaveLength(8)
+    for (let i = 0; i < 30; i++) state = collect(state, i < 5 ? [a] : [b])
+    expect(state.ghosts).toHaveLength(5)
     expect(state.ghosts.every(g => g.path[0] === b)).toBe(true)
   })
 
@@ -72,7 +75,17 @@ describe('Yankı', () => {
 })
 
 it('maps finger deltas to the scaled field and stops at its edges', () => {
-  expect(drag(a, { x: 40, y: -50 }, field, .5).x).toBeCloseTo(.3)
-  expect(drag(a, { x: 40, y: -50 }, field, .5).y).toBe(.25)
-  expect(drag(b, { x: 400, y: -200 }, field, .5)).toEqual({ x: 1, y: 0 })
+  expect(drag(a, { x: 40, y: -50 }, field, 0.5).x).toBeCloseTo(0.3)
+  expect(drag(a, { x: 40, y: -50 }, field, 0.5).y).toBe(0.25)
+  expect(drag(b, { x: 400, y: -200 }, field, 0.5)).toEqual({ x: 1, y: 0 })
+})
+
+it('a special core retires the oldest recording', () => {
+  const w = createWorld(() => 0.4, field)
+  w.state = { ...initial, ghosts: [ghost, { ...ghost, path: [b] }] }
+  w.erase = true
+  w.core = w.player
+  expect(w.step(w.player)).toBe('erase')
+  expect(w.state.ghosts.map(g => g.path)).toEqual([[b]])
+  expect(w.lives).toBe(3)
 })

@@ -1,0 +1,94 @@
+.fit-frame {
+  width: min(94cqw, calc(80cqh - 50px), 580px);
+  padding: 8px;
+  background: var(--sheet);
+  border-radius: 5%;
+  box-shadow: var(--lift);
+}
+.fit-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  aspect-ratio: 1;
+  grid-template-rows: repeat(8, 1fr);
+}
+.fit-board button {
+  position: relative;
+  background-size: 100% 100%;
+  border-radius: 17%;
+  background-color: #2b214014;
+  border: 1px solid var(--sheet);
+}
+.fit-board [data-preview='valid'] {
+  background-color: #2b214080;
+  box-shadow: inset 0 4px 0 #0003;
+}
+.fit-board [data-preview='invalid'] {
+  outline: 3px dashed var(--counter);
+  outline-offset: -4px;
+}
+.fit-hand {
+  display: flex;
+  gap: 8px;
+  width: min(96cqw, 580px);
+}
+.fit-hand button {
+  position: relative;
+  background: var(--sheet);
+  box-shadow: var(--lift);
+  height: min(18cqh, 144px);
+  border-radius: 16px;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  cursor: grab;
+}
+.fit-hand button[aria-pressed='true'] {
+  outline: 4px solid var(--main);
+  transform: translateY(-3px);
+}
+.fit-hand button:disabled {
+  opacity: 0.4;
+}
+.fit-hand small {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  font-size: 14px;
+}
+.fit-hand span,
+.fit-drag span {
+  position: relative;
+  display: block;
+  pointer-events: none;
+}
+.fit-hand i,
+.fit-drag i {
+  position: absolute;
+  background-size: 100% 100%;
+}
+.fit-drag {
+  position: fixed;
+  pointer-events: none;
+  opacity: 0.78;
+  filter: drop-shadow(0 8px 4px #0003);
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .yerlestir .puzzle-table {
+    flex-direction: row;
+  }
+  .fit-frame {
+    width: min(94cqh, 66cqw);
+  }
+  .fit-hand {
+    flex-direction: column;
+    width: 112px;
+    height: 92%;
+  }
+}
+.fit-hand button:enabled:hover {
+  transform: translateY(-3px);
+}
+.fit-board button[style*='url'] {
+  animation: press-paper 0.18s;
+}

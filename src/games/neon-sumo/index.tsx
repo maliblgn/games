@@ -1,3 +1,4 @@
+import { Stage } from '../../stage/Stage'
 import { Choice, GameMenu } from '../../shared/GameMenu'
 import { theme } from '../catalog'
 import { ArenaGame, type Props } from '../../online/ArenaGame'
@@ -46,6 +47,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
     <Choice label="Hedef" value={goal} onChange={setGoal} options={[[3, '3 puan'], [5, '5 puan'], [7, '7 puan']]}/>
   </GameMenu>
   return <div className="ns-root" style={theme('neon-sumo')} lang="tr">
+    <Stage game="neon-sumo" playing/>
     {playing ? <>
       <canvas className="ns-canvas" ref={canvas} aria-label="Neon Sumo arenası"/>
       <div className="ns-hud">
@@ -61,5 +63,5 @@ export default function Game({ onExit }: { onExit: () => void }) {
 }
 
 export function Online(props: Props) {
-  return <ArenaGame {...props} create={sumo}/>
+  return <div className="ns-stage"><Stage game="neon-sumo" playing/><ArenaGame {...props} create={sumo}/></div>
 }

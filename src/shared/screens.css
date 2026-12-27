@@ -19,6 +19,7 @@
 .salon-panel h2 { font-size:clamp(26px,6vw,34px); font-weight:850; font-stretch:112%; line-height:1.08; letter-spacing:-.02em; text-wrap:balance; overflow-wrap:anywhere; }
 .salon-score { font-size:18px; color:var(--muted); }
 .salon-score b { color:var(--ink); font-size:clamp(52px,16vw,76px); font-weight:850; font-stretch:112%; line-height:1; letter-spacing:-.03em; }
+.salon-goal { font-weight:650; }
 .salon-panel dl { margin-bottom:8px; }
 .salon-panel dl > div { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:7px 0; border-top:1px solid var(--line); }
 .salon-panel dt { color:var(--muted); }

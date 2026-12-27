@@ -1,0 +1,60 @@
+.stage { position:absolute; inset:0; overflow:hidden; contain:strict; }
+.stage-set { position:absolute; inset:-5%; }
+/* Near sheets travel further than far ones, and the shadow falls away from the lamp. */
+.sheet, .mover, .sheet-shadow { position:absolute; inset:0; }
+.sheet, .sheet-shadow { will-change:transform; }
+.sheet svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.sheet-shadow { opacity:.34; }
+.sheet-shadow svg { filter:brightness(0) blur(calc(3px + var(--z) * 9px)); }
+/* The lit edge of the sheet gives the paper its thickness. */
+.sheet-paper { filter:drop-shadow(0 -1.4px 0 rgb(255 255 255 / .3)); }
+.stage-lamp { position:absolute; width:150vmax; aspect-ratio:1; left:50%; top:50%; margin:-75vmax 0 0 -75vmax; pointer-events:none; will-change:transform;
+  background:radial-gradient(circle,rgb(255 246 214 / .34),rgb(255 240 200 / .1) 34%,rgb(10 12 30 / .2) 66%,rgb(10 12 30 / .3)); scale:1.3; }
+.stage-grain { position:absolute; inset:0; pointer-events:none; }
+
+/* Set change: sheets are flown and wheeled in, back to front. */
+.sheet { animation:fly-in .72s cubic-bezier(.16,.9,.24,1) both; animation-delay:calc(var(--i) * 38ms); }
+.sheet[data-from="0"] { --fx:0; --fy:46%; }
+.sheet[data-from="1"] { --fx:-60%; --fy:4%; }
+.sheet[data-from="2"] { --fx:60%; --fy:4%; }
+.sheet:first-child { animation:none; }
+@keyframes fly-in { from { translate:var(--fx) var(--fy); rotate:3deg; } }
+
+.move-swing { animation:stage-swing 4.4s ease-in-out infinite alternate; }
+.move-bob { animation:stage-bob 3.6s ease-in-out infinite alternate; }
+.move-spin { animation:stage-spin 46s linear infinite; }
+.move-drift { animation:stage-drift 17s ease-in-out infinite alternate; }
+@keyframes stage-swing { from { rotate:-7deg; } to { rotate:7deg; } }
+@keyframes stage-bob { from { translate:0 -12px; } to { translate:0 14px; } }
+@keyframes stage-spin { to { rotate:360deg; } }
+@keyframes stage-drift { from { translate:-50px 0; } to { translate:60px 0; } }
+.stage[data-still=true] :is(.sheet,.mover) { animation:none; }
+@media (prefers-reduced-motion:reduce) { .sheet, .stage .mover { animation:none; } }
+
+.miniature { display:block; width:100%; height:100%; }
+.mini-shadow { filter:brightness(0); opacity:.2; }
+
+.sheet path { transition:fill 1.6s ease; }
+.stage { view-transition-name:stage; }
+::view-transition-group(stage) { animation-duration:.45s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration:.3s; }
+.stage[data-playing=true] .stage-lamp { opacity:.6; }
+/* In play the top drape is lifted out of the way of the tickets. */
+.stage[data-playing=true] .sheet-shadow { opacity:.2; }
+
+.curtain { position:absolute; inset:0; animation:curtain-in .8s cubic-bezier(.16,.9,.24,1) both; }
+.curtain svg { position:absolute; overflow:visible; }
+.curtain-side { left:-4%; top:-3%; width:min(50%,960px); height:106%; }
+.curtain-foot { display:none; }
+.curtain-shade { fill:#000; opacity:.26; transform:translate(24px,6px); filter:blur(9px); }
+@keyframes curtain-in { from { translate:-70% 0; } }
+.stage[data-still=true] .curtain { animation:none; }
+@media (max-width:760px) and (orientation:portrait) {
+  .curtain-side { display:none; }
+  .curtain-foot { display:block; left:-2%; width:104%; bottom:-8px; height:calc(var(--foot,56%) + 8px); }
+  /* The scene is centred on its lead, which stands right of the middle on wide screens. */
+  .stage:has(.curtain) .stage-set { inset:-2% auto auto 50%; height:calc(106% - var(--foot,56%)); min-height:240px; aspect-ratio:1.6; translate:-65%; }
+  .stage:has(.curtain) .sheet svg { overflow:visible; }
+  @keyframes curtain-in { from { translate:0 60%; } }
+}
+@media (prefers-reduced-motion:reduce) { .curtain { animation:none; } }

@@ -1,20 +1,26 @@
-.ay-arena { position:fixed; inset:0; overflow:hidden; color:var(--on); background:var(--field); }
-.ay-canvas { display:block; width:100%; height:100%; cursor:crosshair; touch-action:none; }
-@media (pointer:coarse) {
-  .ay-arena {
-    height:100dvh; overscroll-behavior:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
-    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
+.ayna-reflect {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 52px;
+  min-width: 144px;
+  color: var(--field);
+  background: var(--counter);
+  border-radius: 12px;
+  font-weight: 850;
+  font-size: 18px;
+  touch-action: none;
+  box-shadow: 0 5px 0 #0003;
 }
-.ay-arena .ay-reflect { display:none; }
-@media (pointer:coarse) {
-  .ay-canvas { height:calc(100% - 80px); }
-  .ay-arena .ay-reflect {
-    display:flex; position:absolute; width:46%; height:60px; font-size:20px;
-    right:calc(5% + env(safe-area-inset-right)); bottom:calc(10px + env(safe-area-inset-bottom));
-  }
+.ayna-reflect:active {
+  translate: 0 3px;
 }
-@media (pointer:coarse) and (orientation:landscape) {
-  .ay-canvas { width:calc(100% - 128px); height:100%; }
-  .ay-arena .ay-reflect { width:116px; right:calc(6px + env(safe-area-inset-right)); bottom:12%; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .ayna-reflect {
+    left: auto;
+    right: 12px;
+    min-width: 104px;
+    transform: none;
+  }
 }
