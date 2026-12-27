@@ -4,6 +4,8 @@ import { depth, halfHeight, orbRadius, radius, score, width, type Obstacle, type
 import type { Particle } from './game'
 
 const { field, main, counter, on } = catalog.kutup
+// Everything to collect is amber; black always hurts.
+export const amber = '#f0a800'
 
 export function draw(ctx: CanvasRenderingContext2D, unit: number, run: Run, obstacles: Obstacle[],
   orbs: Orb[], particles: Particle[], trail: number[], time: number, shake: number, touch: boolean) {
@@ -38,10 +40,10 @@ export function draw(ctx: CanvasRenderingContext2D, unit: number, run: Run, obst
     }
     const tint = left ? main : counter
     ctx.fillStyle = tint
-    ctx.fillRect(-4, -top, 4, top + bottom)
+    // The walls fill the rest of the screen, so a pole reads as a side and not as a line.
+    ctx.fillRect(-w / unit, -top, w / unit, top + bottom)
     for (let y = run.distance % 96 - Math.ceil(top / 96) * 96; y < bottom; y += 96) {
-      sign(-17, y, left, tint)
-      ctx.fillRect(-10, y + 42, 5, 12)
+      sign(-14, y, left, field)
     }
     ctx.restore()
   }
@@ -61,12 +63,6 @@ export function draw(ctx: CanvasRenderingContext2D, unit: number, run: Run, obst
       ctx.fillStyle = on
       ctx.fill()
       ctx.stroke()
-      ctx.fillStyle = field
-      ctx.beginPath()
-      ctx.moveTo(0, -22)
-      ctx.lineTo(depth - 32, 0)
-      ctx.lineTo(0, -9)
-      ctx.fill()
     } else {
       circle(0, 0, halfHeight, on)
       ctx.stroke()
@@ -83,8 +79,7 @@ export function draw(ctx: CanvasRenderingContext2D, unit: number, run: Run, obst
 
   for (const o of orbs) {
     const y = run.distance - o.at
-    circle(o.x, y, orbRadius, on)
-    circle(o.x, y, 4, field)
+    circle(o.x, y, orbRadius, amber)
   }
   for (let i = trail.length - 1; i >= 0; i--) {
     ctx.globalAlpha = (1 - i / trail.length) * 0.36
@@ -111,8 +106,7 @@ export function draw(ctx: CanvasRenderingContext2D, unit: number, run: Run, obst
   const y = touch ? 32 : size * 1.85
   ctx.fillStyle = on
   ctx.fillText('Puan ' + score(run), center - size * 3, y, size * 10)
-  circle(center + size * 3, y - size * .35, size * .46, on)
-  circle(center + size * 3, y - size * .35, size * .2, field)
+  circle(center + size * 3, y - size * .35, size * .46, amber)
   ctx.fillStyle = on
   ctx.fillText(String(run.orbs), center + size * 5, y, size * 2.5)
   if (time < 4) {

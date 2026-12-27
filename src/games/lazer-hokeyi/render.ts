@@ -1,9 +1,8 @@
+import { face as font } from '../../shared/canvas'
 import { catalog } from '../catalog'
 import { face, half, height, hidden, maxSpeed, radius, width, type Event, type Match } from './rules'
 
 const { main, counter, field, on } = catalog['lazer-hokeyi']
-// The shared canvas module creates a Path2D at import time, including in headless arena tests.
-const font = (size: number, weight = 700) => `${weight} ${size}px Archivo, system-ui, sans-serif`
 const colors = [main, counter]
 const white = '#fff'
 const mid = width / 2

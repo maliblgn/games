@@ -28,7 +28,7 @@ export function ArenaGame({ link, onExit, create, hockey = false }: Props & { cr
     </div>
     {winner !== null || cancelled ? <VersusResult
       winner={cancelled ? 'Bağlantı koptu, maç iptal edildi' : link.names[winner!] + ' kazandı'}
-      stats={{ Skor: points.join(' – ') }} onRestart={() => session.current?.rematch()} onExit={onExit}/> : <>
+      stats={{ Sonuç: points.join(' – ') }} onRestart={() => session.current?.rematch()} onExit={onExit}/> : <>
       <button className="btn arena-exit" onClick={onExit}>Çık</button>
       {waiting && <p role="status">Rakip bekleniyor…</p>}
     </>}

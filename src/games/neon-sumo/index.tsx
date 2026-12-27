@@ -44,7 +44,6 @@ export default function Game({ onExit }: { onExit: () => void }) {
 
   if (!round) return <GameMenu game="neon-sumo" onStart={start} onExit={onExit}>
     <Choice label="Hedef" value={goal} onChange={setGoal} options={[[3, '3 puan'], [5, '5 puan'], [7, '7 puan']]}/>
-    <p className="for-touch">Dikeyde 1. oyuncu alta, 2. oyuncu üste dokunur. Yatayda sırasıyla sol ve sağ yarıyı kullanın.</p>
   </GameMenu>
   return <div className="ns-root" style={theme('neon-sumo')} lang="tr">
     {playing ? <>
@@ -56,7 +55,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
       </div>
       <PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>
     </> : result ? <VersusResult winner={(result.points.indexOf(goal) + 1) + '. oyuncu kazandı'}
-      stats={{ Skor: result.points.join(' – '), Çarpışma: result.hits }}
+      stats={{ Sonuç: result.points.join(' – '), Çarpışma: result.hits }}
       onRestart={start} onExit={onExit}/> : null}
   </div>
 }

@@ -98,7 +98,7 @@ const art: Record<GameId, React.ReactNode> = {
     <circle cx="318" cy="86" r="18" fill={K}/>
   </>,
   'quick-draw': <>
-    <path d="M-600 214H1000V700H-600Z" fill="#dda94f"/>
+    <path d="M-600 214H1000V226H-600Z" fill="#dda94f"/>
     <g transform="translate(14 24) scale(.95)">{gunman(M)}</g>
     <g transform="translate(386 24) scale(-.95 .95)">{gunman(C)}</g>
   </>,

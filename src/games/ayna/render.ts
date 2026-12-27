@@ -98,7 +98,7 @@ export function draw(c: CanvasRenderingContext2D, w: number, h: number, s: State
   c.save()
   c.rotate(s.angle)
   c.lineCap = 'round'
-  arc(SHIELD, main, 10, -ARC, ARC)
+  arc(SHIELD, main, 14, -ARC, ARC)
   dot(0, 0, 14, main)
   dot(0, 0, 7, field)
   c.restore()

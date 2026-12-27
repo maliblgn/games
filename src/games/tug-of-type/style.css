@@ -18,7 +18,7 @@
 .tug-beam.tug-p1 { left:0; }
 .tug-orb { position:absolute; transform:translate(-50%,-50%); width:min(12vw,13dvh,120px); aspect-ratio:1; background:var(--on); border-radius:50%; }
 .tug-card b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.tug-word { font-weight:850; font-size:min(5.7vw,9dvh,68px); line-height:1.4; }
+.tug-word { font-weight:850; font-size:clamp(30px,min(5.7vw,9dvh),68px); line-height:1.4; }
 .tug-word span { color:white; background:var(--team); }
 .tug-word u { text-underline-offset:.1em; }
 .tug-miss { outline:2px dashed var(--team); }
@@ -34,3 +34,5 @@
   .tug-card { font-size:14px; line-height:1.2; padding-bottom:20px; }
   .tug-word { font-size:7dvh; }
 }
+/* The key map only helps next to a real keyboard. */
+@media (pointer:coarse) { .menu .tug-pair { display:none; } }

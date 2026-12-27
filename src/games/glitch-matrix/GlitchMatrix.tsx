@@ -170,7 +170,7 @@ export default function GlitchMatrix({ onExit }: { onExit: () => void }) {
           <span>{ordered ? 'Sıralı' : 'Klasik'} · {phase === 'watch' && ordered ? step + 1 : found.length}/{board.count}</span>
           <span>Kombo {combo} ×{multiplier(combo)}</span>
         </div>
-        <div className="hints">{hint && level === 1 && (ordered ? 'Karelerin sırasını hatırla.' : 'Koyu kareleri hatırla.')}{board.traps > 0 && 'Çarpılı karelerden kaç.'} {board.rotate && <><RotateCw size={16}/> 90° sağa</>}</div>
+        <div className="hints">{hint && level === 1 && (ordered ? 'Karelerin sırasını hatırla.' : 'Beyaz kareleri hatırla.')}{board.traps > 0 && 'Çarpılı karelerden kaç.'} {board.rotate && <><RotateCw size={16}/> 90° sağa</>}</div>
       </section>
     </>}
   </main>

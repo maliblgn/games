@@ -16,7 +16,7 @@ export const catalog = {
   'gravity-type': {
     name: 'Gravity Type', players: 1, line: 'Kelimeleri yere düşmeden yaz.',
     how: 'İlk harf bir kelimeye kilitlenir. Kelime yere ne kadar yakınsa o kadar çok puan verir.',
-    controls: [{ keys: 'Harfler', touch: 'Ekran klavyesi', does: 'yaz' }, { keys: 'Backspace', touch: 'Kilidi bırak', does: 'kilidi bırak' }],
+    controls: [{ keys: 'Harfler', touch: 'Ekran klavyesi', does: 'yaz' }, { keys: 'Backspace', touch: 'Alttaki uzun tuş', does: 'kilidi bırak' }],
     field: '#2b3fd6', on: '#ffffff', main: '#ffffff', counter: '#ffc933',
   },
   'glitch-matrix': {
@@ -52,7 +52,7 @@ export const catalog = {
   'ayna': {
     name: 'Ayna', players: 1, line: 'Mermiyi tam anında sahibine yolla.',
     how: 'Kalkanı mermiye çevir. Çarpmadan hemen önce bas, mermi geri döner.',
-    controls: [{ keys: 'İmleç veya ← →', touch: 'Sürükle', does: 'kalkanı çevir' }, { keys: 'Tık veya Boşluk', touch: 'SEKTİR', does: 'sektir' }],
+    controls: [{ keys: 'İmleç veya ← →', touch: 'Sürükle', does: 'kalkanı çevir' }, { keys: 'Tık veya Boşluk', touch: 'SEKTİR düğmesi', does: 'mermiyi geri yolla' }],
     field: '#0b6b58', on: '#ffffff', main: '#ffffff', counter: '#ffd23f',
   },
   'kutup': {
@@ -64,13 +64,13 @@ export const catalog = {
   'tug-of-type': {
     name: 'Tug-of-Type', players: 2, line: 'Kelimeni yaz, küreyi rakibe it.',
     how: 'Uzun kelime daha güçlü iter. Üç hatasız kelimeden sonraki itiş ikiye katlanır.',
-    controls: [{ keys: 'Klavyenin sol yarısı', touch: 'Klavye gerekir', does: '1. oyuncu' }, { keys: 'Klavyenin sağ yarısı', touch: 'Klavye gerekir', does: '2. oyuncu' }],
+    controls: [{ keys: 'Klavyenin sol yarısı', touch: 'Klavyenin sol yarısı', does: '1. oyuncu' }, { keys: 'Klavyenin sağ yarısı', touch: 'Klavyenin sağ yarısı', does: '2. oyuncu' }],
     field: '#f6c3d3', on: ink, main: p1, counter: p2, modes: '2 cihaz veya aynı klavye',
   },
   'neon-sumo': {
     name: 'Neon Sumo', players: 2, line: 'Atıl, çarp, rakibi çemberin dışına it.',
     how: 'Ok rakibini gösterirken atıl. Her atılışta dönüş yönün değişir, çember 10 saniye sonra daralır.',
-    controls: [{ keys: 'W', touch: 'Kendi yarın', does: '1. oyuncu' }, { keys: '↑', touch: 'Kendi yarın', does: '2. oyuncu' }],
+    controls: [{ keys: 'W', touch: 'Alt ya da sol yarı', does: '1. oyuncu' }, { keys: '↑', touch: 'Üst ya da sağ yarı', does: '2. oyuncu' }],
     field: '#f5cf2b', on: ink, main: p1, counter: p2, modes: '2 cihaz veya aynı ekran',
   },
   'lazer-hokeyi': {

@@ -2,7 +2,7 @@ import { catalog } from '../catalog'
 import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
 import { advance, initial, nextObstacle, radius, step, width, type Obstacle, type Orb, type Run } from './rules'
-import { draw } from './render'
+import { amber, draw } from './render'
 
 export type Particle = { x: number, y: number, vx: number, vy: number, life: number, color: string }
 
@@ -71,7 +71,7 @@ export function play(canvas: HTMLCanvasElement, finish: (run: Run) => void) {
       sound('score')
       vibrate('hit')
       orbs = orbs.filter(o => o !== next.picked)
-      burst(catalog.kutup.main, 16)
+      burst(amber, 16)
       shake = 0.06
     }
     if (run.dead) {

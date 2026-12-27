@@ -14,16 +14,16 @@ import { limit, lobby, playDraw, reaction, type Draw } from './online'
 
 function Cowboy({ firing }: { firing: boolean }) {
   return <svg viewBox="0 0 180 210" aria-hidden="true">
-    <g stroke="currentColor" strokeWidth="3" fill="var(--field)" strokeLinejoin="round">
+    <g stroke="currentColor" strokeWidth="3" fill="currentColor" strokeLinejoin="round">
       <path d="M22 201 45 112 75 93 106 105 126 151 116 173 139 205H88L70 167 62 205Z"/>
       <path d="M61 98 55 55 115 50 109 91 91 111Z"/>
       <path d="M18 70 49 51 58 17 83 22 108 12 119 46 146 53 113 62Z"/>
-      <path d="M47 89 90 99 112 84 101 117 80 134Z" fill="currentColor"/>
-      <path d="M67 72 110 68M45 149 99 155M56 42 117 35" strokeWidth="6"/>
+      <path d="M47 89 90 99 112 84 101 117 80 134Z" fill="var(--field)" stroke="none"/>
+      <path d="M67 72 110 68M45 149 99 155M56 42 117 35" stroke="var(--field)" strokeWidth="6"/>
       <motion.g initial={false} animate={{ rotate: firing ? 0 : 33 }} style={{ transformOrigin: '69px 125px' }}>
-        <path d="M117 126 126 101H174V115H143L135 137Z" fill="currentColor"/>
-        <path d="M64 111 128 116 133 132 66 141 53 126Z"/>
-        <path d="M95 115 92 137M103 115 100 137"/>
+        <path d="M117 126 126 101H174V115H143L135 137Z"/>
+        <path d="M64 111 128 116 133 132 66 141 53 126Z" stroke="var(--field)"/>
+        <path d="M95 115 92 137M103 115 100 137" stroke="var(--field)"/>
       </motion.g>
     </g>
   </svg>
@@ -223,7 +223,7 @@ function OnlineField({ link, game, fire }: {
       <Cowboy firing={sent && i === link.side && !reducedMotion}/>
       <b>{i === link.side ? 'Sen' : name}</b>
     </div>)}
-    <h2>{sent ? 'Rakip bekleniyor…' : cue || 'Bekle'}</h2>
+    <h2 className="title">{sent ? 'Rakip bekleniyor…' : cue || 'Bekle'}</h2>
   </div>
 }
 
@@ -271,7 +271,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
   </GameMenu>
   return <div className="qd-root" style={theme('quick-draw')} lang="tr">
     {result ? <VersusResult winner={(result.winner! + 1) + '. oyuncu kazandı'} stats={{
-      'Skor': result.scores.join(' – '), 'Süreler (ms)': 'Ort. / En iyi',
+      Sonuç: result.scores.join(' – '), 'Süreler (ms)': 'Ort. / En iyi',
       '1. oyuncu': summary(result.times[0]), '2. oyuncu': summary(result.times[1]),
     }} onRestart={start} onExit={onExit}/> :
       <Duel key={round} target={target} finish={finish} restart={start} onExit={onExit}/>}

@@ -10,11 +10,11 @@
 .matrix .board-wrap { position:relative; margin-bottom:20px; }
 .matrix .board { display:grid; grid-auto-rows:1fr; aspect-ratio:1; gap:2%; }
 .matrix .board button {
-  display:grid; place-items:center; background:var(--field); border:2px solid var(--main);
+  display:grid; place-items:center; color:var(--field); background:var(--main);
   border-radius:clamp(5px,1.4vw,10px); touch-action:manipulation;
 }
-.matrix .board .lit { background:var(--main); color:var(--counter); }
-.matrix .board .danger { background:var(--counter); color:var(--main); }
+.matrix .board .lit { background:var(--counter); color:var(--main); }
+.matrix .board .danger { background:var(--danger); color:#fff; }
 @media (hover:hover) {
   .matrix .board button:enabled:hover { outline:2px solid var(--main); outline-offset:1px; }
 }

@@ -1,3 +1,4 @@
+import { face } from '../../shared/canvas'
 import { catalog } from '../catalog'
 import type { SumoState } from './snapshot'
 import Matter from 'matter-js'
@@ -7,8 +8,6 @@ import { cooldown, dash, disc, pilot, radius, result, rotate } from './rules'
 
 const { Engine, Composite, Body, Bodies, Events } = Matter
 const { main, counter, on } = catalog['neon-sumo']
-// The shared canvas module creates a Path2D at import time, including in headless arena tests.
-const font = (size: number, weight = 700) => `${weight} ${size}px Archivo, system-ui, sans-serif`
 const colors = [main, counter]
 const step = 1 / 120
 type Spark = { x: number, y: number, vx: number, vy: number, life: number, color: string }
@@ -257,7 +256,7 @@ export function renderer(canvas: HTMLCanvasElement) {
       ctx.fill(new Path2D('M 60 0 L 31 -14 L 36 0 L 31 14 Z'))
       ctx.restore()
       if (h > w) ctx.rotate(Math.PI / 2)
-      ctx.font = font(29, 850)
+      ctx.font = face(29, 850)
       ctx.textAlign = 'center'
       ctx.fillStyle = '#fff'
       ctx.fillText(String(i + 1), 0, 10)
@@ -267,10 +266,10 @@ export function renderer(canvas: HTMLCanvasElement) {
     const message = end === 'tie' ? 'Berabere' : end !== null ? (end + 1) + '. oyuncu +1' :
       time < 0 ? String(Math.ceil(-time)) : time < .55 ? 'Başla!' : ''
     ctx.textAlign = 'center'
-    ctx.font = font(54, 850)
+    ctx.font = face(54, 850)
     ctx.fillStyle = on
     ctx.fillText(message, 0, -115)
-    ctx.font = font(23)
+    ctx.font = face(23)
     ctx.fillText(time >= 10 ? 'Çember daralıyor' : 'Daralmaya ' + Math.ceil(10 - Math.max(time, 0)) + ' sn', 0, 305)
   }
 }

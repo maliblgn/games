@@ -30,8 +30,8 @@ export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
   stat('PUAN', state.score, 0, main)
   stat('HAYALET', state.ghosts.length, 1, counter)
   for (let i = 0; i < goal; i++) {
-    ctx.fillStyle = i < state.collected ? main : main + '40'
-    ctx.fillRect(center + (i - 2) * 15 - 5, 55, 10, 3)
+    ctx.fillStyle = i < state.collected ? '#ffffff' : main + '40'
+    ctx.fillRect(center + (i - 2) * 17 - 7, 53, 14, 5)
   }
 
   ctx.translate(0, 60)
@@ -55,15 +55,14 @@ export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
 
   ctx.save()
   ctx.translate(core.x * width, core.y * height)
-  ctx.strokeStyle = main
-  ctx.lineWidth = 1.5
-  circle(reducedMotion ? 16 : 16 + Math.sin(ticks / 10) * 2, false)
+  // A white diamond with a dark edge cannot be taken for the round player.
   ctx.rotate(Math.PI / 4)
-  ctx.fillStyle = main
-  const side = coreRadius * Math.SQRT2
+  const side = coreRadius * Math.SQRT2 * (reducedMotion ? 1.15 : 1.15 + Math.sin(ticks / 10) * 0.12)
+  ctx.fillStyle = '#ffffff'
+  ctx.strokeStyle = main
+  ctx.lineWidth = 2.5
   ctx.fillRect(-side / 2, -side / 2, side, side)
-  ctx.fillStyle = ground
-  ctx.fillRect(-3, -3, 6, 6)
+  ctx.strokeRect(-side / 2, -side / 2, side, side)
   ctx.restore()
 
   function orb(points: readonly Point[], index: number, enemy: boolean, safe: boolean) {
@@ -93,8 +92,8 @@ export function draw(ctx: CanvasRenderingContext2D, field: Field, scale: number,
       ctx.stroke()
     } else {
       circle(radius, true)
-      ctx.fillStyle = ground
-      circle(6, true)
+      ctx.fillStyle = '#ffffff'
+      circle(4.5, true)
     }
     ctx.restore()
   }
