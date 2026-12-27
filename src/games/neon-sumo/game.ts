@@ -1,3 +1,4 @@
+import { catalog } from '../catalog'
 import type { SumoState } from './snapshot'
 import Matter from 'matter-js'
 import { sound, vibrate } from '../../shared/feedback'
@@ -5,7 +6,10 @@ import { getSettings } from '../../shared/settings'
 import { cooldown, dash, disc, pilot, radius, result, rotate } from './rules'
 
 const { Engine, Composite, Body, Bodies, Events } = Matter
-const colors = ['#21e5ff', '#ed63ff']
+const { main, counter, on } = catalog['neon-sumo']
+// The shared canvas module creates a Path2D at import time, including in headless arena tests.
+const font = (size: number, weight = 700) => `${weight} ${size}px Archivo, system-ui, sans-serif`
+const colors = [main, counter]
 const step = 1 / 120
 type Spark = { x: number, y: number, vx: number, vy: number, life: number, color: string }
 export type Score = { points: number[], hits: number }
@@ -53,7 +57,7 @@ export function play(canvas: HTMLCanvasElement, goal: number, update: (s: Score)
     impact = true
     freeze = .05
     shake = .14
-    burst((a.position.x + b.position.x) / 2, (a.position.y + b.position.y) / 2, '#fff', 32)
+    burst((a.position.x + b.position.x) / 2, (a.position.y + b.position.y) / 2, on, 32)
   }
   Events.on(engine, 'collisionStart', collision)
 
@@ -218,17 +222,14 @@ export function renderer(canvas: HTMLCanvasElement) {
     if (shake > 0 && !reduced) ctx.translate(Math.sin(time * 160) * 6, Math.cos(time * 190) * 5)
     if (h > w) ctx.rotate(-Math.PI / 2)
     const limit = radius(time)
-    const edge = time < 10 ? '#909bff' : '#ff684b'
-    for (const r of [65, 130, 195, 260]) ring(r, '#788cff30', 1)
-    ctx.setLineDash([2, 10])
-    ring(275, '#acbaff88', 9)
-    ctx.setLineDash([])
-    ctx.shadowColor = edge
-    ctx.shadowBlur = 14
-    ring(limit, edge, 4)
-    ctx.fillStyle = '#626fff12'
+    ring(limit, on, 6)
+    ctx.fillStyle = '#fff'
     ctx.fill()
-    ctx.shadowBlur = 0
+    if (time >= 10) {
+      ctx.setLineDash([10, 12])
+      ring(limit + 10, on, 5)
+      ctx.setLineDash([])
+    }
     if (!reduced) for (const s of sparks) {
       ctx.globalAlpha = Math.min(1, s.life * 4)
       ctx.fillStyle = s.color
@@ -241,28 +242,35 @@ export function renderer(canvas: HTMLCanvasElement) {
       const p = pilots[i]
       ctx.save()
       ctx.translate(x, y)
-      if (limit - Math.hypot(x, y) < 48 && (reduced || Math.sin(time * 14) > -.4)) ring(42, '#ff414f', 4)
-      ctx.shadowBlur = 16
-      ctx.shadowColor = colors[i]
-      ring(disc, colors[i], 5)
-      ctx.fillStyle = '#101429'
+      if (limit - Math.hypot(x, y) < 48) {
+        ctx.setLineDash([10, 6])
+        ring(43, on, 6)
+        ctx.setLineDash([])
+      }
+      ring(disc, colors[i], 2)
+      ctx.fillStyle = colors[i]
       ctx.fill()
-      ring(22, '#ffffff45', 4)
-      ring(22, colors[i], 4, Math.PI * 2 * (1 - p.wait / cooldown))
+      if (p.wait > 0) ring(25, '#fff', 5, Math.PI * 2 * (1 - p.wait / cooldown))
+      ctx.save()
       ctx.rotate(p.angle)
+      ctx.fillStyle = on
+      ctx.fill(new Path2D('M 60 0 L 31 -14 L 36 0 L 31 14 Z'))
+      ctx.restore()
+      if (h > w) ctx.rotate(Math.PI / 2)
+      ctx.font = font(29, 850)
+      ctx.textAlign = 'center'
       ctx.fillStyle = '#fff'
-      ctx.fill(new Path2D('M 56 0 L 29 -12 L 33 0 L 29 12 Z M 13 0 L -9 -10 L -4 0 L -9 10 Z'))
+      ctx.fillText(String(i + 1), 0, 10)
       ctx.restore()
     })
     if (h > w) ctx.rotate(Math.PI / 2)
     const message = end === 'tie' ? 'Berabere' : end !== null ? (end + 1) + '. oyuncu +1' :
-      time < 0 ? String(Math.ceil(-time)) : time < .55 ? 'KAPIŞ!' : ''
+      time < 0 ? String(Math.ceil(-time)) : time < .55 ? 'Başla!' : ''
     ctx.textAlign = 'center'
-    ctx.font = 'italic 900 54px Arial'
-    ctx.fillStyle = '#fff'
+    ctx.font = font(54, 850)
+    ctx.fillStyle = on
     ctx.fillText(message, 0, -115)
-    ctx.font = 'bold 21px monospace'
-    ctx.fillStyle = edge
-    ctx.fillText(time >= 10 ? 'DARALIYOR' : 'DARALMA · ' + Math.ceil(10 - Math.max(time, 0)) + ' sn', 0, 310)
+    ctx.font = font(23)
+    ctx.fillText(time >= 10 ? 'Çember daralıyor' : 'Daralmaya ' + Math.ceil(10 - Math.max(time, 0)) + ' sn', 0, 305)
   }
 }
