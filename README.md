@@ -28,6 +28,12 @@ Tek kişilik turlar perdelere bölünür. Zorluk puana değil geçen süreye ve 
 
 `node scripts/balance.mjs` sekiz eski oyunun tur sürelerini botlarla ölçer ve ilk sürümle karşılaştırır. Yanına oyun adı yazılırsa yalnız onu ölçer.
 
+## Hız
+
+`node scripts/size.mjs` derlemeden sonra ilk yüklenen kodun ve en büyük oyunun sınırı aşmadığını denetler; CI da çalıştırır. `scripts/measure.js` açılışı ve kare hızını, `scripts/measure-gpu.js` çizim maliyetini Playwright içinde ölçer. Değerler yalnız aynı bilgisayardaki önce ve sonra kıyası içindir.
+
+Kodla kurulan odada iki cihaz WebRTC ile doğrudan bağlanır, kurulamazsa maç sunucudan sürer. Hızlı eşleşme her zaman sunucudan geçer.
+
 ## Klasörler
 
 - `src/games/<ad>/`: bir oyun. Kurallar `rules.ts` ya da `world.ts` içinde çizimden ayrı ve testlidir.
