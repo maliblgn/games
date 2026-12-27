@@ -1,14 +1,20 @@
 import { pixelRatio } from './quality'
 
-type Handlers = { resize: (w: number, h: number) => void, frame: (c: CanvasRenderingContext2D, dt: number, now: number) => void }
+type Handlers = {
+  resize: (w: number, h: number) => void
+  frame: (c: CanvasRenderingContext2D, dt: number, now: number) => void
+  // True when the last picture still holds, so this frame need not be drawn.
+  idle?: () => boolean
+}
 
 // The part every canvas game repeats: sizing, the clock, pausing and removing listeners.
-export function createLoop(canvas: HTMLCanvasElement, { resize, frame }: Handlers) {
+export function createLoop(canvas: HTMLCanvasElement, { resize, frame, idle }: Handlers) {
   const c = canvas.getContext('2d')!
   const cleanup: (() => void)[] = []
   let request = 0, last = 0, paused = true
-  let w = 0, h = 0, ratio = 0
+  let w = 0, h = 0, ratio = 0, blank = true
   function scale() {
+    blank = true
     ratio = pixelRatio()
     canvas.width = w * ratio
     canvas.height = h * ratio
@@ -28,6 +34,8 @@ export function createLoop(canvas: HTMLCanvasElement, { resize, frame }: Handler
     request = requestAnimationFrame(tick)
     // Quality changes the pixels only; the game must not see it as a new size.
     if (ratio !== pixelRatio()) scale()
+    if (!blank && idle?.()) return
+    blank = false
     c.clearRect(0, 0, w, h)
     c.save()
     frame(c, dt, now / 1000)
