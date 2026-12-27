@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Lock } from 'lucide-react'
 import { info, isGame } from '../games/catalog'
 import { Avatar } from '../online/Avatar'
-import { supabase } from '../online/client'
+import { db } from '../online/client'
+import { leave } from '../shared/back'
 import { all, describe } from './achievements'
 import { frames, ticketsFor } from './salon'
 import './salon.css'
@@ -20,11 +21,11 @@ export default function ProfilePage({ username }: { username: string }) {
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
   const [staff, setStaff] = useState(false)
-  useEffect(() => { supabase.rpc('is_staff').then(({ data }) => setStaff(data === true)) }, [])
+  useEffect(() => { db(supabase => supabase.rpc('is_staff')).then(({ data }) => setStaff(data === true)) }, [])
 
   useEffect(() => {
     let current = true
-    supabase.rpc('salon_profile', { p_username: username }).then(({ data, error }) => {
+    db(supabase => supabase.rpc('salon_profile', { p_username: username })).then(({ data, error }) => {
       if (!current) return
       if (error) setFailed(true)
       else setData(data as Data | null)
@@ -32,7 +33,7 @@ export default function ProfilePage({ username }: { username: string }) {
     return () => { current = false }
   }, [username])
   useEffect(() => {
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') location.hash = '/' }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') leave('#/') }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [])
@@ -43,12 +44,12 @@ export default function ProfilePage({ username }: { username: string }) {
   if (!data) return <main className="notice"><h1>Oyuncu bulunamadı</h1><p>{username} adında bir oyuncu yok.</p><a className="btn" href="#/">Ana ekran</a></main>
 
   async function follow() {
-    const { error } = await supabase.rpc('set_follow', { p_username: username, p_on: !data!.following })
+    const { error } = await db(supabase => supabase.rpc('set_follow', { p_username: username, p_on: !data!.following }))
     if (error) setNotice('Kaydedilemedi. Tekrar dene.')
     else setData({ ...data!, following: !data!.following })
   }
   async function wear(frame: string) {
-    const { error } = await supabase.rpc('set_frame', { p_frame: frame })
+    const { error } = await db(supabase => supabase.rpc('set_frame', { p_frame: frame }))
     if (error) setNotice('Çerçeve değiştirilemedi.')
     else setData({ ...data!, frame })
   }
@@ -103,7 +104,7 @@ export default function ProfilePage({ username }: { username: string }) {
       <section className="page-block">
         <h2>Takip ettiklerin</h2>
         <form onSubmit={event => { event.preventDefault(); if (search) location.hash = '/profil/' + search }}>
-          <input aria-label="Kullanıcı adı" placeholder="Kullanıcı adı" value={search} maxLength={16} autoCapitalize="none" spellCheck={false}
+          <input aria-label="Kullanıcı adı" placeholder="Kullanıcı adı" value={search} maxLength={16} autoCapitalize="none" autoCorrect="off" autoComplete="off" enterKeyHint="search" spellCheck={false}
             onChange={e => setSearch(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}/>
           <button className="btn" disabled={search.length < 3}>Oyuncu bul</button>
         </form>

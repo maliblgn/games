@@ -65,8 +65,13 @@
 .pour-tip {
   animation: pour-tip 0.32s ease-in-out;
 }
-.pour-shelf button:hover {
-  transform: translateY(-3px);
+@media (hover: hover) {
+  .pour-shelf button:hover {
+    transform: translateY(-3px);
+  }
+}
+.pour-shelf button:active {
+  transform: scale(0.96);
 }
 @media (min-height: 501px) {
   .pour-shelf[data-small='true'] button {

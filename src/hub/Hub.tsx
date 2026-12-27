@@ -1,7 +1,11 @@
 import { type MouseEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, LayoutGrid, Play, Settings, Trophy, X } from 'lucide-react'
 import { genres, ids, info, lastPlayed, theme, type GameId, type Genre } from '../games/catalog'
-import { Miniature, Stage } from '../stage/Stage'
+import { Miniature } from '../stage/Miniature'
+import { loadScene } from '../stage/scenes'
+import { Stage } from '../stage/Stage'
+import { openDialog, useBack } from '../shared/back'
+import { canVibrate } from '../shared/device'
 import { readRecord, resetRecords, type RecordKey } from '../shared/records'
 import { updateSettings, useSettings } from '../shared/settings'
 import { Brand } from '../shared/Brand'
@@ -39,11 +43,24 @@ export function Hub() {
   const [picked, setPicked] = useState<GameId>(() => saved('salon:picked', v => ids.includes(v as GameId), lastPlayed(1) ?? 'kule'))
   const game = shown.includes(picked) ? picked : shown[0]
   const [wide, setWide] = useState(false)
+  useBack(() => setWide(false), wide, wide)
   const rail = useRef<HTMLDivElement>(null)
   const hover = useRef(0)
   const dialog = useRef<HTMLDialogElement>(null)
   const [notice, setNotice] = useState('')
   const { name, line, modes } = info(game)
+
+  // The stage asks for the picked set itself; its neighbours follow when there is time.
+  useEffect(() => {
+    const at = shown.indexOf(game)
+    const load = () => [-1, 1].forEach(step => loadScene(shown[(at + step + shown.length) % shown.length]).catch(() => {}))
+    if (!window.requestIdleCallback) {
+      const timer = setTimeout(load, 300)
+      return () => clearTimeout(timer)
+    }
+    const task = requestIdleCallback(load)
+    return () => cancelIdleCallback(task)
+  }, [game, shown])
 
   function pick(id: GameId) {
     setPicked(id)
@@ -108,7 +125,7 @@ export function Hub() {
         <a className="btn hub-daily" href="#/program"><CalendarDays size={19}/> <span>Günün Programı</span></a>
         <AccountMenu/>
         <a className="btn" href="#/skorlar"><Trophy size={19}/> <span>Skorlar</span></a>
-        <button className="btn" aria-label="Ayarlar" title="Ayarlar" onClick={() => dialog.current?.showModal()}><Settings size={20}/></button>
+        <button className="btn" aria-label="Ayarlar" title="Ayarlar" onClick={() => openDialog(dialog.current)}><Settings size={20}/></button>
       </nav>
     </header>
     <section className="bill" data-curtain aria-live="polite" key={game}>
@@ -123,8 +140,8 @@ export function Hub() {
           setFilter(id)
           keep('salon:filter', id)
         }}>{label}</button>)}
-        <button className="hub-all" aria-expanded={wide} onClick={() => setWide(!wide)}>
-          {wide ? <X size={18}/> : <LayoutGrid size={18}/>} {wide ? 'Kapat' : 'Tümünü gör'}</button>
+        <button className="hub-all" aria-expanded={wide} aria-label={wide ? 'Kapat' : 'Tümünü gör'} onClick={() => setWide(!wide)}>
+          {wide ? <X size={18}/> : <LayoutGrid size={18}/>} <span>{wide ? 'Kapat' : 'Tümünü gör'}</span></button>
       </div>
       <div className="rail" ref={rail} onPointerLeave={() => clearTimeout(hover.current)}>
         {shown.map(id => <a key={id} href={link(id)} data-game={id} aria-current={id === game || undefined}
@@ -137,9 +154,11 @@ export function Hub() {
     </div>
     <dialog ref={dialog} className="sheet-dialog" aria-labelledby="options-title" onClose={() => setNotice('')}>
       <h2 id="options-title">Ayarlar</h2>
-      {([['sound', 'Ses'], ['music', 'Müzik'], ['vibration', 'Titreşim'], ['reducedMotion', 'Hareketi azalt']] as const).map(([name, label]) =>
+      {([['sound', 'Ses'], ['music', 'Müzik'], ['vibration', 'Titreşim'], ['reducedMotion', 'Hareketi azalt']] as const).filter(([name]) => name !== 'vibration' || canVibrate()).map(([name, label]) =>
         <label key={name}>{label}<input type="checkbox" role="switch" checked={settings[name]}
           onChange={e => updateSettings({ [name]: e.target.checked })}/></label>)}
+      <label>Görüntü<select value={settings.picture} onChange={e => updateSettings({ picture: e.target.value as typeof settings.picture })}>
+        <option value="auto">Otomatik</option><option value="full">Tam</option><option value="light">Hafif</option></select></label>
       <button className="btn danger" onClick={() => {
         if (!window.confirm('Bu cihazdaki bütün rekorlar silinsin mi? Bu işlem geri alınamaz.')) return
         setNotice(resetRecords() ? 'Rekorlar sıfırlandı.' : 'Kalıcı kayıtlar silinemedi.')

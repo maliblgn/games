@@ -25,8 +25,11 @@ export function paper(c: CanvasRenderingContext2D, path: Path2D, x: number, y: n
     c.restore()
   }
   const dx = -lamp.x * 7 * depth, dy = (5.5 - lamp.y * 4) * depth
-  lay(dx, dy, '#000', .13)
-  lay(dx * .5, dy * .5, '#000', .15)
+  // At depth 0 a solid face covers its own shadow.
+  if (depth || alpha < 1) {
+    lay(dx, dy, '#000', .13)
+    lay(dx * .5, dy * .5, '#000', .15)
+  }
   lay(0, -1.3, lit(fill), 1)
   lay(0, 0, fill, 1)
 }

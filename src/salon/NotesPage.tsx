@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, Copy, Undo2 } from 'lucide-react'
 import { info, isGame } from '../games/catalog'
-import { supabase } from '../online/client'
+import { db } from '../online/client'
+import { copyText } from '../shared/device'
 import { moods } from '../shared/HowWasIt'
 import './salon.css'
 
@@ -20,7 +21,7 @@ export default function NotesPage() {
   useEffect(() => {
     let current = true
     setNotes(null)
-    supabase.rpc('read_feedback', { p_done: done }).then(({ data, error }) => {
+    db(supabase => supabase.rpc('read_feedback', { p_done: done })).then(({ data, error }) => {
       if (!current) return
       if (error) setProblem(error.message.includes('not allowed') ? 'Bu sayfa yalnız site sahibine açık.' : 'Notlar yüklenemedi.')
       else setNotes(data as Note[])
@@ -31,15 +32,15 @@ export default function NotesPage() {
   if (problem) return <main className="notice"><p role="alert">{problem}</p><a className="btn" href="#/">Ana ekran</a></main>
 
   async function mark(id: string) {
-    const { error } = await supabase.rpc('mark_feedback', { p_id: id, p_done: !done })
+    const { error } = await db(supabase => supabase.rpc('mark_feedback', { p_id: id, p_done: !done }))
     if (!error) setNotes(list => list?.filter(n => n.id !== id) ?? null)
   }
   const all = notes ?? []
   const games = [...new Set(all.map(n => n.game))].map(id => ({ id, count: all.filter(n => n.game === id).length })).sort((a, b) => b.count - a.count)
   const shown = all.filter(n => !game || n.game === game)
   const written = shown.filter(n => n.note)
-  const copy = () => navigator.clipboard.writeText(written.map(n => `${name(n.game)} | ${moods[n.mood - 1][1]} | ${n.act}. perde | ${n.touch ? 'telefon' : 'bilgisayar'} | ${n.note.replace(/\s+/g, ' ')}`).join('\n'))
-    .then(() => setCopied(true), () => setCopied(false))
+  const copy = () => copyText(written.map(n => `${name(n.game)} | ${moods[n.mood - 1][1]} | ${n.act}. perde | ${n.touch ? 'telefon' : 'bilgisayar'} | ${n.note.replace(/\s+/g, ' ')}`).join('\n'))
+    .then(setCopied)
 
   return <main className="playbill">
     <header>

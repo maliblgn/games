@@ -1,13 +1,14 @@
 .stage { position:absolute; inset:0; overflow:hidden; contain:strict; }
 .stage-set { position:absolute; inset:-5%; }
 /* Near sheets travel further than far ones, and the shadow falls away from the lamp. */
-.sheet, .mover, .sheet-shadow { position:absolute; inset:0; }
+.sheet, .mover { position:absolute; inset:0; }
 .sheet, .sheet-shadow { will-change:transform; }
 .sheet svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-.sheet-shadow { opacity:.34; }
-.sheet-shadow svg { filter:brightness(0) blur(calc(3px + var(--z) * 9px)); }
+.sheet-shadow { position:absolute; opacity:.34; }
 /* The lit edge of the sheet gives the paper its thickness. */
-.sheet-paper { filter:drop-shadow(0 -1.4px 0 rgb(255 255 255 / .3)); }
+.sheet-edge { opacity:.3; transform:translateY(calc(var(--edge,0) * 1px)); }
+.sheet-edge, .sheet-edge [fill]:not([fill=none]) { fill:#fff; }
+.sheet-edge [stroke] { stroke:#fff; }
 .stage-lamp { position:absolute; width:150vmax; aspect-ratio:1; left:50%; top:50%; margin:-75vmax 0 0 -75vmax; pointer-events:none; will-change:transform;
   background:radial-gradient(circle,rgb(255 246 214 / .34),rgb(255 240 200 / .1) 34%,rgb(10 12 30 / .2) 66%,rgb(10 12 30 / .3)); scale:1.3; }
 .stage-grain { position:absolute; inset:0; pointer-events:none; }
@@ -28,11 +29,10 @@
 @keyframes stage-bob { from { translate:0 -12px; } to { translate:0 14px; } }
 @keyframes stage-spin { to { rotate:360deg; } }
 @keyframes stage-drift { from { translate:-50px 0; } to { translate:60px 0; } }
-.stage[data-still=true] :is(.sheet,.mover) { animation:none; }
+.stage[data-still=true] :is(.sheet,.mover), .stage[data-light=true] .mover { animation:none; }
 @media (prefers-reduced-motion:reduce) { .sheet, .stage .mover { animation:none; } }
 
 .miniature { display:block; width:100%; height:100%; }
-.mini-shadow { filter:brightness(0); opacity:.2; }
 
 .sheet path { transition:fill 1.6s ease; }
 .stage { view-transition-name:stage; }

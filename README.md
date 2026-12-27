@@ -2,6 +2,8 @@
 
 Tarayıcıda oynanan 26 oyun: 18'i tek kişilik, 8'i iki kişilik. Yayın adresi https://games.muhammedalibilgin.com
 
+Oynamak için kullanıcı adı ve şifreyle bir hesap açılır. Giriş yapmış bir cihazda tek kişilik oyunlar internet yokken de oynanır.
+
 Ana ekranda oklarla ya da imleçle bir oyun seçin, Enter ile açın. Esc her yerde bir adım geri götürür, oyun içinde duraklatır.
 
 ## Çalıştırma
@@ -25,6 +27,12 @@ Her oyunun açıklaması ve tuşları `src/games/catalog.ts` içindedir ve menü
 Tek kişilik turlar perdelere bölünür. Zorluk puana değil geçen süreye ve perdeye bağlıdır. Yeni perde biraz daha sakin başlar, canlı oyunlarda bir can geri verir ve yeni bir öğe getirir. Her turda bir kez ikinci şans kullanılabilir.
 
 `node scripts/balance.mjs` sekiz eski oyunun tur sürelerini botlarla ölçer ve ilk sürümle karşılaştırır. Yanına oyun adı yazılırsa yalnız onu ölçer.
+
+## Hız
+
+`node scripts/size.mjs` derlemeden sonra ilk yüklenen kodun ve en büyük oyunun sınırı aşmadığını denetler; CI da çalıştırır. `scripts/measure.js` açılışı ve kare hızını, `scripts/measure-gpu.js` çizim maliyetini Playwright içinde ölçer. Değerler yalnız aynı bilgisayardaki önce ve sonra kıyası içindir.
+
+Kodla kurulan odada iki cihaz WebRTC ile doğrudan bağlanır, kurulamazsa maç sunucudan sürer. Hızlı eşleşme her zaman sunucudan geçer.
 
 ## Klasörler
 

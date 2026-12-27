@@ -119,10 +119,12 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
       if (ready < .25) figure(c, at, -34 + Math.sin(now * 3) * 3, current, 0, Math.min(1, 1 - ready * 4), false)
     }
     c.fillStyle = on
-    c.font = face(16, 750)
-    c.textAlign = 'right'
-    c.fillText('Sıradaki', jar.width - 34, -40)
-    figure(c, jar.width - 8, -46, next, 0, .7 - next * .06, false)
+    // On a phone held sideways the jar is small, so the next ball waits beside it.
+    const beside = left > 110
+    c.font = face(beside ? Math.max(16, 15 / view) : 16, 750)
+    c.textAlign = beside ? 'left' : 'right'
+    c.fillText('Sıradaki', beside ? jar.width + 34 : jar.width - 34, beside ? 20 : -40)
+    figure(c, beside ? jar.width + 70 : jar.width - 8, beside ? 78 : -46, next, 0, beside ? 1 : .7 - next * .06, false)
     drawScraps(c, scraps)
     host.hud({ score, note: chain > 1 && since < 1 ? 'Zincir ×' + Math.min(chain, 5) : '' })
     if (over > 2 && !ended) {
@@ -162,10 +164,10 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
     },
     frame,
   })
-  const aim = (e: PointerEvent) => { x = (e.clientX - canvas.getBoundingClientRect().left - left) / view }
+  const aim = (e: PointerEvent) => { if (e.isPrimary) x = (e.clientX - canvas.getBoundingClientRect().left - left) / view }
   loop.on(canvas, 'pointermove', aim)
   loop.on(canvas, 'pointerdown', e => { canvas.setPointerCapture(e.pointerId); aim(e) })
-  loop.on(canvas, 'pointerup', e => { aim(e); release() })
+  loop.on(canvas, 'pointerup', e => { aim(e); if (e.isPrimary) release() })
   loop.on(window, 'keydown', e => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); key = e.key === 'ArrowLeft' ? -1 : 1 }
     if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat) release() }

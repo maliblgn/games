@@ -3,10 +3,12 @@
   display:grid; place-items:center; width:48px; height:48px; border-radius:10px;
   color:var(--field,var(--paper)); background:var(--on,var(--ink));
 }
-.salon-pause:hover { opacity:.86; }
+@media (hover:hover) { .salon-pause:hover { opacity:.86; } }
+.salon-pause:active { opacity:.7; }
 .salon-overlay {
   position:fixed; inset:0; z-index:5; display:flex; overflow:auto;
-  padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));
+  padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  overscroll-behavior:contain;
   color:var(--ink); background:rgb(21 25 30 / .55); font:16px/1.4 var(--font);
 }
 .salon-overlay > strong { margin:auto; color:#fff; font-size:min(38vw,44vh); font-weight:850; font-stretch:125%; line-height:1; }
@@ -44,3 +46,11 @@
 @media (max-height:430px) { .salon-panel > .feedback { grid-column:1/-1; margin:0; padding-top:6px; } }
 @media (max-width:480px) { .feedback span { flex-basis:100%; } .feedback [aria-pressed] { flex:1; } }
 @media (max-height:430px) { .salon-panel > .salon-goal { grid-column:1/-1; } }
+
+[data-typing] .salon-overlay { inset:var(--seen-top) 0 auto; height:var(--seen); }
+.install { display:flex; align-items:center; gap:8px; margin-top:4px; padding-top:12px; border-top:1px solid var(--line); font-size:15px; line-height:1.35; }
+.install p { flex:1; }
+.install p svg { display:inline; vertical-align:-3px; }
+.install .btn { min-height:44px; padding-inline:16px; }
+.install-close { display:grid; place-items:center; width:44px; height:44px; margin-right:-10px; }
+@media (max-height:430px) { .salon-panel > .install { grid-column:1/-1; margin:0; padding-top:6px; } }

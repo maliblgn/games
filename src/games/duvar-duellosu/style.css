@@ -69,7 +69,8 @@
   border-radius: 50%;
   background:var(--team);
 }
-.dd-move:hover::before { width: 40%; }
+@media (hover:hover) { .dd-move:hover::before { width: 40%; } }
+.dd-move:active::before { width: 40%; }
 .dd-move::after { content: ''; position: absolute; width: 44px; height: 44px; }
 .dd-anchors {
   position: absolute;
@@ -96,7 +97,13 @@
 }
 .dd-h { width: 21%; height: 1.65%; }
 .dd-v { width: 1.65%; height: 21%; }
+/* --move is zero when motion is reduced. */
 .dd-wall { translate: -50% -50%; }
+.dd-wall:not([data-preview]) { animation: dd-wall-in var(--move) ease-in-out; }
+@keyframes dd-wall-in { from { scale: .4; } }
+.dd-pawn { transition: left var(--move) ease-in-out, top var(--move) ease-in-out; }
+.dd-help[data-shake=true] { animation: dd-shake var(--move) ease-in-out; }
+@keyframes dd-shake { 25% { translate: -6px; } 50% { translate: 6px; } 75% { translate: -3px; } }
 .dd-wall[data-preview] { color:var(--team); outline:2px solid white; }
 .dd-wall[data-preview=bad] { background:transparent; border:3px dashed var(--danger); }
 .dd-help { font-size:13px; }

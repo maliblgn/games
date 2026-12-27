@@ -12,7 +12,8 @@ export function ScreenKeyboard({ lang, press, extra, marks }: {
 }) {
   function key(value: string, label: string) {
     return <button type="button" key={value} data-mark={marks?.[value]} onPointerDown={event => {
-      if (event.isPrimary && event.button === 0) press(value)
+      // The next thumb often lands before the last one lifts, so every finger counts.
+      if (event.button === 0) press(value)
     }} onClick={event => {
       if (event.detail === 0) press(value)
     }}>{label}</button>

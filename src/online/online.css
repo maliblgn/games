@@ -1,7 +1,6 @@
-.gate, .page { min-height:100dvh; display:flex; flex-direction:column; padding:max(18px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom)); }
+.gate, .page { min-height:100dvh; display:flex; flex-direction:column; padding:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left)); }
 .gate { position:relative; isolation:isolate; overflow:hidden; justify-content:center; padding-left:max(28px,env(safe-area-inset-left)); color:var(--on); background:var(--field); }
 .gate > .stage { z-index:-1; }
-.gate form > a { display:flex; align-items:center; gap:8px; min-height:44px; font-weight:650; }
 .gate form { display:grid; gap:14px; width:min(100%,380px); }
 .gate h1 { margin-bottom:6px; font-size:clamp(38px,11.5vw,50px); }
 .gate nav { display:flex; gap:22px; }
@@ -14,7 +13,7 @@
 .gate form > .btn { min-height:54px; font-size:18px; }
 .gate > div { display:grid; gap:12px; text-align:center; }
 .hint, .privacy { font-size:15px; }
-.privacy summary { min-height:32px; cursor:pointer; }
+.privacy summary { min-height:44px; padding-block:10px; cursor:pointer; }
 .error { min-height:1.4em; color:var(--danger); font-weight:650; }
 
 .account-button { overflow:hidden; text-overflow:ellipsis; }
@@ -30,11 +29,12 @@
 .sheet-dialog input[type=checkbox]::before { content:''; display:block; width:20px; height:20px; border-radius:50%; background:#fff; transition:translate .15s; }
 .sheet-dialog input[type=checkbox]:checked { background:var(--ink); }
 .sheet-dialog input[type=checkbox]:checked::before { translate:18px; }
-.sheet-dialog .danger { --on:var(--danger); }
+.sheet-dialog .danger { --on:var(--danger); margin-block:8px; }
 .sheet-dialog p:empty { display:none; }
 .choices { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
 .choices button { display:grid; place-items:center; aspect-ratio:1; border:2px solid transparent; border-radius:10px; }
-.choices button:hover { border-color:var(--line); }
+@media (hover:hover) { .choices button:hover { border-color:var(--line); } }
+.choices button:active { border-color:var(--line); }
 .choices [aria-pressed=true] { border-color:var(--ink); }
 .choices i { display:block; width:24px; height:24px; border-radius:50%; }
 
@@ -46,6 +46,7 @@
 .page :is(th,td) { padding:13px 10px; border-bottom:1px solid var(--line); text-align:left; }
 .page th { color:var(--muted); font-size:15px; font-weight:600; }
 .page td { font-size:17px; font-weight:600; }
+:is(.page,.page-block) td a { display:inline-block; padding-block:10px; margin-block:-10px; }
 .page td svg { display:inline; margin-right:8px; vertical-align:-4px; }
 .page :is(th,td):last-child { text-align:right; }
 .page td:last-child { font-size:20px; font-weight:800; }
@@ -79,3 +80,27 @@
 .gate details p { max-height:26vh; overflow:auto; }
 .seeking { font-size:20px; font-weight:700; }
 @media (max-width:760px) and (orientation:portrait) { .gate { justify-content:flex-end; padding-inline:18px; } .gate form { width:100%; } }
+
+.gate .field { display:grid; gap:5px; }
+.gate .field > span { position:relative; display:grid; }
+.gate .field input { padding-right:54px; }
+.gate .field button { position:absolute; inset:0 0 0 auto; display:grid; place-items:center; width:50px; color:var(--ink); }
+/* The keyboard takes half the screen: keep only what is being filled in, in the half that is left. */
+[data-typing] .gate { position:fixed; inset:var(--seen-top) 0 auto; height:var(--seen); min-height:0; justify-content:flex-start; padding-block:8px; overflow:auto; }
+[data-typing] .gate form { gap:8px; margin-block:auto; }
+[data-typing] .gate form > :not(label,.field,.error,.btn), [data-typing] .gate .error:empty { display:none; }
+[data-typing] .gate form > .btn { min-height:48px; white-space:nowrap; }
+[data-typing] .gate > .stage { visibility:hidden; }
+@media (max-height:500px) and (orientation:landscape) {
+  [data-typing] .gate form { grid-template-columns:1fr 1fr auto; align-items:end; width:min(100%,720px); }
+  [data-typing] .gate .error { grid-column:1/-1; grid-row:2; }
+  .sheet-dialog { width:min(660px,calc(100vw - 24px)); padding:14px 20px; }
+  .sheet-dialog[open] { grid-template-columns:1fr 1fr; gap:6px 18px; }
+  .sheet-dialog > :is(h2,p,.privacy) { grid-column:1/-1; }
+  .sheet-dialog .danger { margin-block:0; }
+  .lobby h1 { font-size:34px; }
+  .lobby .page { gap:9px; }
+  .lobby:has(> .stage) .page { width:calc(44vw - max(28px,env(safe-area-inset-left))); }
+  .lobby .btn-main { min-height:50px; }
+  .room-code { font-size:52px; }
+}

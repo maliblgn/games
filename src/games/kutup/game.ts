@@ -57,7 +57,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
     },
   })
   loop.on(canvas, 'pointerdown', e => {
-    if (e.isPrimary && !e.button) action()
+    if (!e.button) action()
   })
   loop.on(window, 'keydown', e => {
     if (e.code !== 'Space' || e.target instanceof HTMLButtonElement || loop.paused || e.altKey || e.ctrlKey || e.metaKey)

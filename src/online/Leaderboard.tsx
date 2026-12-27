@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { ids, info } from '../games/catalog'
 import { Avatar } from './Avatar'
-import { supabase } from './client'
+import { db } from './client'
+import { leave } from '../shared/back'
 
 const games = ids.filter(id => info(id).players === 1).flatMap(id => id === 'glitch-matrix'
   ? [['glitch-matrix-classic', 'Glitch Matrix (klasik)'], ['glitch-matrix-ordered', 'Glitch Matrix (sıralı)']]
@@ -22,7 +23,7 @@ export default function Leaderboard() {
     let current = true
     setRows(null)
     setFailed(false)
-    supabase.rpc(following ? 'leaderboard_following' : 'leaderboard', { p_game: game, p_period: period }).then(({ data, error }) => {
+    db(supabase => supabase.rpc(following ? 'leaderboard_following' : 'leaderboard', { p_game: game, p_period: period })).then(({ data, error }) => {
       if (!current) return
       if (error) setFailed(true)
       else setRows(data as Row[])
@@ -31,7 +32,7 @@ export default function Leaderboard() {
   }, [game, period, following])
 
   useEffect(() => {
-    function escape(event: KeyboardEvent) { if (event.key === 'Escape') location.hash = '/' }
+    function escape(event: KeyboardEvent) { if (event.key === 'Escape') leave('#/') }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [])

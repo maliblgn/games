@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { isGame, type GameId } from '../games/catalog'
-import { supabase } from '../online/client'
+import { db } from '../online/client'
 import { read, write } from './storage'
 
 export const moods = [[1, 'Sıkıldım'], [2, 'Fena değil'], [3, 'Sardı']] as const
@@ -29,9 +29,9 @@ export function HowWasIt({ act = 1 }: { act?: number }) {
 
   async function send() {
     setState('busy')
-    const { error } = await supabase.rpc('send_feedback', {
+    const { error } = await db(supabase => supabase.rpc('send_feedback', {
       p_game: game, p_mood: mood, p_note: note.trim(), p_act: act, p_touch: matchMedia('(pointer:coarse)').matches,
-    })
+    }))
     if (error) return setState('failed')
     write(key, JSON.stringify({ ...told(), [game!]: day() }))
     setState('sent')

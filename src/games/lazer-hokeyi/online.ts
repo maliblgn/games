@@ -2,7 +2,7 @@ import type { Factory } from '../../online/ArenaGame'
 import { getSettings } from '../../shared/settings'
 import { sound } from '../../shared/feedback'
 import { renderer } from './render'
-import { height, initial, step, tick, width, type Event } from './rules'
+import { half, height, initial, reach, step, tick, width, type Event } from './rules'
 import { decode, encode, interpolate, valid } from './snapshot'
 
 export const hockey: Factory = (canvas, side) => {
@@ -13,7 +13,7 @@ export const hockey: Factory = (canvas, side) => {
   const draw = renderer(ctx, true)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   let state = initial(Math.random())
-  let bank = 0
+  let bank = 0, own = height / 2
   const events: Event[] = []
   const keys = new Set<string>()
   let touch: number | null = null, y = 0
@@ -49,6 +49,13 @@ export const hockey: Factory = (canvas, side) => {
     const down = keys.has('KeyS') || keys.has('ArrowDown')
     return up === down ? -1 : up ? 0 : height
   }
+  // The guest's paddle answers its own finger at once; the ball and the points stay the host's.
+  function lead(dt: number) {
+    const paddle = state.paddles[side], target = input(), size = half(paddle.grow)
+    if (target >= 0) own += Math.max(-reach * dt, Math.min(reach * dt, target - own))
+    else own += (paddle.y - own) * (1 - Math.exp(-10 * dt))
+    own = paddle.y = Math.max(size, Math.min(height - size, own))
+  }
   return {
     input, valid, interpolate,
     snapshot: () => encode(state),
@@ -64,7 +71,10 @@ export const hockey: Factory = (canvas, side) => {
       }
     },
     draw(data, dt) {
-      if (side) state = decode(data)
+      if (side) {
+        state = decode(data)
+        lead(dt)
+      }
       for (const e of events) sound(e.kind === 'goal' ? 'score' : e.kind === 'power' ? 'record' : 'hit')
       draw(state, events, dt, getSettings().reducedMotion || motion.matches)
       events.length = 0

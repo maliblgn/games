@@ -3,11 +3,10 @@ import { readRecord } from '../../shared/records'
 import { Solo, type ViewProps } from '../../shared/Solo'
 import { useSettings } from '../../shared/settings'
 import { useEffectEvent, useLayoutEffect, useRef, useState, createContext, useContext } from 'react'
-import { gsap } from 'gsap'
 import { Check, RotateCw, X } from 'lucide-react'
 import { Choice } from '../../shared/GameMenu'
-import { useRoundPause } from './effects'
-import { initial, pattern, select, settings, nextLevel, actOf, reminder, type Mode } from './rules'
+import { countdown, glitchFrames, phaseTime, type Phase, useRoundPause } from './effects'
+import { initial, pattern, select, settings, nextLevel, actOf, type Mode } from './rules'
 import './matrix.css'
 
 const ModeContext = createContext<Mode>('classic')
@@ -60,7 +59,7 @@ function Board({ host, paused, revived }: ViewProps) {
   const [level, setLevel] = useState(1)
   const [board, setBoard] = useState(() => draw(1))
   const [stats, setStats] = useState(initial)
-  const [phase, setPhase] = useState<keyof typeof labels>('watch')
+  const [phase, setPhase] = useState<Phase>('watch')
   const [step, setStep] = useState(0)
   const grid = useRef<HTMLDivElement>(null)
   const errors = useRef(0)
@@ -88,62 +87,32 @@ function Board({ host, paused, revived }: ViewProps) {
   })
   useLayoutEffect(() => {
     if (phase === 'recall') return
-    const el = grid.current!
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ paused: stopped.current })
-      timer.current = tl
-      if (phase === 'curtain' || phase === 'review') {
-        tl.to(
-          {},
-          {
-            duration: phase === 'curtain' ? 2.1 : reminder,
-            onComplete: () => setPhase(phase === 'curtain' ? 'watch' : 'recall'),
-          },
-        )
-        return
-      }
-      if (phase === 'watch') {
-        tl.to(
-          {},
-          {
-            duration: board.duration / 1000,
-            onComplete: () => {
-              if (ordered && step + 1 < board.count) setStep(step + 1)
-              else setPhase('glitch')
-            },
-          },
-        )
-        return
-      }
-      if (phase === 'won') {
-        tl.to({}, { duration: 1.35, onComplete: () => advance() })
-        return
-      }
-      tl.eventCallback('onComplete', () => setPhase('recall'))
-      if (!reduced) {
-        tl.to(el, { scale: 0.95, duration: 0.14 }).to(el, { scale: 1, duration: 0.14 })
-      } else tl.to(el, { opacity: 0.8, duration: 0.2 })
-      if (board.rotate && !reduced) tl.to(el, { rotation: 90, duration: 0.65, ease: 'power2.inOut' })
-    })
+    const time = phaseTime(phase, board, reduced)
+    const animations = phase === 'glitch'
+      ? [grid.current!.animate(glitchFrames(time, board.rotate, reduced), { duration: time, fill: 'forwards' })] : []
+    const clock = countdown(time, () => {
+      if (phase === 'curtain') setPhase('watch')
+      else if (phase === 'review' || phase === 'glitch') setPhase('recall')
+      else if (phase === 'won') advance()
+      else if (ordered && step + 1 < board.count) setStep(step + 1)
+      else setPhase('glitch')
+    }, animations, stopped.current)
+    timer.current = clock
     return () => {
       timer.current = null
-      ctx.revert()
+      clock.cancel()
     }
   }, [phase, board, reduced, ordered, step, stopped, timer])
 
   useLayoutEffect(() => {
     if (!mistakes.length || reduced || !grid.current) return
-    const el = grid.current.parentElement
-    const ctx = gsap.context(() => {
-      shake.current = gsap
-        .timeline({ paused: stopped.current })
-        .to(el, { x: -6, duration: 0.06 })
-        .to(el, { x: 4, duration: 0.09 })
-        .to(el, { x: 0, duration: 0.1 })
-    })
+    const jolt = grid.current.parentElement!.animate(
+      [{ translate: '0' }, { offset: .24, translate: '-6px' }, { offset: .6, translate: '4px' }, { translate: '0' }], 250)
+    if (stopped.current) jolt.pause()
+    shake.current = jolt
     return () => {
       shake.current = null
-      ctx.revert()
+      jolt.cancel()
     }
   }, [mistakes, reduced, shake, stopped])
 
@@ -188,7 +157,7 @@ function Board({ host, paused, revived }: ViewProps) {
                   data-picked={hit || miss}
                   className={lit || hit ? 'lit' : trap || miss ? 'danger' : ''}
                   onPointerDown={e => {
-                    if (e.isPrimary && e.button === 0 && matchMedia('(pointer: coarse)').matches) choose(i)
+                    if (e.button === 0 && matchMedia('(pointer: coarse)').matches) choose(i)
                   }}
                   onClick={e => {
                     if (!e.detail || !matchMedia('(pointer: coarse)').matches) choose(i)

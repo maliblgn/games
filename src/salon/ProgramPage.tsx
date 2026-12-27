@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, Share2 } from 'lucide-react'
 import { info, theme, type GameId } from '../games/catalog'
 import { useAccount } from '../online/AuthGate'
-import { supabase } from '../online/client'
+import { db } from '../online/client'
+import { leave } from '../shared/back'
+import { copyText, isTouch } from '../shared/device'
 import { type Row, Rows } from '../online/Leaderboard'
-import { Miniature } from '../stage/Stage'
+import { Miniature } from '../stage/Miniature'
 import { programme, shareText, today } from './program'
 import { localDaily } from './salon'
 import './salon.css'
@@ -20,7 +22,7 @@ export default function Program() {
 
   useEffect(() => {
     if (status !== 'member') return
-    supabase.rpc('daily_mine').then(({ data }) => {
+    db(supabase => supabase.rpc('daily_mine')).then(({ data }) => {
       if (data) setScores(now => {
         const next = { ...now }
         for (const row of data as { game: GameId, score: number }[]) next[row.game] = Math.max(next[row.game] ?? 0, row.score)
@@ -32,11 +34,11 @@ export default function Program() {
     if (status !== 'member') return
     let current = true
     setRows(null)
-    supabase.rpc('daily_board', { p_game: board }).then(({ data }) => { if (current) setRows((data ?? []) as Row[]) })
+    db(supabase => supabase.rpc('daily_board', { p_game: board })).then(({ data }) => { if (current) setRows((data ?? []) as Row[]) })
     return () => { current = false }
   }, [board, status])
   useEffect(() => {
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') location.hash = '/' }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') leave('#/') }
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [])
@@ -44,8 +46,8 @@ export default function Program() {
   async function share() {
     const text = shareText(day, scores, id => info(id).name)
     try {
-      if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ text })
-      else { await navigator.clipboard.writeText(text); setNotice('Sonuç kopyalandı.') }
+      if (navigator.share && isTouch()) await navigator.share({ text })
+      else setNotice(await copyText(text) ? 'Sonuç kopyalandı.' : 'Kopyalanamadı.')
     } catch (error) { if ((error as Error).name !== 'AbortError') setNotice('Paylaşılamadı.') }
   }
 
@@ -81,7 +83,7 @@ export default function Program() {
       {status === 'member' ? <>
         <nav>{games.map(({ game }) => <button key={game} className="btn" aria-pressed={game === board} onClick={() => setBoard(game)}>{info(game).name}</button>)}</nav>
         {rows ? <Rows rows={rows} unit="Puan" empty="Bugün henüz kimse oynamadı."/> : <p role="status">Yükleniyor…</p>}
-      </> : <p>Tabloya girmek ve bilet kazanmak için <a href="#/giris">giriş yap</a>. Hesapsız da oynayabilirsin.</p>}
+      </> : <p role="status">{status === 'failed' ? 'Tablo için bağlantı gerekiyor.' : 'Yükleniyor…'}</p>}
     </section>
   </main>
 }

@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createDuel, receive, reconcile } from './duel'
 import type { Link } from './rooms'
-import { lobby, playDraw, reaction, limit, type Draw } from '../games/quick-draw/online'
+import { drawable, lobby, playDraw, reaction, limit, type Draw } from '../games/quick-draw/online'
 import { lobby as tug, playTug, preview } from '../games/tug-of-type/online'
 import { newRound } from '../games/tug-of-type/rules'
 
@@ -128,7 +128,7 @@ test.each([0, 1] as const)('lost handshake, disconnect, reload, reporting and re
   host.act({ ms: -1 })
   if (!side) host.act('next')
   connected = true
-  vi.advanceTimersByTime(1500)
+  vi.advanceTimersByTime(4000)
   if (side) guest.act('next')
   expect(views[0]).toMatchObject({ round: 2, scores: [0, 0], done: false })
   expect(views[1]).toEqual(views[0])
@@ -137,4 +137,17 @@ test.each([0, 1] as const)('lost handshake, disconnect, reload, reporting and re
   }
   host.stop()
   guest.stop()
+})
+
+test('a guest ignores a state its screen could not draw', () => {
+  let hear: (message: unknown) => void = () => {}
+  const link = { side: 1, roomId: '', names: ['a', 'b'], send() {}, report() {}, listen: (fn: typeof hear) => { hear = fn; return () => {} } } as unknown as Link
+  const drawn: Draw[] = []
+  const stop = createDuel(link, lobby, playDraw, undefined, drawable).start(game => drawn.push(game))
+  hear({ type: 'state', state: { version: 9, ack: 0, game: { schedule: {}, done: true } } })
+  hear({ type: 'state', state: { version: 10, ack: 0, game: { ...lobby, schedule: {} } } })
+  expect(drawn).toEqual([])
+  hear({ type: 'state', state: { version: 11, ack: 0, game: { ...lobby, ready: true } } })
+  expect(drawn.map(game => game.ready)).toEqual([true])
+  stop()
 })

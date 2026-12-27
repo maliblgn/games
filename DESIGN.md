@@ -4,7 +4,7 @@ Site bir kâğıt tiyatrosudur. Her oyun, üst üste dizilmiş kesik kâğıtlar
 
 ## Sahne
 
-`src/stage/scenes.tsx` her oyunun sahnesini 1600×1000'lik tahtada katman katman tanımlar. `z` 0 en arkadaki, 1 izleyiciye en yakın kâğıttır. Kahraman sahnenin sağında, x 1050 dolayında durur; solu perde örter ve yazı perdenin üstüne gelir. Perde oyunun zemin rengindedir, bu yüzden yazı her sahnede okunur.
+`src/stage/sets/<oyun>.tsx` o oyunun sahnesini 1600×1000'lik tahtada katman katman tanımlar; `scenes.tsx` sahneleri istenince yükler. Minyatürler derlemede aynı sahneden SVG dosyasına yazılır. `z` 0 en arkadaki, 1 izleyiciye en yakın kâğıttır. Kahraman sahnenin sağında, x 1050 dolayında durur; solu perde örter ve yazı perdenin üstüne gelir. Perde oyunun zemin rengindedir, bu yüzden yazı her sahnede okunur.
 
 Oyun sürerken `playing` ile yalnız düz dekor kalır ve karşıtlığı düşer. Oyun parçasıyla karışabilecek hiçbir şey dekorda durmaz.
 
@@ -14,7 +14,7 @@ Her perdede (`act`) renk tonu döner, açıklık aynı kalır. Böylece parçala
 
 - Parçaların kenarı temizdir, dolgusu düzdür. Üst kenarda ince bir ışık, altta gölge vardır.
 - Canvas'ta `paper()` kullanılır. Gölge yönünü `lamp` verir. `shadowBlur` telefonda yavaş olduğu için kullanılmaz.
-- Sahnenin bulanık gölgeleri ayrı katmandır. Hareket yalnız `transform` ile yapılır.
+- Sahnenin bulanık gölgeleri ayrı katmandır ve bir kez resme alınır (`shadow.ts`). Hareket eden katmana CSS `filter` konmaz, her karede yeniden hesaplanır. Hareket yalnız `transform` ile yapılır.
 - Bilgi, kâğıt bilet ve etiketlerle gösterilir (`solo.css`).
 
 ## Renk

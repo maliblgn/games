@@ -29,7 +29,17 @@ Her tek kişilik oyun `Solo.tsx` kabuğunda çalışır. Menü, sahne, can ve pu
 
 ## Diğer
 
+- `quality.ts`: yavaş cihazda görüntüyü kademeli hafifletir. Canvas oranını `devicePixelRatio` yerine `pixelRatio()` ile al ve her karede yokla; oran değişince yalnız canvas'ın piksel sayısı değişir, oyun ölçüsü değişmez. `createLoop` bunu kendisi yapar.
 - `feedback.ts`: `sound('start' | 'hit' | 'error' | 'score' | 'end' | 'record')`, `vibrate('hit' | 'error')`. Ayarı kendileri kontrol eder.
 - `records.ts`: Rekor anahtarı `<oyun>:record`; kaydı kabuk yapar.
 - `screens.tsx`: iki kişilik oyunlarda `PauseControl` ve `VersusResult`.
 - `ScreenKeyboard.tsx`: Türkçe ekran klavyesi. Harf yazılan oyunda `Solo`'ya `typing` ver.
+
+## Telefon
+
+- `back.ts`: geri tuşu ve kenar kaydırması. Geri basışını dinleyecek katman `useBack(onBack, armed, active)` kullanır; en son açılan katman ilk cevap verir. Sayfadan çıkarken `location.hash` yazma, `leave('#/')` çağır; geçmiş böyle şişmez. `<dialog>` için `openDialog(dialog)`.
+- `wake.ts`: tur sürerken ekran kararmaz. `PauseControl` bunu ve geri tuşunu kendisi bağlar.
+- `audio.ts`: tek `AudioContext`. Yeni bir tane açma; iOS'ta kesintiden sonra yenilenen budur.
+- `typing.ts`: ekran klavyesi açıkken kökte `data-typing` vardır; görünen alan `--seen` ve `--seen-top` ile ölçülür.
+- `device.ts`: `isTouch`, `canVibrate`, `copyText`, yükleme önerisi. Uygulama içi tarayıcıda pano olmayabilir, `navigator.clipboard` yerine `copyText` kullan.
+- `:hover` kuralı her zaman `@media (hover:hover)` içinde durur, yanında `:active` karşılığı olur. Aynı anda birden çok parmak gelen düğmede `isPrimary` süzgeci koyma.

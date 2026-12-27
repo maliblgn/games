@@ -9,6 +9,8 @@ export type Result = { winner: number, score: string, peak: number }
 
 export function play(canvas: HTMLCanvasElement, options: Options, finish: (result: Result) => void, score: (points: number[]) => void) {
   const ctx = canvas.getContext('2d')!
+  // Thumbs rest beside the field, where they do not cover the paddles.
+  const area = canvas.parentElement!
   const draw = renderer(ctx)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const keys = new Set<string>()
@@ -29,10 +31,11 @@ export function play(canvas: HTMLCanvasElement, options: Options, finish: (resul
     const box = canvas.getBoundingClientRect()
     const y = (e.clientY - box.top) * height / box.height
     if (e.type === 'pointerdown') {
+      if (e.target instanceof Element && e.target.closest('button')) return
       const side = e.clientX < box.left + box.width / 2 ? 0 : 1
       if (side && options.mode !== 'İki kişi') return
       if ([...touches.values()].some(t => t.side === side)) return
-      canvas.setPointerCapture(e.pointerId)
+      area.setPointerCapture(e.pointerId)
       touches.set(e.pointerId, { side, y })
     } else {
       const touch = touches.get(e.pointerId)
@@ -85,7 +88,7 @@ export function play(canvas: HTMLCanvasElement, options: Options, finish: (resul
 
   const loop = createLoop(canvas, { frame: update, resize() {} })
   for (const name of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-    loop.on(canvas, name, pointer)
+    loop.on(area, name, pointer)
   }
   loop.on(window, 'keydown', keyboard)
   loop.on(window, 'keyup', keyboard)

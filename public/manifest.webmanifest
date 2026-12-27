@@ -3,8 +3,11 @@
   "short_name": "OynaMali",
   "description": "Kâğıttan kesilmiş 26 oyun, her gün yeni bir program.",
   "lang": "tr",
+  "id": "/",
   "start_url": "/#/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#15191e",
   "theme_color": "#15191e",
   "icons": [

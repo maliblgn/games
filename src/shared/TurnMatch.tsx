@@ -3,6 +3,7 @@ import { ArrowLeft, Circle, X } from 'lucide-react'
 import { info, theme, type GameId } from '../games/catalog'
 import type { Link } from '../online/rooms'
 import { merge, isStale, type Turns } from '../online/turns'
+import { lamp } from '../stage/lamp'
 import { Stage } from '../stage/Stage'
 import { circle, drawScraps, moveScraps, paper, tear, type Scrap } from '../stage/paper'
 import { Choice, GameMenu } from './GameMenu'
@@ -42,10 +43,12 @@ export function createMatch(rules: Rules, update: () => void, link?: Link) {
   let history: History = { round: 1, actions: [], score: [0, 0] }
   let state = rules.initial(0)
   let syncing = !!link
+  // Whether the rival is known to hold the same moves.
+  let settled = false
   const score = () => history.score.map((n, p) => n + Number(state.result === p))
   const send = () => link?.send(history)
   function commit(next: History, position: Position) {
-    syncing = false
+    syncing = settled = false
     history = next
     state = position
     if (typeof state.result === 'number') link?.report(history.round, state.result)
@@ -58,6 +61,7 @@ export function createMatch(rules: Rules, update: () => void, link?: Link) {
     if (isStale(history, packet)) return send()
     if (packet.round === history.round && packet.actions.length === history.actions.length) {
       if (packet.sync === false) syncing = false
+      settled = true
       return
     }
     const peer = link.side ? 0 : 1
@@ -103,11 +107,17 @@ export function createMatch(rules: Rules, update: () => void, link?: Link) {
       if (!link) return
       const stop = link.listen(message => {
         if ((message as { sync?: boolean })?.sync) link.send({ ...history, sync: false })
-        else receive(message)
+        else {
+          const before = history
+          receive(message)
+          // Moves that came from the rival are answered once, so the rival can stop repeating them.
+          if (history !== before) { settled = true; send() }
+        }
       })
       const heartbeat = () => syncing ? link.send({ ...history, sync: true }) : send()
       heartbeat()
-      const timer = setInterval(heartbeat, 2200)
+      let quiet = 0
+      const timer = setInterval(() => { if (syncing || !settled || ++quiet % 8 === 0) heartbeat() }, 1100)
       return () => { clearInterval(timer); stop() }
     },
     move(m: number) {
@@ -215,10 +225,13 @@ function Match({ config, level, link, onExit, restart }: Props & { config: Confi
     const el = canvas.current!, board = config.board()
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let size = 600, focus = -1, progress = 1
-    let last: Position | undefined, legal: number[] = [], scraps: Scrap[] = []
+    let last: Position | undefined, legal: number[] = [], scraps: Scrap[] = [], drawn = ''
     const active = () => !engine.paused && match.state.result === null &&
       (link ? match.state.turn === link.side : !level || match.state.turn === 0)
+    // What the picture depends on between moves. The lamp counts in steps too small to see in a shadow.
+    const view = (): string => [active(), focus, Math.round(lamp.x * 50), Math.round(lamp.y * 50)].join()
     const engine = loop.current = createLoop(el, {
+      idle: (): boolean => last === match.state && progress === 1 && !scraps.length && drawn === view(),
       resize(w) { size = w },
       frame(c, dt) {
         const s = match.state
@@ -242,6 +255,7 @@ function Match({ config, level, link, onExit, restart }: Props & { config: Confi
         board.draw(c, s, legal, active() ? focus : -1, progress)
         scraps = still ? [] : moveScraps(scraps, dt)
         drawScraps(c, scraps)
+        drawn = view()
       },
     })
     const hit = (e: PointerEvent) => {

@@ -19,6 +19,9 @@ function begin(game: Draw): Draw {
   return { ...game, step: game.step + 1, schedule: plan(Math.random), shots: [null, null], done: false, point: null }
 }
 
+// What the rival's device sent must hold a schedule the round can run on.
+export const drawable = ({ schedule }: Draw) => schedule === null || Number.isFinite(schedule.delay) && Array.isArray(schedule.warnings)
+
 export function playDraw(game: Draw, side: Player, action: Action): Draw {
   if (!game.schedule) {
     if (side === 1 && action === 'ready') return { ...game, ready: true }

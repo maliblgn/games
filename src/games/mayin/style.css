@@ -57,6 +57,23 @@
   outline: 3px solid var(--counter);
   outline-offset: -4px;
 }
-.mine-field [data-mark='hidden']:hover {
-  transform: translateY(-2px);
+@media (hover: hover) {
+  .mine-field [data-mark='hidden']:hover {
+    transform: translateY(-2px);
+  }
+}
+.mine-field [data-mark='hidden']:active {
+  transform: scale(0.92);
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .mayin .puzzle-table {
+    flex-direction: row;
+  }
+  .mine-tools {
+    flex-direction: column;
+    padding: 12px 8px 8px;
+  }
+  .mine-scroll {
+    max-height: 100%;
+  }
 }
