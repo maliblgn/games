@@ -9,7 +9,7 @@ import { catalog } from '../catalog'
 import { actFor, biggest, clampDrop, draw, jar, leaving, radii, worth } from './rules'
 
 const { main, counter, on } = catalog.topak
-const coats = ['#fffdf6', '#3a78c9', counter, main, '#7a4fa0', '#2f8f5b', '#f08a24', '#c2417c', '#1c647e', '#15191e']
+const coats = ['#f59bb0', '#3a78c9', counter, main, '#7a4fa0', '#2f8f5b', '#f08a24', '#c2417c', '#1c647e', '#15191e']
 type Ball = { body: Matter.Body, size: number, born: number, gone?: boolean, seen: number }
 const step = 1000 / 60
 
@@ -97,7 +97,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
 
     c.translate(left, top)
     c.scale(view, view)
-    paper(c, glassBack, jar.width / 2, jar.height / 2, { fill: '#fffdf6', depth: 3 })
+    paper(c, glassBack, jar.width / 2, jar.height / 2, { fill: '#f3f7ef', depth: 3 })
     c.strokeStyle = over ? main : '#9fb8ae'
     c.lineWidth = over ? 5 : 3
     c.setLineDash([14, 12])

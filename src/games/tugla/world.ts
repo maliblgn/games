@@ -3,6 +3,11 @@ import type { Random } from '../../shared/seed'
 import { pattern } from './patterns'
 
 export const field = { w: 600, h: 700, paddle: 652, r: 9 }
+// Upright screens give the ball a taller court instead of leaving the space empty.
+export function setTall(h: number) {
+  field.h = Math.max(700, Math.min(1080, h))
+  field.paddle = field.h - 48
+}
 export const brick = { w: 56, h: 26, gap: 3, top: 62 }
 export type Power = 'wide' | 'multi' | 'slow' | 'pierce'
 export const powers: Power[] = ['wide', 'multi', 'slow', 'pierce']
@@ -38,7 +43,7 @@ export function createWorld(random: Random) {
     wide: 0, slow: 0, pierce: 0, quiet: 0, hurtAt: -Infinity, dead: false, events: [] as Event[],
     get reach() { return this.wide > 0 ? 86 : 58 },
     get level() { return pressure(acts.act, (this.stage % 3) / 3, acts.time - this.hurtAt) },
-    get speed() { return (335 + this.level * 210) * (this.slow > 0 ? .7 : 1) },
+    get speed() { return (335 + this.level * 300) * (this.slow > 0 ? .7 : 1) },
   }
   function smash(b: Brick, ball: Ball) {
     w.quiet = 0

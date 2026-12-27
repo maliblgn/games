@@ -20,7 +20,7 @@ export function createWorld(random: Random, width: number, height: number) {
   const w = {
     acts, width, height, head: { x: width / 2, y: height / 2 }, angle: 0, trail: [] as Point[], length: 90, lives: 3, score: 0, combo: 0, since: 9,
     fruits: [] as Fruit[], thorns: [] as Thorn[], shield: 2, eaten: 0, longest: 90, dead: false, events: [] as Event[],
-    get speed() { return 118 + acts.level * 95 },
+    get speed() { return 118 + acts.level * 125 },
   }
   let run = 0
   const near = (a: Point, b: Point) => Math.hypot(wrapped(a.x - b.x, w.width), wrapped(a.y - b.y, w.height))
@@ -51,7 +51,7 @@ export function createWorld(random: Random, width: number, height: number) {
     step(dt: number, turn: number, to: number | null) {
       if (acts.tick(dt)) {
         w.lives = Math.min(3, w.lives + 1)
-        if (acts.act > 2 && w.thorns.length < 7) w.thorns.push({ ...spot(130), warn: 2.5, r: 17 + random() * 9 })
+        for (let i = 0; i < acts.act - 2 && i < 2 && w.thorns.length < 9; i++) w.thorns.push({ ...spot(130), warn: 2.5, r: 17 + random() * 9 })
         w.events.push({ type: 'act', x: 0, y: 0 })
       }
       w.since += dt
@@ -71,7 +71,7 @@ export function createWorld(random: Random, width: number, height: number) {
           w.combo = w.since < 4.5 ? Math.min(w.combo + 1, 8) : 1
           w.since = 0
           w.score += (f.gold ? 40 : 10) * w.combo
-          w.length = f.gold ? Math.max(90, w.length * .7) : Math.min(w.length + 22, 1500)
+          w.length = f.gold ? Math.max(90, w.length * .7) : Math.min(w.length + 30, 2000)
           w.longest = Math.max(w.longest, w.length)
           w.events.push({ type: f.gold ? 'gold' : 'eat', x: f.x, y: f.y })
           return false

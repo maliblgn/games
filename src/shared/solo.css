@@ -8,13 +8,13 @@
   box-shadow:0 5px 0 -1px rgb(0 0 0 / .16),0 10px 14px rgb(0 0 0 / .14); line-height:1.12; }
 .solo-hud small { font-size:13px; font-weight:600; color:#4d5863; white-space:nowrap; }
 .solo-hud b { white-space:nowrap; }
-.hud-lives { justify-self:start; flex-direction:row !important; align-items:center; gap:10px; color:#b3261a !important; }
+.hud-lives { grid-area:1/1; justify-self:start; flex-direction:row !important; align-items:center; gap:10px; color:#b3261a !important; }
 .hud-lives span { display:flex; gap:2px; }
 .hud-lives b { color:#15191e; font-size:15px; }
 .hud-lives:empty { display:none !important; }
-.hud-score { min-width:112px; text-align:center; }
+.hud-score { grid-column:2; min-width:112px; text-align:center; }
 .hud-score b { font-size:28px; font-weight:850; font-stretch:112%; line-height:1; letter-spacing:-.02em; }
-.hud-act { justify-self:end; text-align:right; }
+.hud-act { grid-column:3; justify-self:end; text-align:right; }
 .hud-act b { font-size:16px; font-weight:800; }
 .act-banner { position:absolute; inset:0; z-index:1; display:grid; place-items:center; pointer-events:none; animation:banner 2.1s cubic-bezier(.2,.9,.2,1) both; }
 .act-banner p { display:grid; gap:6px; padding:20px 40px 22px; text-align:center; color:#fffdf6; background:#15191e; clip-path:polygon(0 0,100% 0,calc(100% - 22px) 50%,100% 100%,0 100%,22px 50%); }
@@ -24,7 +24,7 @@
 @media (max-width:480px) {
   .solo-hud { gap:5px; }
   .solo-hud p { padding-inline:9px; }
-  .hud-score { min-width:86px; }
+  .hud-score { grid-column:2; min-width:86px; }
   .hud-score b { font-size:23px; }
   .hud-lives svg { width:15px; height:15px; }
   .hud-act b { font-size:14px; }

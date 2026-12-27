@@ -4,7 +4,7 @@ import { createLoop } from '../../shared/loop'
 import { getSettings } from '../../shared/settings'
 import { circle, drawScraps, moveScraps, paper, slab, tear, type Scrap } from '../../stage/paper'
 import { face } from '../../shared/canvas'
-import { brick, createWorld, field, type Power } from './world'
+import { brick, createWorld, field, setTall, type Power } from './world'
 
 const coats = ['#ffe0b8', '#1d2b4f', '#fffdf6', '#f0a32f', '#2f7d9a', '#ffe0b8', '#1d2b4f']
 const block = slab(brick.w, brick.h, 5), ball = circle(field.r), tray = circle(18)
@@ -89,6 +89,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
   }
   const loop = createLoop(canvas, {
     resize(w, h) {
+      setTall(h / w * field.w)
       view = Math.min(w / field.w, h / field.h)
       left = (w - field.w * view) / 2
       top = h - field.h * view
