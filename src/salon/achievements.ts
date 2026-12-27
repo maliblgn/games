@@ -4,7 +4,7 @@ import { goalOf } from './program'
 const general: Record<string, [string, string]> = {
   'ilk-tur': ['Perde açıldı', 'İlk turunu bitir'],
   'on-tur': ['Müdavim', '10 tur oyna'],
-  'yuz-tur': ['Salonun demirbaşı', '100 tur oyna'],
+  'yuz-tur': ['Demirbaş', '100 tur oyna'],
   'bes-oyun': ['Meraklı', '5 farklı oyun dene'],
   'on-iki-oyun': ['Gezgin', '12 farklı oyun dene'],
   'uzun-soluk': ['Uzun soluk', 'Tek turda 10 dakika dayan'],

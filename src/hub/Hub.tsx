@@ -102,7 +102,7 @@ export function Hub() {
   return <main className="hub" style={theme(game)} data-wide={wide}>
     <Stage game={game} curtain/>
     <header>
-      <h1 className="title">Neon Salon</h1>
+      <h1 className="title">Oyuntu</h1>
       <nav aria-label="Hesap">
         <a className="btn hub-daily" href="#/program"><CalendarDays size={19}/> <span>Günün Programı</span></a>
         <AccountMenu/>

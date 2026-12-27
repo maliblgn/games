@@ -96,10 +96,15 @@ function App() {
   useEffect(() => listenRuns(() => signedIn.current), [])
   const path = daily ?? route.slice(2)
   const id = game && isOnline(game) ? game : isGame(path) ? path : null
+<<<<<<< HEAD
   // Set while rendering: the game reads its seed as soon as it starts.
   const onProgramme = openDaily(daily && isGame(daily) ? daily : null)
   const name = id ? info(id).name : member ?? { skorlar: 'Skor tabloları', program: 'Günün Programı', giris: 'Giriş' }[path] ?? ''
   useEffect(() => { document.title = name ? name + ' · Neon Salon' : 'Neon Salon' }, [name])
+=======
+  const name = id ? info(id).name : path === 'skorlar' ? 'Skor tabloları' : ''
+  useEffect(() => { document.title = name ? name + ' · Oyuntu' : 'Oyuntu' }, [name])
+>>>>>>> feat/tiyatro
 
   const loading = <main className="notice" style={id ? { ...theme(id), background: 'var(--field)', color: 'var(--on)' } : undefined}>
     <p role="status">Yükleniyor…</p></main>
