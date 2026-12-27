@@ -1,40 +1,61 @@
-// Runs in a headed Playwright window against `vite preview --port 5201` and returns plain numbers.
+// Runs in a headed Playwright window against `vite preview` and returns plain numbers. Open the preview
+// first to measure another port than 5201, and add #load-only to the address to skip frame rates.
 // Compare runs only on the same machine: frame rates depend on the screen and the graphics card.
 async (page) => {
-  const base = 'http://localhost:5201/'
+  const base = page.url().startsWith('http://localhost:') ? new URL('/', page.url()).href : 'http://localhost:5201/'
+  const loadOnly = page.url().endsWith('#load-only')
   const browser = page.context().browser()
   const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }
   const middle = list => [...list].sort((a, b) => a - b)[list.length >> 1]
   const result = { load: {}, fps: {} }
+  // The server is faked, so a run needs no account and never touches the real one.
+  const user = { id: 'measure', aud: 'authenticated', role: 'authenticated', email: 'ada@example.test', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
+  const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+  async function visitor(signedIn) {
+    const context = await browser.newContext({ ...phone, serviceWorkers: 'block' })
+    await context.route('https://*.supabase.co/**', route => {
+      const url = route.request().url()
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+      const body = url.includes('/rest/v1/profiles') ? [{ id: user.id, username: 'ada', avatar: 'cat-rose' }] : {}
+      return route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify(body) })
+    })
+    if (signedIn) await context.addInitScript(user => localStorage.setItem('sb-wisjoyribpyzzbbvjjxg-auth-token', JSON.stringify(
+      { access_token: 'aaa.bbb.ccc', token_type: 'bearer', expires_in: 36000, expires_at: Math.floor(Date.now() / 1000) + 36000, refresh_token: 'r', user })), user)
+    return context
+  }
   // Pages left open by an earlier run keep drawing and share the graphics card with this one.
   const open = browser.contexts().filter(c => c !== page.context())
   if (open.length) throw new Error('close these first: ' + open.flatMap(c => c.pages().map(p => p.url())).join(', '))
   await page.goto('about:blank')
 
-  const loads = []
-  for (let i = 0; i < 5; i++) {
-    const context = await browser.newContext({ ...phone, serviceWorkers: 'block' })
-    const p = await context.newPage()
-    const cdp = await context.newCDPSession(p)
-    await cdp.send('Network.enable')
-    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200e3, uploadThroughput: 90e3 })
-    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-    await p.addInitScript(() => {
-      window.seen = { lcp: 0, long: [] }
-      new PerformanceObserver(l => l.getEntries().forEach(e => { seen.lcp = e.startTime })).observe({ type: 'largest-contentful-paint', buffered: true })
-      new PerformanceObserver(l => l.getEntries().forEach(e => seen.long.push(e.duration))).observe({ type: 'longtask', buffered: true })
-    })
-    await p.goto(base)
-    await p.locator('.hub .bill h2').waitFor()
-    const hub = await p.evaluate(() => performance.now())
-    await p.waitForTimeout(3000)
-    loads.push(await p.evaluate(hub => ({ hub, fcp: performance.getEntriesByName('first-contentful-paint')[0].startTime,
-      lcp: seen.lcp, longest: Math.max(0, ...seen.long), blocked: seen.long.reduce((a, b) => a + b, 0), nodes: document.querySelectorAll('*').length }), hub))
-    await context.close()
+  // The hub of a signed-in player, and the account form a first visitor lands on.
+  for (const [screen, signedIn, shown] of [['hub', true, '.hub .bill h2'], ['signin', false, '.gate form']]) {
+    const loads = []
+    for (let i = 0; i < 5; i++) {
+      const context = await visitor(signedIn)
+      const p = await context.newPage()
+      const cdp = await context.newCDPSession(p)
+      await cdp.send('Network.enable')
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200e3, uploadThroughput: 90e3 })
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+      await p.addInitScript(() => {
+        window.seen = { lcp: 0, long: [] }
+        new PerformanceObserver(l => l.getEntries().forEach(e => { seen.lcp = e.startTime })).observe({ type: 'largest-contentful-paint', buffered: true })
+        new PerformanceObserver(l => l.getEntries().forEach(e => seen.long.push(e.duration))).observe({ type: 'longtask', buffered: true })
+      })
+      await p.goto(base)
+      await p.locator(shown).waitFor()
+      const ready = await p.evaluate(() => performance.now())
+      await p.waitForTimeout(3000)
+      loads.push(await p.evaluate(ready => ({ ready, fcp: performance.getEntriesByName('first-contentful-paint')[0].startTime,
+        lcp: seen.lcp, longest: Math.max(0, ...seen.long), blocked: seen.long.reduce((a, b) => a + b, 0), nodes: document.querySelectorAll('*').length }), ready))
+      await context.close()
+    }
+    result.load[screen] = Object.fromEntries(Object.keys(loads[0]).map(key => [key, Math.round(middle(loads.map(l => l[key])))]))
   }
-  for (const key of Object.keys(loads[0])) result.load[key] = Math.round(middle(loads.map(l => l[key])))
+  if (loadOnly) return result
 
-  const context = await browser.newContext({ ...phone, serviceWorkers: 'block' })
+  const context = await visitor(true)
   const p = await context.newPage()
   const cdp = await context.newCDPSession(p)
   await p.goto(base)

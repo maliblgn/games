@@ -171,7 +171,7 @@ begin
     least(greatest(p_quality, 0), 3), 1)
   on conflict (day, place, fps, load, quality) do update set runs = public.perf_stats.runs + 1
     where public.perf_stats.runs < 100000;
-  delete from public.perf_stats where day < public.salon_today() - 60;
+  delete from public.perf_stats where day < public.salon_today() - 14;
 end $$;
 revoke execute on function public.log_perf(text, integer, integer, integer) from public, anon, authenticated;
 grant execute on function public.log_perf(text, integer, integer, integer) to anon, authenticated;
@@ -186,7 +186,7 @@ begin
   perform pg_advisory_xact_lock(hashtext('signup_attempts'));
   delete from public.signup_attempts where created_at < now() - interval '1 hour';
   if (select count(*) from public.signup_attempts where ip_hash = p_ip_hash and not taken) >= 40
-     or (select count(*) from public.signup_attempts where not taken) >= 400 then
+     or (select count(*) from public.signup_attempts where not taken) >= 1000 then
     return false;
   end if;
   insert into public.signup_attempts (ip_hash) values (p_ip_hash);

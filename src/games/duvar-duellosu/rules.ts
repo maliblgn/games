@@ -100,6 +100,7 @@ export function play(state: State, action: Action): State {
     next.pawns[p] = action
     if (row(action) === goal(p)) next.winner = p
   } else if (action !== 'pass') {
+    if (!action || typeof action !== 'object') return state
     if (!legalWall(state, action)) return state
     next.walls = [...state.walls, action]
     next.stock = [...state.stock]

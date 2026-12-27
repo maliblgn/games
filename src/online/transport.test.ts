@@ -39,7 +39,7 @@ const server = vi.hoisted(() => {
   }
   return { ...state, supabase }
 })
-vi.mock('./client', () => ({ supabase: server.supabase }))
+vi.mock('./client', () => ({ getSupabase: async () => server.supabase }))
 
 const cut = (id: string) => { const m = server.members.get(id)!; server.down.add(id); server.members.delete(id); m.status('CHANNEL_ERROR') }
 

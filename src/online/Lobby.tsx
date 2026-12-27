@@ -3,7 +3,7 @@ import { ArrowLeft, Copy } from 'lucide-react'
 import { useMember } from './AuthGate'
 import { info, theme } from '../games/catalog'
 import { Stage } from '../stage/Stage'
-import { supabase } from './client'
+import { db } from './client'
 import { type Link, type OnlineGame, type Room, roomError } from './rooms'
 import { connect, relayPace } from './transport'
 
@@ -38,6 +38,10 @@ const directNote = 'Kodla kurulan odada iki cihaz doğrudan bağlanır. IP adres
 
 // Set when a quick match fell through, so the lobby goes straight back to looking.
 let again = ''
+// The room this tab chose to enter. Someone who only followed a link is told about the direct
+// connection and asked first; a reload of the same tab is not asked again.
+const chosen = (code: string) => { try { return sessionStorage.getItem('salon:room') === code } catch { return false } }
+const choose = (code: string) => { try { sessionStorage.setItem('salon:room', code) } catch { /* Asked again after a reload. */ } }
 
 export default function Lobby({ game, code }: { game: OnlineGame, code?: string }) {
   const [room, setRoom] = useState<Room | null>(null)
@@ -45,6 +49,7 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [asking, setAsking] = useState(false)
   const [seeking, setSeeking] = useState(() => again === game ? 1 : 0)
 
   // Each call both looks for a rival and tells the server this tab is still waiting.
@@ -54,11 +59,11 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
     let current = true, timer = 0
     const began = Date.now()
     async function seek() {
-      const { data, error } = await supabase.rpc('quick_match', { p_game: game })
+      const { data, error } = await db(supabase => supabase.rpc('quick_match', { p_game: game }))
       if (!current) return
       if (error) { setSeeking(0); return setError(roomError(error.message)) }
       const found = data as Room
-      if (found.guest_id) { location.hash = `/oda/${game}/${found.code}`; return }
+      if (found.guest_id) { choose(found.code); location.hash = `/oda/${game}/${found.code}`; return }
       setWaited(Math.round((Date.now() - began) / 1000))
       waiting.current = found.id
       timer = window.setTimeout(seek, 3500)
@@ -67,7 +72,7 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
     return () => {
       current = false
       clearTimeout(timer)
-      if (waiting.current && !location.hash.includes('/oda/' + game + '/')) void supabase.rpc('leave_room', { p_room: waiting.current }).then()
+      if (waiting.current && !location.hash.includes('/oda/' + game + '/')) void db(supabase => supabase.rpc('leave_room', { p_room: waiting.current })).then()
       waiting.current = ''
     }
   }, [seeking, game])
@@ -77,10 +82,11 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
   useEffect(() => {
     setRoom(null)
     setError('')
-    if (!code) return
+    setAsking(!!code && !chosen(code))
+    if (!code || !chosen(code)) return
     let current = true
     // join_room also returns the room to its own host, so reloading the page rejoins it.
-    supabase.rpc('join_room', { p_code: code }).then(({ data, error }) => {
+    db(supabase => supabase.rpc('join_room', { p_code: code })).then(({ data, error }) => {
       if (!current) return
       if (error) return setError(roomError(error.message))
       const joined = data as Room
@@ -93,22 +99,24 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
   async function create() {
     setBusy(true)
     setError('')
-    const { data, error } = await supabase.rpc('create_room', { p_game: game })
+    const { data, error } = await db(supabase => supabase.rpc('create_room', { p_game: game }))
     setBusy(false)
     if (error) return setError(roomError(error.message))
+    choose((data as Room).code)
     location.hash = `/oda/${game}/${(data as Room).code}`
   }
 
   function join(event: FormEvent) {
     event.preventDefault()
     if (typed.length !== 5) return
+    choose(typed)
     // The same hash fires no event, so ask again directly.
     if (typed === code) setAttempt(n => n + 1)
     else location.hash = `/oda/${game}/${typed}`
   }
 
   function leave() {
-    if (room) supabase.rpc('leave_room', { p_room: room.id }).then()
+    if (room) db(supabase => supabase.rpc('leave_room', { p_room: room.id })).then()
     location.hash = '/'
   }
 
@@ -124,7 +132,11 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
   return <div className="lobby" style={theme(game)}><Stage game={game} curtain/><main className="page" data-curtain>
     <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
     <h1 className="title">{info(game).name}</h1>
-    {code && !error ? <p role="status">Odaya giriliyor…</p> : seeking ? <>
+    {code && asking ? <>
+      <p>Arkadaşın seni bu odaya çağırıyor.</p>
+      <button className="btn btn-main" onClick={() => { choose(code); setAttempt(n => n + 1) }}>Odaya katıl</button>
+      <p className="hint">{directNote}</p>
+    </> : code && !error ? <p role="status">Odaya giriliyor…</p> : seeking ? <>
       <p role="status" className="seeking">Rakip aranıyor… <b>{waited} sn</b></p>
       {waited >= 20 && <>
         <p>Şu an bekleyen kimse yok. Aramayı açık bırakabilir ya da bu arada {info(game).modes?.includes('bot') ? 'bota karşı' : 'aynı cihazda'} oynayabilirsin.</p>
@@ -169,7 +181,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
     let asked = ''
     let retry = 0
     async function meet(id: string) {
-      const { data: row, error } = await supabase.from('rooms').select('host_id, guest_id').eq('id', room.id).maybeSingle()
+      const { data: row, error } = await db(supabase => supabase.from('rooms').select('host_id, guest_id').eq('id', room.id).maybeSingle())
       if (!current || asked !== id) return
       if (error || !row) {
         retry = window.setTimeout(meet, 1500, id)
@@ -179,7 +191,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
         asked = ''
         return
       }
-      const { data } = await supabase.from('profiles').select('username').eq('id', id).maybeSingle()
+      const { data } = await db(supabase => supabase.from('profiles').select('username').eq('id', id).maybeSingle())
       if (current) setRival({ id, name: data?.username ?? 'Rakip' })
     }
     channel.current = connect(room.id, profile.id, {
@@ -209,7 +221,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
     if (!room.public || rival) return
     const timer = setTimeout(() => {
       again = room.game
-      void supabase.rpc('leave_room', { p_room: room.id }).then()
+      void db(supabase => supabase.rpc('leave_room', { p_room: room.id })).then()
       location.hash = '/oda/' + room.game
     }, 12000)
     return () => clearTimeout(timer)
@@ -241,9 +253,9 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
   const names: [string, string] = side ? [rival.name, profile.username] : [profile.username, rival.name]
   // The database records a match only when both players name the same winner.
   const report = async (round: number, winner: 0 | 1) => {
-    const { data } = await supabase.from('rooms').select('host_id, guest_id').eq('id', room.id).maybeSingle()
+    const { data } = await db(supabase => supabase.from('rooms').select('host_id, guest_id').eq('id', room.id).maybeSingle())
     const id = winner ? data?.guest_id : data?.host_id
-    if (id) await supabase.rpc('report_match', { p_room: room.id, p_round: round, p_winner: id })
+    if (id) await db(supabase => supabase.rpc('report_match', { p_room: room.id, p_round: round, p_winner: id }))
   }
   return <>
     <Suspense fallback={null}><Game key={rival.id} link={{ ...link, roomId: room.id, side, names, report }} onExit={onExit}/></Suspense>

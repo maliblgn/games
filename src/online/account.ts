@@ -1,5 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js'
-import { supabase } from './client'
+import { db, getSupabase } from './client'
 
 export type Profile = { id: string, username: string, avatar: string }
 
@@ -21,35 +20,36 @@ export function validate(username: string, password: string) {
 }
 
 export async function login(username: string, password: string) {
-  const { error } = await supabase.auth.signInWithPassword({
+  const { error } = await db(supabase => supabase.auth.signInWithPassword({
     email: `${normalize(username)}@users.games.muhammedalibilgin.com`, password,
-  })
+  }))
   if (!error) return ''
-  return error.code === 'invalid_credentials' ? messages.login : generic
+  return 'code' in error && error.code === 'invalid_credentials' ? messages.login : generic
 }
 
 export async function register(username: string, password: string) {
-  const { error } = await supabase.functions.invoke('register', {
+  const { error } = await db(supabase => supabase.functions.invoke('register', {
     body: { username: normalize(username), password },
-  })
+  }))
   if (!error) return login(username, password)
-  if (!(error instanceof FunctionsHttpError)) return generic
+  // The function answered and refused; anything else never reached it.
+  if (!('name' in error && error.name === 'FunctionsHttpError')) return generic
   const body = await error.context.json().catch(() => null)
   return messages[body?.error] ?? generic
 }
 
 export async function logout() {
-  await supabase.auth.signOut({ scope: 'local' })
+  await (await getSupabase()).auth.signOut({ scope: 'local' })
 }
 
 export async function deleteAccount() {
-  const { error } = await supabase.rpc('delete_account')
+  const { error } = await db(supabase => supabase.rpc('delete_account'))
   if (error) return false
   await logout()
   return true
 }
 
 export async function saveAvatar(id: string, avatar: string) {
-  const { error } = await supabase.from('profiles').update({ avatar }).eq('id', id)
+  const { error } = await db(supabase => supabase.from('profiles').update({ avatar }).eq('id', id))
   return !error
 }

@@ -4,7 +4,6 @@ import { Choice, GameMenu } from '../../shared/GameMenu'
 import { theme } from '../catalog'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { motion, useReducedMotion } from 'framer-motion'
 import { sound, vibrate } from '../../shared/feedback'
 import { PauseControl, VersusResult } from '../../shared/screens'
 import { useSettings } from '../../shared/settings'
@@ -12,13 +11,13 @@ import { plan, resolve, summary, type Match, type Player, type Shots } from './r
 import './style.css'
 import type { Link } from '../../online/rooms'
 import { useDuel } from '../../online/duel'
-import { limit, lobby, playDraw, reaction, type Draw } from './online'
+import { drawable, limit, lobby, playDraw, reaction, type Draw } from './online'
 
 function Cowboy({ firing }: { firing: boolean }) {
   return <svg viewBox="-82 -202 180 212" aria-hidden="true" fill="currentColor">
     <path d="M-72-135-41-154-32-188-7-183 18-193 29-159 56-152 23-143 19-114 1-94-29-107-34-139Z"/>
     <path d="M-68-4-45-93-15-112 16-100 34-59 26-32 49 0H-2L-20-38-28 0Z"/>
-    <motion.path initial={false} animate={{ rotate: firing ? 0 : 26 }} style={{ transformOrigin: '-22px -80px' }}
+    <path className="qd-gun" data-firing={firing}
       d="M-26-96 27-93 36-107H86V-91H55L45-68-24-62-37-79Z"/>
   </svg>
 }
@@ -36,8 +35,7 @@ function Duel({ target, finish, restart, onExit }: {
   const pause = useRef<(value: boolean) => void>(() => {})
   const onPause = useCallback((value: boolean) => pause.current(value), [])
   const fire = useRef<(side: Player) => void>(() => {})
-  const system = useReducedMotion()
-  const reduced = useSettings().reducedMotion || system
+  const reduced = useSettings().reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
 
   useLayoutEffect(() => {
     let match = empty
@@ -223,7 +221,7 @@ function OnlineField({ link, game, fire }: {
 }
 
 export function Online({ link, onExit }: { link: Link, onExit: () => void }) {
-  const [game, act] = useDuel(link, lobby, playDraw)
+  const [game, act] = useDuel(link, lobby, playDraw, undefined, drawable)
   const [target, setTarget] = useState(5)
   const { winner, scores, point, shots } = game
   return <div className="qd-root" style={theme('quick-draw')} lang="tr">

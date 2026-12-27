@@ -1,4 +1,5 @@
-import { supabase } from './client'
+import type { RealtimeChannel } from '@supabase/supabase-js'
+import { getSupabase } from './client'
 import { createDirect } from './direct'
 
 type Events = {
@@ -16,8 +17,8 @@ const slowest = 3
 
 // A private channel per room: row level security admits only the two members.
 export function connect(roomId: string, userId: string, { onMessage, onPeer, onWeak }: Events, { fast = false, direct }: Options = {}) {
-  type Channel = ReturnType<typeof supabase.channel>
-  let channel: Channel | null = null
+  let channel: RealtimeChannel | null = null
+  let leaveChannel: (own: RealtimeChannel) => Promise<unknown> = async () => 'ok'
   let joined = false, wasJoined = false, closed = false
   let present: string | null = null, known: string | null = null, peer: string | null = null
   let last: unknown, level = 0, tries = 0, since = 0, eased = 0
@@ -54,9 +55,15 @@ export function connect(roomId: string, userId: string, { onMessage, onPeer, onW
   }
 
   async function open() {
-    try { await supabase.realtime.setAuth() } catch { return again() }
+    let supabase
+    try {
+      supabase = await getSupabase()
+      await supabase.realtime.setAuth()
+    } catch { return again() }
+    const client = supabase
+    leaveChannel = own => client.removeChannel(own)
     if (closed) return
-    const own = channel = supabase.channel('room:' + roomId, {
+    const own = channel = client.channel('room:' + roomId, {
       config: { private: true, presence: { key: userId } },
     })
     own
@@ -79,11 +86,11 @@ export function connect(roomId: string, userId: string, { onMessage, onPeer, onW
   }
   // Every match in the project is cut off together when the limit is passed, so each one waits
   // its own random time and then talks less.
-  function lost(own: Channel) {
+  function lost(own: RealtimeChannel) {
     channel = null
     if (joined) level = Math.min(slowest, level + 1)
     joined = false
-    supabase.removeChannel(own).then(again, again)
+    leaveChannel(own).then(again, again)
   }
   function again() {
     if (closed) return
@@ -112,7 +119,7 @@ export function connect(roomId: string, userId: string, { onMessage, onPeer, onW
       clearInterval(timer)
       clearTimeout(retry)
       line?.close()
-      if (channel) void supabase.removeChannel(channel)
+      if (channel) void leaveChannel(channel)
     },
   }
 }

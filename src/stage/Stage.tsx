@@ -1,7 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { useSettings } from '../shared/settings'
 import type { GameId } from '../games/catalog'
-import { scene, type Sheet, wings } from './scenes'
+import { scene, type Sheet, useScene, wings } from './scenes'
 import { grain } from './grain'
 import { lamp } from './lamp'
 import './stage.css'
@@ -39,6 +39,7 @@ export const Stage = memo(function Stage({ game, act = 1, playing = false, curta
 }) {
   const host = useRef<HTMLDivElement>(null)
   const { reducedMotion } = useSettings()
+  const ready = useScene(game)
   const { sheets, ground } = playing ? wings(game, act) : scene(game, act)
 
   useEffect(() => {
@@ -85,7 +86,7 @@ export const Stage = memo(function Stage({ game, act = 1, playing = false, curta
       cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', move)
     }
-  }, [reducedMotion, game, playing, curtain])
+  }, [reducedMotion, game, playing, curtain, ready])
 
   // The board fills its box by cropping; swings need the same scale to find their pivot.
   useLayoutEffect(() => {
@@ -127,14 +128,3 @@ function pivot(origin: string) {
   const [x, y] = origin.split(' ').map(parseFloat)
   return { transformOrigin: `calc(50% + ${x - 800} * var(--unit)) calc(50% + ${y - 500} * var(--unit))` }
 }
-
-// The same set as one flat picture, for the row of boxes and small placements.
-export const Miniature = memo(function Miniature({ game }: { game: GameId }) {
-  const { sheets, ground } = scene(game, 1)
-  return <svg className="miniature" {...board} style={{ background: ground }} aria-hidden="true">
-    {sheets.map((sheet, i) => <g key={i} transform={`translate(${-sheet.z * 14} ${sheet.z * 10})`}>
-      {i > 0 && <g className="mini-shadow" transform={`translate(${10 + sheet.z * 16} ${14 + sheet.z * 20})`}><Cut sheet={sheet}/></g>}
-      <Cut sheet={sheet}/>
-    </g>)}
-  </svg>
-})

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { ids, info } from '../games/catalog'
 import { Avatar } from './Avatar'
-import { supabase } from './client'
+import { db } from './client'
 
 const games = ids.filter(id => info(id).players === 1).flatMap(id => id === 'glitch-matrix'
   ? [['glitch-matrix-classic', 'Glitch Matrix (klasik)'], ['glitch-matrix-ordered', 'Glitch Matrix (sıralı)']]
@@ -22,7 +22,7 @@ export default function Leaderboard() {
     let current = true
     setRows(null)
     setFailed(false)
-    supabase.rpc(following ? 'leaderboard_following' : 'leaderboard', { p_game: game, p_period: period }).then(({ data, error }) => {
+    db(supabase => supabase.rpc(following ? 'leaderboard_following' : 'leaderboard', { p_game: game, p_period: period })).then(({ data, error }) => {
       if (!current) return
       if (error) setFailed(true)
       else setRows(data as Row[])

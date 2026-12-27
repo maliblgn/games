@@ -4,7 +4,6 @@ import { theme } from '../catalog'
 import { ArenaGame, type Props } from '../../online/ArenaGame'
 import { sumo } from './online'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
 import { sound } from '../../shared/feedback'
 import { PauseControl, VersusResult } from '../../shared/screens'
 import { useSettings } from '../../shared/settings'
@@ -19,8 +18,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
   const [score, setScore] = useState<Score>(empty)
   const [result, setResult] = useState<Score | null>(null)
   const settings = useSettings()
-  const system = useReducedMotion()
-  const reduced = settings.reducedMotion || system
+  const reduced = settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches
   const canvas = useRef<HTMLCanvasElement>(null)
   const engine = useRef<ReturnType<typeof play> | null>(null)
   const pause = useCallback((paused: boolean) => engine.current?.setPaused(paused), [])
@@ -52,7 +50,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
       <canvas className="ns-canvas" ref={canvas} aria-label="Neon Sumo arenası"/>
       <div className="ns-hud">
         {score.points.map((value, i) => <span key={i}>{i ? '↑' : 'W'}
-          <motion.b key={value} initial={value && !reduced ? { scale: 1.6 } : false} animate={{ scale: 1 }}>{value}</motion.b>
+          <b key={value} data-pop={value > 0 && !reduced}>{value}</b>
         </span>)}
       </div>
       <PauseControl key={round} onPause={pause} onRestart={start} onExit={onExit}/>

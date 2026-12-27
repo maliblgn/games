@@ -38,7 +38,18 @@ export function reconcile<S extends Duel, A>(input: Input<A>, state: Snapshot<S>
   return { step: state.game.step, ack: state.ack, actions }
 }
 
-export function createDuel<S extends Duel, A>(link: Link, initial: S, play: Play<S, A>, preview?: (game: S, actions: A[]) => S) {
+// The rival's device is not trusted: a state that lacks what the screen draws is ignored.
+function complete(game: object, model: object): boolean {
+  return Object.entries(model).every(([key, value]) => {
+    const got = (game as Record<string, unknown>)[key]
+    if (value === null) return got !== undefined
+    if (Array.isArray(value)) return Array.isArray(got) && got.length >= value.length
+    if (typeof value === 'object') return !!got && typeof got === 'object' && complete(got, value)
+    return typeof got === typeof value
+  })
+}
+
+export function createDuel<S extends Duel, A>(link: Link, initial: S, play: Play<S, A>, preview?: (game: S, actions: A[]) => S, valid: (game: S) => boolean = () => true) {
   const key = 'duel:' + JSON.stringify([link.roomId, link.names, link.side])
   // A fresh host without session storage must supersede its old snapshot.
   // Only the host assigns versions, so device clocks need not agree.
@@ -78,7 +89,7 @@ export function createDuel<S extends Duel, A>(link: Link, initial: S, play: Play
           publish()
         }
       } else if (link.side && packet?.type === 'state' && packet.state?.game &&
-          packet.state.version > state.version) {
+          packet.state.version > state.version && complete(packet.state.game, initial) && valid(packet.state.game)) {
         state = packet.state
         input = reconcile(input, state)
         publish()
@@ -112,8 +123,8 @@ export function createDuel<S extends Duel, A>(link: Link, initial: S, play: Play
   return { start, act, initial: state.game }
 }
 
-export function useDuel<S extends Duel, A>(link: Link, initial: S, play: Play<S, A>, preview?: (game: S, actions: A[]) => S) {
-  const [duel] = useState(() => createDuel(link, initial, play, preview))
+export function useDuel<S extends Duel, A>(link: Link, initial: S, play: Play<S, A>, preview?: (game: S, actions: A[]) => S, valid?: (game: S) => boolean) {
+  const [duel] = useState(() => createDuel(link, initial, play, preview, valid))
   const [game, setGame] = useState(duel.initial)
   useEffect(() => duel.start(setGame), [duel])
   return [game, duel.act] as const

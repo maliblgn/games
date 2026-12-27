@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Lock } from 'lucide-react'
 import { info, isGame } from '../games/catalog'
 import { Avatar } from '../online/Avatar'
-import { supabase } from '../online/client'
+import { db } from '../online/client'
 import { all, describe } from './achievements'
 import { frames, ticketsFor } from './salon'
 import './salon.css'
@@ -20,11 +20,11 @@ export default function ProfilePage({ username }: { username: string }) {
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
   const [staff, setStaff] = useState(false)
-  useEffect(() => { supabase.rpc('is_staff').then(({ data }) => setStaff(data === true)) }, [])
+  useEffect(() => { db(supabase => supabase.rpc('is_staff')).then(({ data }) => setStaff(data === true)) }, [])
 
   useEffect(() => {
     let current = true
-    supabase.rpc('salon_profile', { p_username: username }).then(({ data, error }) => {
+    db(supabase => supabase.rpc('salon_profile', { p_username: username })).then(({ data, error }) => {
       if (!current) return
       if (error) setFailed(true)
       else setData(data as Data | null)
@@ -43,12 +43,12 @@ export default function ProfilePage({ username }: { username: string }) {
   if (!data) return <main className="notice"><h1>Oyuncu bulunamadı</h1><p>{username} adında bir oyuncu yok.</p><a className="btn" href="#/">Ana ekran</a></main>
 
   async function follow() {
-    const { error } = await supabase.rpc('set_follow', { p_username: username, p_on: !data!.following })
+    const { error } = await db(supabase => supabase.rpc('set_follow', { p_username: username, p_on: !data!.following }))
     if (error) setNotice('Kaydedilemedi. Tekrar dene.')
     else setData({ ...data!, following: !data!.following })
   }
   async function wear(frame: string) {
-    const { error } = await supabase.rpc('set_frame', { p_frame: frame })
+    const { error } = await db(supabase => supabase.rpc('set_frame', { p_frame: frame }))
     if (error) setNotice('Çerçeve değiştirilemedi.')
     else setData({ ...data!, frame })
   }
