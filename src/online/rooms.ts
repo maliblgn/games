@@ -12,6 +12,8 @@ export type Link = {
   names: [string, string]
   send: (message: unknown) => void
   listen: (handler: (message: unknown) => void) => () => void
+  // Milliseconds an action game should leave between messages on the path in use.
+  pace?: () => number
   report: (round: number, winner: 0 | 1) => void
 }
 

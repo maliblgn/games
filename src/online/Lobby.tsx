@@ -5,7 +5,7 @@ import { info, theme } from '../games/catalog'
 import { Stage } from '../stage/Stage'
 import { supabase } from './client'
 import { type Link, type OnlineGame, type Room, roomError } from './rooms'
-import { connect } from './transport'
+import { connect, relayPace } from './transport'
 
 const games: Record<OnlineGame, { Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
   'tug-of-type': {
@@ -33,6 +33,8 @@ const games: Record<OnlineGame, { Game: ComponentType<{ link: Link, onExit: () =
     Game: lazy(() => import('../games/cevir').then(m => ({ default: m.Online }))),
   },
 }
+
+const directNote = 'Kodla kurulan odada iki cihaz doğrudan bağlanır. IP adresleriniz birbirinize ve bağlantıyı kurmaya yardım eden Cloudflare sunucusuna (stun.cloudflare.com) görünebilir. Hızlı eşleşmede bu yapılmaz.'
 
 // Set when a quick match fell through, so the lobby goes straight back to looking.
 let again = ''
@@ -137,6 +139,7 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
           autoCapitalize="characters" onChange={e => setTyped(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}/>
         <button className="btn" disabled={typed.length !== 5}>Katıl</button>
       </form>
+      <p className="hint">{directNote}</p>
       <a className="btn" href={'#/' + game}>{info(game).modes?.includes('karşı') ? 'Aynı cihazda ya da tek başına oyna' : 'Aynı cihazda oyna'}</a>
     </>}
     <p className="error" role="alert">{error}</p>
@@ -148,11 +151,13 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
   const side = profile.id === room.host_id ? 0 : 1
   const [rival, setRival] = useState<{ id: string, name: string } | null>(null)
   const [here, setHere] = useState(false)
+  const [weak, setWeak] = useState(false)
   const [copied, setCopied] = useState<boolean | null>(null)
   const handlers = useRef(new Set<(message: unknown) => void>())
   const channel = useRef<ReturnType<typeof connect> | null>(null)
   const [link] = useState(() => ({
     send: (message: unknown) => channel.current?.send(message),
+    pace: () => channel.current?.pace?.() ?? relayPace,
     listen(handler: (message: unknown) => void) {
       handlers.current.add(handler)
       return () => { handlers.current.delete(handler) }
@@ -186,6 +191,11 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
         // Presence keys are chosen by the client, so only the other member of the room row counts.
         void meet(id)
       },
+      onWeak: setWeak,
+    }, {
+      fast: room.game === 'neon-sumo' || room.game === 'lazer-hokeyi',
+      // Strangers never see each other's address. Anything but a clear "not public" counts as public.
+      direct: room.public === false ? { host: !side } : undefined,
     })
     return () => {
       current = false
@@ -223,6 +233,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
     </button>
     <p className="hint">{invite}</p>
     {copied === false && <p role="alert">Kopyalanamadı. Linki elle seçip kopyala.</p>}
+    <p className="hint">{directNote}</p>
     <p role="status">{side ? 'Oda sahibi bekleniyor…' : 'Rakip bekleniyor…'}</p>
     <button className="btn" onClick={onExit}>Odadan çık</button>
   </main></div>
@@ -236,6 +247,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
   }
   return <>
     <Suspense fallback={null}><Game key={rival.id} link={{ ...link, roomId: room.id, side, names, report }} onExit={onExit}/></Suspense>
-    {!here && <p className="room-lost" role="status">Rakip ayrıldı ya da bağlantısı koptu.</p>}
+    {!here ? <p className="room-lost" role="status">Rakip ayrıldı ya da bağlantısı koptu.</p>
+      : weak && <p className="room-lost" role="status">Bağlantı zayıf</p>}
   </>
 }
