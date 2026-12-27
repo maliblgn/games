@@ -1,4 +1,4 @@
-# Neon Salon
+# Oyuntu
 
 Tarayıcıda oynanan on üç kısa oyun: sekizi tek kişilik, beşi iki kişilik.
 

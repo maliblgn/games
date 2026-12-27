@@ -82,7 +82,7 @@ function App() {
   const path = route.slice(2)
   const id = game && isOnline(game) ? game : isGame(path) ? path : null
   const name = id ? info(id).name : path === 'skorlar' ? 'Skor tabloları' : ''
-  useEffect(() => { document.title = name ? name + ' · Neon Salon' : 'Neon Salon' }, [name])
+  useEffect(() => { document.title = name ? name + ' · Oyuntu' : 'Oyuntu' }, [name])
 
   const loading = <main className="notice" style={id ? { ...theme(id), background: 'var(--field)', color: 'var(--on)' } : undefined}>
     <p role="status">Yükleniyor…</p></main>

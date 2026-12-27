@@ -39,7 +39,7 @@ function SignIn() {
 
   return <main className="gate">
     <form onSubmit={submit}>
-      <h1 className="title">Neon Salon</h1>
+      <h1 className="title">Oyuntu</h1>
       <nav>
         <button type="button" aria-pressed={creating} onClick={() => { setCreating(true); setError('') }}>Hesap oluştur</button>
         <button type="button" aria-pressed={!creating} onClick={() => { setCreating(false); setError('') }}>Giriş yap</button>
