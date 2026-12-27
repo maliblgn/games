@@ -25,13 +25,13 @@ test('one chain step per dash, extra points per additional enemy', () => {
   const next = resolveDash(first, 3)
   expect(next).toMatchObject({ score: 90, chain: 2, best: 2, cooldown: 0 })
   expect(damage(next)).toMatchObject({ lives: 2, chain: 0, best: 2 })
-  expect(resolveDash(next, 0)).toMatchObject({ score: 90, chain: 0, best: 2, cooldown: 0.8 })
+  expect(resolveDash(next, 0)).toMatchObject({ score: 90, chain: 0, best: 2, cooldown: 0.6 })
 })
 
-test('miss recharges in 0.8 seconds', () => {
+test('a miss recharges in the stated time', () => {
   const miss = resolveDash(initial, 0)
-  expect(tickCooldown(miss.cooldown, 0.75)).toBeCloseTo(0.05)
-  expect(tickCooldown(miss.cooldown, 0.8)).toBe(0)
+  expect(tickCooldown(miss.cooldown, 0.55)).toBeCloseTo(0.05)
+  expect(tickCooldown(miss.cooldown, 0.6)).toBe(0)
   expect(tickCooldown(0, 1)).toBe(0)
 })
 

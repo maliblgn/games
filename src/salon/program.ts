@@ -23,5 +23,5 @@ export function shareText(day: string, scores: Partial<Record<GameId, number>>, 
     const score = scores[game] ?? 0
     return `${score >= goal ? '■' : score ? '▪' : '□'} ${names(game)} ${score.toLocaleString('tr')}`
   })
-  return [`Oyun OynaMali, ${new Date(day).toLocaleDateString('tr', { day: 'numeric', month: 'long' })}`, ...lines, location.origin].join('\n')
+  return [`OynaMali, ${new Date(day).toLocaleDateString('tr', { day: 'numeric', month: 'long' })}`, ...lines, location.origin].join('\n')
 }

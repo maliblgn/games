@@ -1,15 +1,3 @@
-.op-game {
-  position:fixed; inset:0; overflow:hidden; background:var(--field); color:var(--on);
-  user-select:none; touch-action:manipulation; cursor:pointer;
-}
-.op-canvas { display:block; width:100%; height:100%; }
-.op-hint {
-  position:absolute; top:calc(18px + env(safe-area-inset-top)); left:calc(62px + env(safe-area-inset-left));
-  right:env(safe-area-inset-right); text-align:center; pointer-events:none; font-weight:700;
-}
-@media (pointer:coarse) {
-  .op-game {
-    height:100dvh; touch-action:none; -webkit-user-select:none; -webkit-touch-callout:none;
-    padding:calc(54px + env(safe-area-inset-top)) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
+.orbit-pulse .solo-area > canvas {
+  cursor: pointer;
 }

@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { advance, bonus, depth, difficulty, halfHeight, hits, initial, move, nextObstacle,
-  radius, score, step, width, type Obstacle, type Run } from './rules'
+import {
+  createWorld,
+  advance,
+  bonus,
+  depth,
+  difficulty,
+  halfHeight,
+  hits,
+  initial,
+  move,
+  nextObstacle,
+  radius,
+  score,
+  step,
+  width,
+  type Obstacle,
+  type Run,
+} from './rules'
 
 describe('Kutup', () => {
   it('accelerates, retains momentum after switching and stops safely at either wall', () => {
@@ -22,7 +38,7 @@ describe('Kutup', () => {
     expect(hits(depth - 1, 100 + halfHeight, left)).toBe(false)
     expect(hits(width - radius, 100, { ...left, side: 1 })).toBe(true)
     expect(hits(width / 2, 100 + halfHeight + radius, { ...left, side: 0 })).toBe(true)
-    expect(advance(initial, [{ at: 2, side: 0 }], []).run.dead).toBe(true)
+    expect(hits(initial.x, 0, { at: 2, side: 0 })).toBe(true)
   })
 
   it('adds only collected energy to distance points', () => {
@@ -33,9 +49,9 @@ describe('Kutup', () => {
   })
 
   it('increases speed and frequency up to a cap', () => {
-    const end = difficulty(15000)
-    expect(end.speed).toBeGreaterThan(difficulty(5000).speed)
-    expect(end.gap).toBeLessThan(difficulty(5000).gap)
+    const end = difficulty(240)
+    expect(end.speed).toBeGreaterThan(difficulty(120).speed)
+    expect(end.gap).toBeLessThan(difficulty(120).gap)
     expect(difficulty(1e6)).toEqual(end)
   })
 
@@ -69,4 +85,23 @@ describe('Kutup', () => {
     }
     expect(run.distance).toBeGreaterThan(15000)
   })
+})
+
+it('absorbs one crash and clears the road before losing lives', () => {
+  const w = createWorld(() => 0.1)
+  w.orbs = [{ x: w.run.x, at: 1, shield: true }]
+  w.step()
+  expect(w.shield).toBe(true)
+  for (const lives of [3, 2, 1, 0]) {
+    w.safe = 0
+    w.obstacles = [{ at: w.run.distance, side: 0 }]
+    w.step()
+    expect(w.lives).toBe(lives)
+    expect(w.shield).toBe(false)
+    expect(w.safe).toBeGreaterThan(0)
+    expect(w.obstacles.every(o => o.at > w.run.distance + 650)).toBe(true)
+  }
+  w.revive()
+  expect(w.run.dead).toBe(false)
+  expect(nextObstacle(0, 0.1, 120, 3).moving).toBe(true)
 })

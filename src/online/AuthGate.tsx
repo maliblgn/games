@@ -22,11 +22,13 @@ export function Privacy() {
     <summary>Hangi bilgiler saklanır?</summary>
     <p>Kullanıcı adın, avatarın, şifrenin geri çevrilemez özeti, skorların ve maç sonuçların Frankfurt'taki
       sunucuda saklanır; biletlerin, başarımların, günlük sonuçların ve takip ettiklerin de öyle. Diğer oyuncular kullanıcı adını,
-      avatarını, skorlarını, bilet sayını, seviyeni, serini, başarımlarını, hangi oyunu kaç tur oynadığını, ulaştığın perdeyi ve toplam
+      avatarını, çerçeveni, skorlarını, bilet sayını, seviyeni, serini, başarımlarını, hangi oyunu kaç tur oynadığını, ulaştığın perdeyi ve toplam
       galibiyet ile yenilgini görebilir. Kimi takip ettiğini ve kiminle maç yaptığını yalnız sen görürsün. E-posta istenmez.
       Oyunları dengelemek için biten her turun yalnız oyunu, süresi ve ulaştığı perde sayılır; bu sayım kimseyle ilişkilendirilmez,
       hesapsız oynarken de yapılır.
       Kayıt sırasında kötüye kullanımı sınırlamak için IP adresinin özeti geçici olarak tutulur ve sonraki kayıtlarda silinir.
+      Giriş yaptığında oturum altyapısı (Supabase) güvenlik için IP adresini ve tarayıcı bilgini oturum kaydında tutar. Skorlar, maçlar ve
+      odalar tarihleriyle birlikte saklanır.
       Hesabını menüden sildiğinde bunların hepsi silinir; rakibinin maç geçmişinde yalnız adsız bir sonuç kalır. Hesapsız oynarsan rekorların yalnız bu cihazda kalır.</p>
   </details>
 }

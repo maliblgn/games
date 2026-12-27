@@ -142,7 +142,9 @@ begin
   if p_act is null or p_seconds is null or not exists (select 1 from public.game_limits where game = p_game) then return; end if;
   insert into public.run_stats (day, game, act, bucket, runs)
   values (public.salon_today(), p_game, least(greatest(p_act, 1), 12), least(greatest(p_seconds, 0) / 30, 40), 1)
-  on conflict (day, game, act, bucket) do update set runs = public.run_stats.runs + 1;
+  on conflict (day, game, act, bucket) do update set runs = public.run_stats.runs + 1
+    where public.run_stats.runs < 100000;
+  delete from public.run_stats where day < public.salon_today() - 180;
 end $$;
 
 create function public.finish_run(p_game text, p_score integer, p_act integer, p_seconds integer, p_daily date)
@@ -249,7 +251,7 @@ begin
     delete from public.follows where follower_id = me and followee_id = other;
     return;
   end if;
-  perform 1 from public.profiles where id = me for update;
+  perform 1 from public.profiles where id = me for no key update;
   if (select count(*) from public.follows where follower_id = me) >= 200 then raise exception 'too many'; end if;
   insert into public.follows values (me, other) on conflict do nothing;
 end $$;
@@ -356,6 +358,10 @@ begin
     and seen_at > now() - interval '9 seconds' and created_at > now() - interval '9 minutes' and (mine.id is null or (created_at, id) < (mine.created_at, mine.id))
     order by created_at, id limit 1 for update;
   if other.id is not null then
+    -- Joining and leaving over and over would close the rooms of people who wait.
+    if (select count(*) from public.rooms where guest_id = me and matched_at > now() - interval '10 minutes') >= 15 then
+      raise exception 'too many rooms';
+    end if;
     if mine.id is not null then update public.rooms set closed_at = now() where id = mine.id; end if;
     update public.rooms set guest_id = me, matched_at = now() where id = other.id returning * into other;
     return other;

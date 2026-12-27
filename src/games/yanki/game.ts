@@ -1,191 +1,134 @@
-import { catalog } from '../catalog'
+import type { Engine, Host } from '../../shared/Solo'
+import { createLoop } from '../../shared/loop'
 import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
-import { collect, coreRadius, drag, distance, goal, hz, initial, move, radius, replay, spawn, type Point } from './rules'
-import { draw, type Spark } from './render'
-
-export type Result = { round: number, score: number, cores: number }
+import { drawScraps, moveScraps, tear, type Scrap } from '../../stage/paper'
+import { catalog } from '../catalog'
+import { draw } from './render'
+import { createWorld, drag, type Point, hz, distance, radius, goal } from './rules'
 const directions: Record<string, number[]> = {
-  ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
-  ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
+  ArrowUp: [0, -1],
+  KeyW: [0, -1],
+  ArrowDown: [0, 1],
+  KeyS: [0, 1],
+  ArrowLeft: [-1, 0],
+  KeyA: [-1, 0],
+  ArrowRight: [1, 0],
+  KeyD: [1, 0],
 }
-
-export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void) {
-  const ctx = canvas.getContext('2d')!
-  const motion = matchMedia('(prefers-reduced-motion: reduce)')
-  const reducedMotion = () => motion.matches || getSettings().reducedMotion
-  let paused = false
+const news = ['', 'İkinci hayalet', 'Üçüncü hayalet', 'Dördüncü hayalet', 'Beşinci hayalet']
+const { main, counter } = catalog.yanki
+export function play(canvas: HTMLCanvasElement, host: Host): Engine {
   const keys = new Set<string>()
-  const mobile = matchMedia('(pointer: coarse)')
-  let finger: (Point & { id: number }) | null = null
-  let aim: Point | null = null
-  let player = { x: 0.5, y: 0.5 }
-  let path = [player]
-  let state = initial
-  let field = { width: 0, height: 0 }
+  let finger: (Point & { id: number }) | null = null,
+    aim: Point | null = null,
+    pending = 0
+  let scraps: Scrap[] = [],
+    pulse = 0
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const calm = () => motion.matches || getSettings().reducedMotion
+  function burst(x: number, y: number, fill: string) {
+    if (!calm()) {
+      pulse = 1
+      scraps.push(...tear(x, y, fill))
+    }
+  }
+  function effects(c: CanvasRenderingContext2D, dt: number) {
+    pulse = Math.max(0, pulse - dt * 5)
+    scraps = calm() ? [] : moveScraps(scraps, dt)
+    drawScraps(c, scraps)
+  }
   let scale = 1
-  let sparks: Spark[] = []
-  let shake = 0
-  let dead = false
-  let ticks = 0
-
-  function resize() {
-    if (finger) endDrag()
-    const w = canvas.clientWidth
-    const h = canvas.clientHeight
-    const ratio = Math.min(devicePixelRatio, 2)
-    canvas.width = w * ratio
-    canvas.height = h * ratio
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
-    scale = Math.max(0.01, Math.min(1, w / 408, (h - 60) / 408))
-    field = { width: w / scale - 48, height: (h - 60) / scale - 48 }
-    for (const g of state.ghosts) {
-      if (distance(g.path[g.index], player, field) <= 2 * radius) g.safe = true
-    }
-  }
-
-  function nextCore() {
-    return spawn(player, state.ghosts, field, Array.from({ length: 16 }, () => ({
-      x: 0.04 + Math.random() * 0.92, y: 0.04 + Math.random() * 0.92,
-    })))
-  }
-
-  resize()
-  let core = nextCore()
-
-  function point(event: PointerEvent) {
-    if (paused || !event.isPrimary || document.hidden) return
-    if (event.pointerType === 'touch') {
-      const current = { id: event.pointerId, x: event.clientX, y: event.clientY }
-      if (event.type === 'pointerdown') {
-        canvas.setPointerCapture(event.pointerId)
-        aim = player
-      } else {
-        if (finger?.id !== event.pointerId) return
-        const delta = { x: current.x - finger.x, y: current.y - finger.y }
-        aim = drag(aim ?? player, delta, field, scale)
-      }
-      finger = current
-      return
-    }
-    if (finger) return
-    const rect = canvas.getBoundingClientRect()
-    aim = {
-      x: ((event.clientX - rect.left) / scale - 24) / field.width,
-      y: ((event.clientY - rect.top - 60) / scale - 24) / field.height,
-    }
-  }
-
-  function endDrag(event?: PointerEvent) {
-    if (event && event.pointerId !== finger?.id) return
+  const field = { width: canvas.clientWidth, height: canvas.clientHeight }
+  const step = 1 / hz
+  const w = createWorld(host.random, field)
+  function reset() {
     finger = null
     aim = null
-  }
-
-  function key(event: KeyboardEvent) {
-    if (paused || document.hidden || event.repeat) return
-    if (!Object.hasOwn(directions, event.code)) return
-    event.preventDefault()
-    if (event.type === 'keydown') {
-      keys.add(event.code)
-      aim = null
-    } else keys.delete(event.code)
-  }
-
-  function clearInput() {
     keys.clear()
-    endDrag()
   }
-
-  function burst(at: Point, color: string) {
-    if (reducedMotion()) return
-    shake = dead ? 8 : 3
-    for (let i = 0; i < 18; i++) {
-      const a = i * Math.PI / 9
-      const speed = 1 + Math.random() * 4
-      sparks.push({ ...at, dx: Math.cos(a) * speed, dy: Math.sin(a) * speed, life: 18, color })
-    }
-  }
-
-  function step() {
-    shake = Math.max(0, shake - 0.6)
-    sparks = sparks.filter(s => {
-      s.x += s.dx / field.width
-      s.y += s.dy / field.height
-      return --s.life > 0
-    })
-    if (dead) return
-    ticks++
-    if (keys.size) {
-      const target = { ...player }
-      for (const code of keys) {
-        const [x, y] = directions[code]
-        target.x += x * 100 / field.width
-        target.y += y * 100 / field.height
+  function pointer(e: PointerEvent) {
+    if (loop.paused || !e.isPrimary || document.hidden) return
+    if (e.pointerType === 'touch') {
+      if (e.type === 'pointerdown') {
+        canvas.setPointerCapture(e.pointerId)
+        aim = w.player
+      } else {
+        if (finger?.id !== e.pointerId) return
+        aim = drag(aim ?? w.player, { x: e.clientX - finger.x, y: e.clientY - finger.y }, field, scale)
       }
-      player = move(player, target, field)
-    } else if (aim) player = move(player, aim, field)
-    path.push(player)
-    state = { ...state, ghosts: state.ghosts.map(g => {
-      const next = replay(g, player, field, path.length - 1)
-      if (next.hit) dead = true
-      return next.ghost
-    }) }
-    if (dead) {
-      sound('error')
-      vibrate('error')
-      burst(player, catalog.yanki.counter)
-    } else if (distance(player, core, field) <= radius + coreRadius) {
-      burst(core, catalog.yanki.main)
-      state = collect(state, path)
-      sound(state.collected ? 'hit' : 'score')
-      vibrate('hit')
-      if (!state.collected) path = [player]
-      core = nextCore()
+      finger = { id: e.pointerId, x: e.clientX, y: e.clientY }
+    } else if (!finger) {
+      const rect = canvas.getBoundingClientRect()
+      const x = (e.clientX - rect.left) / scale,
+        y = (e.clientY - rect.top) / scale
+      aim = { x: (x - 24) / field.width, y: (y - 24) / field.height }
     }
   }
-
-  let frame = 0
-  let last = 0
-  let pending = 0
-  function loop(now: number) {
-    if (paused || document.hidden) return
-    if (last) pending += Math.min(100, now - last) * hz / 1000
-    last = now
-    while (pending >= 1) {
-      step()
-      pending--
-    }
-    draw(ctx, field, scale, state, path, core, ticks, sparks, shake, dead, mobile.matches, reducedMotion())
-    if (dead && !sparks.length) {
-      return finish({ round: state.round, score: state.score, cores: (state.round - 1) * goal + state.collected })
-    }
-    frame = requestAnimationFrame(loop)
+  function release(e: PointerEvent) {
+    if (e.pointerId === finger?.id) reset()
   }
-
-  function setPaused(value: boolean) {
-    paused = value
-    cancelAnimationFrame(frame)
-    clearInput()
-    last = 0
-    if (!paused) frame = requestAnimationFrame(loop)
+  const loop = createLoop(canvas, {
+    resize(x, y) {
+      reset()
+      scraps = []
+      scale = Math.min(1.45, x / 480, y / 480)
+      field.width = x / scale - 48
+      field.height = y / scale - 48
+      for (const g of w.state.ghosts) if (distance(w.player, g.path[g.index], field) <= radius * 2) g.safe = true
+    },
+    frame(c, dt) {
+      pending += dt
+      const act = w.acts.act
+      while (pending >= step && w.lives) {
+        pending -= step
+        let target = aim ?? w.player
+        if (keys.size) {
+          target = { ...w.player }
+          for (const key of keys) {
+            const [x, y] = directions[key]
+            target.x += (x * 100) / field.width
+            target.y += (y * 100) / field.height
+          }
+        }
+        const core = w.core
+        const event = w.step(target)
+        if (event) {
+          const hurt = event === 'hurt',
+            p = hurt ? w.player : core
+          sound(hurt ? 'error' : event === 'erase' || !w.state.collected ? 'score' : 'hit')
+          vibrate(hurt ? 'error' : 'hit')
+          burst(p.x * field.width, p.y * field.height, hurt ? counter : main)
+        }
+      }
+      if (act !== w.acts.act) host.act(w.acts.act, news[w.acts.act - 1] ?? 'Koruma kısalıyor')
+      c.scale(scale, scale)
+      c.translate(24, 24)
+      draw(c, w, field, pulse, scale)
+      effects(c, dt)
+      host.hud({ score: w.state.score, lives: w.lives, note: w.state.collected + '/' + goal })
+      if (!w.lives) host.over({ Tur: w.state.round, Çekirdek: (w.state.round - 1) * goal + w.state.collected })
+    },
+  })
+  loop.on(window, 'keydown', e => {
+    if (loop.paused || !directions[e.code] || e.ctrlKey || e.altKey || e.metaKey) return
+    e.preventDefault()
+    keys.add(e.code)
+    aim = null
+  })
+  loop.on(window, 'keyup', e => keys.delete(e.code))
+  loop.on(window, 'blur', reset)
+  loop.on(canvas, 'pointerdown', pointer)
+  loop.on(canvas, 'pointermove', pointer)
+  loop.on(canvas, 'pointerup', release)
+  loop.on(canvas, 'pointercancel', release)
+  loop.setPaused(false)
+  return {
+    stop: loop.stop,
+    revive: w.revive,
+    setPaused(value) {
+      reset()
+      loop.setPaused(value)
+    },
   }
-
-  const listeners = new AbortController()
-  const options = { signal: listeners.signal }
-  canvas.addEventListener('pointerdown', point, options)
-  canvas.addEventListener('pointermove', point, options)
-  canvas.addEventListener('pointerup', endDrag, options)
-  canvas.addEventListener('pointercancel', endDrag, options)
-  window.addEventListener('keydown', key, options)
-  window.addEventListener('keyup', key, options)
-  window.addEventListener('blur', clearInput, options)
-  window.addEventListener('resize', resize, options)
-  setPaused(false)
-
-  function stop() {
-    cancelAnimationFrame(frame)
-    listeners.abort()
-  }
-  return { setPaused, stop }
 }

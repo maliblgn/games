@@ -3,7 +3,7 @@ import { createActs } from '../../shared/acts'
 import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
 import { drawScraps, moveScraps, tear, type Scrap } from '../../stage/paper'
-import { aimPoint, arena, clamp, damage, difficulty, dragThreshold, endpoint, hit, initial, offer, pickKind, powers, radius, release, resolveDash, tickCooldown, timeScale, type Kind, type Point, type Power } from './rules'
+import { aimPoint, arena, clamp, damage, difficulty, dragThreshold, endpoint, hit, initial, offer, pickKind, powers, radius, release, resolveDash, shockwave, tickCooldown, timeScale, type Kind, type Point, type Power } from './rules'
 import { colors, draw } from './render'
 
 export type Enemy = Point & { size: number, warning: number, kind: Kind, shell: boolean, small?: boolean, target: Point | null }
@@ -43,7 +43,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
   // One finger at a time: hold, drag to aim, lift to dash.
   let press: { id: number, x: number, y: number, dx: number, dy: number, held: number, aimed: boolean } | null = null
   const range = () => 280 + taken.range * 55
-  const reach = () => radius + taken.wing * 7
+  const reach = () => radius + 4 + taken.wing * 7
 
   function resize() {
     view = arena(canvas.clientWidth, canvas.clientHeight, touch.matches)
@@ -160,6 +160,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
     return true
   }
   let born: Enemy[] = []
+  let shocked: Point | null = null
 
   function curtain() {
     host.act(acts.act, news[acts.act - 1] ?? 'Daha hızlı')
@@ -226,7 +227,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
       const dx = target.x - enemy.x
       const dy = target.y - enemy.y
       const distance = Math.hypot(dx, dy)
-      const travel = step * (enemy.kind === 'runner' ? 470 + 90 * acts.level : enemy.small ? level.speed * 1.25 : level.speed)
+      const travel = step * (enemy.kind === 'runner' ? 300 + 240 * acts.level : enemy.small ? level.speed * 1.25 : level.speed)
       const fraction = Math.min(1, travel / (distance || 1))
       const before = { x: enemy.x, y: enemy.y }
       enemy.x += dx * fraction
@@ -244,11 +245,12 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
         acts.hurt()
         sound('error')
         vibrate('error')
-        shield = 1.2
+        shield = 2.2
+        shocked = { ...player }
         burst(enemy, colors[enemy.kind])
         return false
       }
-      if (enemy.kind === 'runner' && distance <= travel) enemy.warning = 0.65
+      if (enemy.kind === 'runner' && distance <= travel) enemy.warning = 1.25 - 0.5 * acts.level
       return true
     })
     if (taken.blast && blasts.length) {
@@ -258,6 +260,15 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
         if (dash) dash.kills++
         return !strike(e)
       })
+    }
+    if (shocked) {
+      const at = shocked
+      enemies = enemies.filter(e => {
+        if (Math.hypot(e.x - at.x, e.y - at.y) > shockwave) return true
+        burst(e, colors[e.kind])
+        return false
+      })
+      shocked = null
     }
     enemies.push(...born)
     born = []

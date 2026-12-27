@@ -1,6 +1,8 @@
 export type Point = { x: number, y: number }
 export const radius = 11
-export const recharge = 0.8
+export const recharge = 0.6
+// A hit pushes everything near off the stage: one mistake never becomes three.
+export const shockwave = 190
 export const initial = { score: 0, chain: 0, best: 0, lives: 3, cooldown: 0 }
 export type Stats = typeof initial
 
@@ -48,10 +50,10 @@ export function tickCooldown(remaining: number, seconds: number) {
 // Pressure comes from the act and the time in it. New kinds arrive one act at a time.
 export function difficulty(level: number, act: number, chain: number) {
   return {
-    interval: 1.7 - 0.95 * level,
-    speed: 58 + 74 * level,
-    crowd: Math.round(5 + 9 * level),
-    runner: act < 2 ? 0 : 0.18 + 0.14 * level,
+    interval: 2.6 - 1.4 * level,
+    speed: 40 + 58 * level,
+    crowd: Math.round(3 + 9 * level),
+    runner: act < 2 ? 0 : 0.08 + 0.2 * level,
     armoured: act < 3 ? 0 : 0.14 + 0.1 * level,
     splitter: act < 4 ? 0 : 0.14 + 0.08 * level,
     intensity: Math.min(chain / 12, 1),
