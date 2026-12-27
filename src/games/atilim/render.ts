@@ -110,7 +110,7 @@ export function draw(c: CanvasRenderingContext2D, scene: Scene) {
   }
   drawScraps(c, scene.scraps)
 
-  if (shield) ring(player, 25, ink, 3, shield / 1.2)
+  if (shield) ring(player, 25, ink, 3, shield / 2.2)
   if (stats.cooldown) ring(player, 25, ink, 4, 1 - stats.cooldown / recharge)
   const look = { turn: heading, sx: trail ? 1.35 : 1, sy: (trail ? 0.8 : 1) * scene.wing, alpha: stats.cooldown ? 0.6 : 1 }
   paper(c, ship, player.x, player.y, { ...look, fill: ink, depth: trail ? 2.4 : 1.5 })

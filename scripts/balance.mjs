@@ -2,8 +2,8 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes, registerHooks } from 'node:module'
-import { seeded } from './src/shared/seed.ts'
-import { createActs } from './src/shared/acts.ts'
+import { seeded } from '../src/shared/seed.ts'
+import { createActs } from '../src/shared/acts.ts'
 registerHooks({
   resolve(id, ctx, next) {
     return next(id.startsWith('.') && !id.endsWith('.ts') ? id + '.ts' : id, ctx)
@@ -15,7 +15,7 @@ const source = (name, old, file = 'rules') => {
 }
 const inline = code => import('data:text/javascript;base64,' + Buffer.from(stripTypeScriptTypes(code)).toString('base64'))
 const load = (name, old, file = 'rules') =>
-  old ? inline(source(name, true, file)) : import('./src/games/' + name + '/' + file + '.ts')
+  old ? inline(source(name, true, file)) : import('../src/games/' + name + '/' + file + '.ts')
 const skills = [
   { react: 0.42, spread: 0.12, lapse: 0.09 },
   { react: 0.3, spread: 0.06, lapse: 0.03 },
@@ -330,7 +330,7 @@ async function dashBot(old) {
         if (!stats.lives) break
         think = t + delay()
         const q = gems[0] ?? enemies.filter(e => e.warning <= 0).sort((a, b) => dist(a, player) - dist(b, player))[0]
-        if (q && dist(q, player) < 285) {
+        if (q && (gems.length || dist(q, player) < 285)) {
           const angle = Math.atan2(q.y - player.y, q.x - player.x) + (lapse() ? 1 : error() * 0.8)
           w.fire({ x: player.x + Math.cos(angle), y: player.y + Math.sin(angle) })
         }

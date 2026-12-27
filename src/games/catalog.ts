@@ -35,7 +35,7 @@ export const catalog = {
   },
   'atilim': {
     name: 'Atılım', players: 1, genre: 'aksiyon', line: 'Tek silahın hızın. Düşmanların içinden geç.',
-    how: 'İsabet edersen hemen yeniden atılırsın. Iskalarsan 0,8 saniye beklersin.',
+    how: 'İsabet edersen hemen yeniden atılırsın. Iskalarsan 0,6 saniye beklersin.',
     controls: [{ keys: 'İmleç', touch: 'Basılı tutup sürükle', does: 'nişan al' }, { keys: 'Tık veya Boşluk', touch: 'Bırak', does: 'atıl' }],
     field: '#c9e23c', on: ink, main: ink, counter: '#d0281e',
   },
