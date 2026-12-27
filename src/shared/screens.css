@@ -41,3 +41,5 @@
 .feedback small { flex:1; min-width:120px; color:var(--muted); font-size:13px; line-height:1.3; }
 .feedback .btn { min-height:44px; padding-inline:16px; }
 @media (max-height:430px) { .salon-panel > .feedback { grid-column:1/-1; margin:0; padding-top:6px; } }
+@media (max-width:480px) { .feedback span { flex-basis:100%; } .feedback [aria-pressed] { flex:1; } }
+@media (max-height:430px) { .salon-panel > .salon-goal { grid-column:1/-1; } }
