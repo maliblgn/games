@@ -7,39 +7,43 @@ import { AuthGate, Members, useAccount } from './online/AuthGate'
 import { isOnline } from './online/rooms'
 import { GainNote } from './salon/GainNote'
 import { listenRuns, openDaily, setOwner } from './salon/salon'
+import { loadScene } from './stage/scenes'
 import { getSettings } from './shared/settings'
 import { brand } from './shared/Brand'
 import './style.css'
 
 type Screen = ComponentType<{ onExit: () => void }>
-const screens: Record<GameId, Screen> = {
-  'gravity-type': lazy(() => import('./games/gravity-type/GravityType')),
-  'glitch-matrix': lazy(() => import('./games/glitch-matrix/GlitchMatrix')),
-  'orbit-pulse': lazy(() => import('./games/orbit-pulse')),
-  'atilim': lazy(() => import('./games/atilim')),
-  'yanki': lazy(() => import('./games/yanki')),
-  'balyoz': lazy(() => import('./games/balyoz')),
-  'ayna': lazy(() => import('./games/ayna')),
-  'kutup': lazy(() => import('./games/kutup')),
-  'tug-of-type': lazy(() => import('./games/tug-of-type')),
-  'neon-sumo': lazy(() => import('./games/neon-sumo')),
-  'lazer-hokeyi': lazy(() => import('./games/lazer-hokeyi')),
-  'quick-draw': lazy(() => import('./games/quick-draw')),
-  'duvar-duellosu': lazy(() => import('./games/duvar-duellosu')),
-  'kule': lazy(() => import('./games/kule')),
-  'topak': lazy(() => import('./games/topak')),
-  'seksek': lazy(() => import('./games/seksek')),
-  'tugla': lazy(() => import('./games/tugla')),
-  'kivrim': lazy(() => import('./games/kivrim')),
-  'yerlestir': lazy(() => import('./games/yerlestir')),
-  'katla': lazy(() => import('./games/katla')),
-  'mayin': lazy(() => import('./games/mayin')),
-  'sise': lazy(() => import('./games/sise')),
-  'bes-harf': lazy(() => import('./games/bes-harf')),
-  'dort-tas': lazy(() => import('./games/dort-tas')),
-  'kutu-kapmaca': lazy(() => import('./games/kutu-kapmaca')),
-  'cevir': lazy(() => import('./games/cevir')),
+const loaders: Record<GameId, () => Promise<{ default: Screen }>> = {
+  'gravity-type': () => import('./games/gravity-type/GravityType'),
+  'glitch-matrix': () => import('./games/glitch-matrix/GlitchMatrix'),
+  'orbit-pulse': () => import('./games/orbit-pulse'),
+  'atilim': () => import('./games/atilim'),
+  'yanki': () => import('./games/yanki'),
+  'balyoz': () => import('./games/balyoz'),
+  'ayna': () => import('./games/ayna'),
+  'kutup': () => import('./games/kutup'),
+  'tug-of-type': () => import('./games/tug-of-type'),
+  'neon-sumo': () => import('./games/neon-sumo'),
+  'lazer-hokeyi': () => import('./games/lazer-hokeyi'),
+  'quick-draw': () => import('./games/quick-draw'),
+  'duvar-duellosu': () => import('./games/duvar-duellosu'),
+  'kule': () => import('./games/kule'),
+  'topak': () => import('./games/topak'),
+  'seksek': () => import('./games/seksek'),
+  'tugla': () => import('./games/tugla'),
+  'kivrim': () => import('./games/kivrim'),
+  'yerlestir': () => import('./games/yerlestir'),
+  'katla': () => import('./games/katla'),
+  'mayin': () => import('./games/mayin'),
+  'sise': () => import('./games/sise'),
+  'bes-harf': () => import('./games/bes-harf'),
+  'dort-tas': () => import('./games/dort-tas'),
+  'kutu-kapmaca': () => import('./games/kutu-kapmaca'),
+  'cevir': () => import('./games/cevir'),
 }
+// A game's screen and its set are asked for together, so the stage is there on the first paint.
+const screens = Object.fromEntries(Object.entries(loaders).map(([id, load]) => [id,
+  lazy(() => Promise.all([load(), loadScene(id as GameId).catch(() => {})]).then(([module]) => module))])) as Record<string, Screen>
 const Lobby = lazy(() => import('./online/Lobby'))
 const Leaderboard = lazy(() => import('./online/Leaderboard'))
 const Program = lazy(() => import('./salon/ProgramPage'))

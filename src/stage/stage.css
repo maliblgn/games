@@ -32,7 +32,6 @@
 @media (prefers-reduced-motion:reduce) { .sheet, .stage .mover { animation:none; } }
 
 .miniature { display:block; width:100%; height:100%; }
-.mini-shadow { filter:brightness(0); opacity:.2; }
 
 .sheet path { transition:fill 1.6s ease; }
 .stage { view-transition-name:stage; }

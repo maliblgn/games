@@ -1,7 +1,9 @@
 import { type MouseEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { CalendarDays, LayoutGrid, Play, Settings, Trophy, X } from 'lucide-react'
 import { genres, ids, info, lastPlayed, theme, type GameId, type Genre } from '../games/catalog'
-import { Miniature, Stage } from '../stage/Stage'
+import { Miniature } from '../stage/Miniature'
+import { loadScene } from '../stage/scenes'
+import { Stage } from '../stage/Stage'
 import { readRecord, resetRecords, type RecordKey } from '../shared/records'
 import { updateSettings, useSettings } from '../shared/settings'
 import { Brand } from '../shared/Brand'
@@ -44,6 +46,18 @@ export function Hub() {
   const dialog = useRef<HTMLDialogElement>(null)
   const [notice, setNotice] = useState('')
   const { name, line, modes } = info(game)
+
+  // The stage asks for the picked set itself; its neighbours follow when there is time.
+  useEffect(() => {
+    const at = shown.indexOf(game)
+    const load = () => [-1, 1].forEach(step => loadScene(shown[(at + step + shown.length) % shown.length]).catch(() => {}))
+    if (!window.requestIdleCallback) {
+      const timer = setTimeout(load, 300)
+      return () => clearTimeout(timer)
+    }
+    const task = requestIdleCallback(load)
+    return () => cancelIdleCallback(task)
+  }, [game, shown])
 
   function pick(id: GameId) {
     setPicked(id)
