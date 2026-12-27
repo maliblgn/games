@@ -9,25 +9,26 @@ const games = ids.filter(id => info(id).players === 1).flatMap(id => id === 'gli
   : [[id, info(id).name]])
 const periods = [['day', 'Bugün'], ['week', 'Bu hafta'], ['all', 'Tüm zamanlar']]
 
-type Row = { place: number, username: string, avatar: string, score: number, is_me: boolean }
+export type Row = { place: number, username: string, avatar: string, score: number, is_me: boolean }
 
 export default function Leaderboard() {
   const [game, setGame] = useState(games[0][0])
   const [period, setPeriod] = useState('all')
   const [rows, setRows] = useState<Row[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [following, setFollowing] = useState(false)
 
   useEffect(() => {
     let current = true
     setRows(null)
     setFailed(false)
-    supabase.rpc('leaderboard', { p_game: game, p_period: period }).then(({ data, error }) => {
+    supabase.rpc(following ? 'leaderboard_following' : 'leaderboard', { p_game: game, p_period: period }).then(({ data, error }) => {
       if (!current) return
       if (error) setFailed(true)
       else setRows(data as Row[])
     })
     return () => { current = false }
-  }, [game, period])
+  }, [game, period, following])
 
   useEffect(() => {
     function escape(event: KeyboardEvent) { if (event.key === 'Escape') location.hash = '/' }
@@ -43,15 +44,20 @@ export default function Leaderboard() {
     </select>
     <nav>
       {periods.map(([id, name]) => <button className="btn" key={id} aria-pressed={period === id} onClick={() => setPeriod(id)}>{name}</button>)}
+      <button className="btn" aria-pressed={following} onClick={() => setFollowing(!following)}>Takip ettiklerim</button>
     </nav>
     {failed ? <p role="alert">Tablo yüklenemedi.</p>
       : !rows ? <p role="status">Yükleniyor…</p>
-      : !rows.length ? <p>Henüz skor yok. İlk sen ol.</p>
-      : <table>
-        <thead><tr><th>Sıra</th><th>Oyuncu</th><th>{game.startsWith('glitch-matrix') ? 'Seviye' : 'Puan'}</th></tr></thead>
-        <tbody>{rows.map(row => <tr key={row.username} className={row.is_me ? 'me' : ''}>
-          <td>{row.place}</td><td><Avatar value={row.avatar} size={18}/> {row.username}</td><td>{row.score}</td>
-        </tr>)}</tbody>
-      </table>}
+      : <Rows rows={rows} unit={game.startsWith('glitch-matrix') ? 'Seviye' : 'Puan'} empty={following ? 'Takip ettiklerinin bu tabloda skoru yok.' : 'Henüz skor yok. İlk sen ol.'}/>}
   </main>
+}
+
+export function Rows({ rows, unit, empty }: { rows: Row[], unit: string, empty: string }) {
+  if (!rows.length) return <p>{empty}</p>
+  return <table>
+    <thead><tr><th>Sıra</th><th>Oyuncu</th><th>{unit}</th></tr></thead>
+    <tbody>{rows.map(row => <tr key={row.username} className={row.is_me ? 'me' : ''}>
+      <td>{row.place}</td><td><a href={'#/profil/' + row.username}><Avatar value={row.avatar} size={18}/> {row.username}</a></td><td>{row.score.toLocaleString('tr')}</td>
+    </tr>)}</tbody>
+  </table>
 }

@@ -1,5 +1,5 @@
 import { type MouseEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from 'react'
-import { LayoutGrid, Play, Settings, Trophy, X } from 'lucide-react'
+import { CalendarDays, LayoutGrid, Play, Settings, Trophy, X } from 'lucide-react'
 import { genres, ids, info, lastPlayed, theme, type GameId, type Genre } from '../games/catalog'
 import { Miniature, Stage } from '../stage/Stage'
 import { readRecord, resetRecords, type RecordKey } from '../shared/records'
@@ -104,6 +104,7 @@ export function Hub() {
     <header>
       <h1 className="title">Neon Salon</h1>
       <nav aria-label="Hesap">
+        <a className="btn hub-daily" href="#/program"><CalendarDays size={19}/> <span>Günün Programı</span></a>
         <AccountMenu/>
         <a className="btn" href="#/skorlar"><Trophy size={19}/> <span>Skorlar</span></a>
         <button className="btn" aria-label="Ayarlar" title="Ayarlar" onClick={() => dialog.current?.showModal()}><Settings size={20}/></button>

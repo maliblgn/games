@@ -1,6 +1,6 @@
 import { type ComponentType, type FormEvent, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Copy } from 'lucide-react'
-import { useAccount } from './AuthGate'
+import { useMember } from './AuthGate'
 import { info, theme } from '../games/catalog'
 import { Stage } from '../stage/Stage'
 import { supabase } from './client'
@@ -31,6 +31,33 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [seeking, setSeeking] = useState(0)
+
+  // Each call both looks for a rival and tells the server this tab is still waiting.
+  useEffect(() => {
+    if (!seeking) return
+    let current = true, timer = 0
+    const began = Date.now()
+    async function seek() {
+      const { data, error } = await supabase.rpc('quick_match', { p_game: game })
+      if (!current) return
+      if (error) { setSeeking(0); return setError(roomError(error.message)) }
+      const found = data as Room
+      if (found.guest_id) { location.hash = `/oda/${game}/${found.code}`; return }
+      setWaited(Math.round((Date.now() - began) / 1000))
+      waiting.current = found.id
+      timer = window.setTimeout(seek, 3500)
+    }
+    void seek()
+    return () => {
+      current = false
+      clearTimeout(timer)
+      if (waiting.current && !location.hash.includes('/oda/' + game + '/')) void supabase.rpc('leave_room', { p_room: waiting.current }).then()
+      waiting.current = ''
+    }
+  }, [seeking, game])
+  const waiting = useRef('')
+  const [waited, setWaited] = useState(0)
 
   useEffect(() => {
     setRoom(null)
@@ -82,8 +109,16 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
   return <div className="lobby" style={theme(game)}><Stage game={game} curtain/><main className="page" data-curtain>
     <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
     <h1 className="title">{info(game).name}</h1>
-    {code && !error ? <p role="status">Odaya giriliyor…</p> : <>
-      <button className="btn btn-main" disabled={busy} onClick={create}>Oda kur</button>
+    {code && !error ? <p role="status">Odaya giriliyor…</p> : seeking ? <>
+      <p role="status" className="seeking">Rakip aranıyor… <b>{waited} sn</b></p>
+      {waited >= 20 && <>
+        <p>Şu an bekleyen kimse yok. Aramayı açık bırakabilir ya da bu arada {info(game).modes?.includes('bot') ? 'bota karşı' : 'aynı cihazda'} oynayabilirsin.</p>
+        <a className="btn btn-main" href={'#/' + game}>{info(game).modes?.includes('bot') ? 'Bota karşı oyna' : 'Aynı cihazda oyna'}</a>
+      </>}
+      <button className="btn" onClick={() => setSeeking(0)}>Aramayı bırak</button>
+    </> : <>
+      <button className="btn btn-main" onClick={() => { setError(''); setWaited(0); setSeeking(n => n + 1) }}>Hızlı eşleş</button>
+      <button className="btn" disabled={busy} onClick={create}>Arkadaşın için oda kur</button>
       <form onSubmit={join}>
         <input aria-label="Oda kodu" placeholder="Oda kodu" value={typed} maxLength={5} spellCheck={false}
           autoCapitalize="characters" onChange={e => setTyped(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}/>
@@ -96,7 +131,7 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
 }
 
 function Table({ room, onExit }: { room: Room, onExit: () => void }) {
-  const { profile } = useAccount()
+  const { profile } = useMember()
   const side = profile.id === room.host_id ? 0 : 1
   const [rival, setRival] = useState<{ id: string, name: string } | null>(null)
   const [here, setHere] = useState(false)

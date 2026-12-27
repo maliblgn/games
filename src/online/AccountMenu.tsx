@@ -1,10 +1,17 @@
 import { useRef, useState } from 'react'
+import { LogIn } from 'lucide-react'
 import { deleteAccount, logout, saveAvatar } from './account'
 import { Privacy, useAccount } from './AuthGate'
+import type { Profile } from './account'
 import { Avatar, colors, icons } from './Avatar'
 
 export function AccountMenu() {
-  const { profile, setProfile } = useAccount()
+  const { status, profile, setProfile } = useAccount()
+  if (profile) return <Member profile={profile} setProfile={setProfile}/>
+  return <a className="btn account-button" href="#/giris"><LogIn size={19}/> <span>{status === 'loading' ? 'Hesap' : 'Giriş yap'}</span></a>
+}
+
+function Member({ profile, setProfile }: { profile: Profile, setProfile: (profile: Profile) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [notice, setNotice] = useState('')
   const [icon, color] = profile.avatar.split('-')
@@ -22,7 +29,7 @@ export function AccountMenu() {
 
   return <>
     <button className="btn account-button" onClick={() => dialog.current?.showModal()}>
-      <Avatar value={profile.avatar}/> {profile.username}
+      <Avatar value={profile.avatar}/> <span>{profile.username}</span>
     </button>
     <dialog ref={dialog} className="sheet-dialog" aria-labelledby="account-title" onClose={() => setNotice('')}>
       <h2 id="account-title">{profile.username}</h2>
@@ -35,10 +42,11 @@ export function AccountMenu() {
           aria-pressed={color === name} onClick={() => choose(icon + '-' + name)}><i style={{ background: hex }}/></button>)}
       </div>
       <p role="status">{notice}</p>
+      <a className="btn btn-main" href={'#/profil/' + profile.username}>Profilim</a>
       <button className="btn" onClick={logout}>Çıkış yap</button>
       <button className="btn danger" onClick={remove}>Hesabı sil</button>
       <Privacy/>
-      <button className="btn btn-main" onClick={() => dialog.current?.close()}>Kapat</button>
+      <button className="btn" onClick={() => dialog.current?.close()}>Kapat</button>
     </dialog>
   </>
 }

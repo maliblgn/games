@@ -1,19 +1,31 @@
 import { createContext, type FormEvent, type ReactNode, useContext, useEffect, useState } from 'react'
 import { type Profile, login, logout, register, validate } from './account'
+import { ArrowLeft } from 'lucide-react'
+import { theme } from '../games/catalog'
+import { Stage } from '../stage/Stage'
 import { supabase } from './client'
 import { read, write } from '../shared/storage'
 import './online.css'
 
-const Account = createContext<{ profile: Profile, setProfile: (profile: Profile) => void } | null>(null)
-export const useAccount = () => useContext(Account)!
+type Status = 'loading' | 'guest' | 'member' | 'failed'
+const Account = createContext<{ status: Status, profile: Profile | null, setProfile: (profile: Profile) => void, retry: () => void }>(null!)
+export const useAccount = () => useContext(Account)
+// For pages behind Members, where a profile is certain.
+export function useMember() {
+  const { profile, setProfile } = useAccount()
+  return { profile: profile!, setProfile }
+}
 
 export function Privacy() {
   return <details className="privacy">
     <summary>Hangi bilgiler saklanır?</summary>
     <p>Kullanıcı adın, avatarın, şifrenin geri çevrilemez özeti, skorların ve maç sonuçların Frankfurt'taki
-      sunucuda saklanır. Kullanıcı adı, avatar ve skorlar diğer oyunculara görünür. E-posta istenmez.
+      sunucuda saklanır; biletlerin, başarımların, günlük sonuçların ve takip ettiklerin de öyle. Kullanıcı adı, avatar,
+      skorlar, seviye ve başarımlar diğer oyunculara görünür. Kimi takip ettiğini ve maç geçmişini yalnız sen görürsün. E-posta istenmez.
+      Oyunları dengelemek için biten her turun yalnız oyunu, süresi ve ulaştığı perde sayılır; bu sayım kimseyle ilişkilendirilmez,
+      hesapsız oynarken de yapılır.
       Kayıt sırasında kötüye kullanımı sınırlamak için IP adresinin özeti geçici olarak tutulur ve sonraki kayıtlarda silinir.
-      Hesabını menüden sildiğinde profilin ve skorların da silinir.</p>
+      Hesabını menüden sildiğinde bunların hepsi silinir. Hesapsız oynarsan rekorların yalnız bu cihazda kalır.</p>
   </details>
 }
 
@@ -37,9 +49,12 @@ function SignIn() {
     setBusy(false)
   }
 
-  return <main className="gate">
-    <form onSubmit={submit}>
+  return <main className="gate" style={theme('yanki')}>
+    <Stage game="yanki" curtain/>
+    <form onSubmit={submit} data-curtain>
+      <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
       <h1 className="title">Neon Salon</h1>
+      <p>Tek kişilik oyunlar hesapsız da açık. Hesap; skor tablosu, bilet, başarım ve çevrimiçi maç için.</p>
       <nav>
         <button type="button" aria-pressed={creating} onClick={() => { setCreating(true); setError('') }}>Hesap oluştur</button>
         <button type="button" aria-pressed={!creating} onClick={() => { setCreating(false); setError('') }}>Giriş yap</button>
@@ -83,13 +98,21 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return () => { current = false }
   }, [userId, attempt])
 
-  if (userId === null) return <SignIn/>
-  if (profile && profile.id === userId) return <Account.Provider value={{ profile, setProfile }}>{children}</Account.Provider>
-  return <main className="gate">
-    {failed ? <div>
+  const status: Status = profile && profile.id === userId ? 'member' : userId === null ? 'guest' : failed ? 'failed' : 'loading'
+  return <Account.Provider value={{ status, profile: status === 'member' ? profile : null, setProfile, retry: () => setAttempt(n => n + 1) }}>
+    {children}</Account.Provider>
+}
+
+// Pages that need an account show the sign-in form in place, then continue where they were.
+export function Members({ children }: { children: ReactNode }) {
+  const { status, retry } = useAccount()
+  if (status === 'member') return children
+  if (status === 'guest') return <SignIn/>
+  return <main className="notice">
+    {status === 'failed' ? <>
       <p>Sunucuya ulaşılamadı.</p>
-      <button className="btn btn-main" onClick={() => setAttempt(n => n + 1)}>Tekrar dene</button>
-      <button className="btn" onClick={logout}>Çıkış yap</button>
-    </div> : <p role="status">Yükleniyor…</p>}
+      <button className="btn btn-main" onClick={retry}>Tekrar dene</button>
+      <a className="btn" href="#/">Ana ekran</a>
+    </> : <p role="status">Yükleniyor…</p>}
   </main>
 }

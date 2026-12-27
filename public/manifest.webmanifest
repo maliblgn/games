@@ -1,0 +1,15 @@
+{
+  "name": "Neon Salon",
+  "short_name": "Neon Salon",
+  "description": "Kâğıttan kesilmiş 26 oyun, her gün yeni bir program.",
+  "lang": "tr",
+  "start_url": "/#/",
+  "display": "standalone",
+  "background_color": "#15191e",
+  "theme_color": "#15191e",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
