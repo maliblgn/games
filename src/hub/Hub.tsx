@@ -1,74 +1,106 @@
-import { useEffect, useRef, useState } from 'react'
-import { Settings, Trophy } from 'lucide-react'
-import { ids, info, lastPlayed, theme, type GameId } from '../games/catalog'
-import { Poster } from '../games/Poster'
-import { readRecord, resetRecords } from '../shared/records'
+import { type MouseEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { LayoutGrid, Play, Settings, Trophy, X } from 'lucide-react'
+import { genres, ids, info, lastPlayed, theme, type GameId, type Genre } from '../games/catalog'
+import { Miniature, Stage } from '../stage/Stage'
+import { readRecord, resetRecords, type RecordKey } from '../shared/records'
 import { updateSettings, useSettings } from '../shared/settings'
 import { AccountMenu } from '../online/AccountMenu'
 import { isOnline } from '../online/rooms'
 import './hub.css'
 
-function savedTab(): 1 | 2 {
-  try { return sessionStorage.getItem('salon:tab') === 'versus' ? 2 : 1 }
-  catch { return 1 }
+type Filter = 'hepsi' | Genre | 'iki'
+const filters: [Filter, string][] = [['hepsi', 'Hepsi'], ...Object.entries(genres) as [Genre, string][], ['iki', 'İki kişilik']]
+const fits = (id: GameId, filter: Filter) => filter === 'hepsi' || (filter === 'iki' ? info(id).players === 2 : info(id).players === 1 && info(id).genre === filter)
+const link = (id: GameId) => (isOnline(id) ? '#/oda/' : '#/') + id
+
+function saved<T extends string>(key: string, valid: (value: string) => boolean, other: T): T {
+  try {
+    const value = sessionStorage.getItem(key)
+    return value && valid(value) ? value as T : other
+  } catch { return other }
+}
+function keep(key: string, value: string) {
+  try { sessionStorage.setItem(key, value) }
+  catch { /* The hub just opens at its default next time. */ }
 }
 
 function record(id: GameId) {
-  if (id === 'glitch-matrix') {
-    const level = Math.max(readRecord('glitch-matrix:classic'), readRecord('glitch-matrix:ordered'))
-    return level ? 'En iyi seviye ' + level : ''
-  }
-  const score = readRecord((id + ':record') as Parameters<typeof readRecord>[0])
-  return score ? 'Rekor ' + score : ''
+  if (info(id).players === 2) return 'İki kişilik'
+  const score = id === 'glitch-matrix' ? Math.max(readRecord('glitch-matrix:classic'), readRecord('glitch-matrix:ordered'))
+    : readRecord((id + ':record') as RecordKey)
+  return score ? 'Rekor ' + score.toLocaleString('tr') : genres[info(id).genre]
 }
 
 export function Hub() {
-  const [players, setPlayers] = useState(savedTab)
-  function choose(next: 1 | 2) {
-    setPlayers(next)
-    try { sessionStorage.setItem('salon:tab', next === 2 ? 'versus' : 'solo') }
-    catch { /* The tab just resets on return. */ }
-  }
   const settings = useSettings()
+  const [filter, setFilter] = useState<Filter>(() => saved('salon:filter', v => filters.some(([id]) => id === v), 'hepsi'))
+  const shown = useMemo(() => ids.filter(id => fits(id, filter)), [filter])
+  const [picked, setPicked] = useState<GameId>(() => saved('salon:picked', v => ids.includes(v as GameId), lastPlayed(1) ?? 'kule'))
+  const game = shown.includes(picked) ? picked : shown[0]
+  const [wide, setWide] = useState(false)
+  const rail = useRef<HTMLDivElement>(null)
+  const hover = useRef(0)
   const dialog = useRef<HTMLDialogElement>(null)
   const [notice, setNotice] = useState('')
-  const wall = useRef<HTMLElement>(null)
+  const { name, line, modes } = info(game)
+
+  function pick(id: GameId) {
+    setPicked(id)
+    keep('salon:picked', id)
+  }
+
+  // Bring the selected box into the rail without moving the page.
+  useEffect(() => {
+    const row = rail.current!, box = row.querySelector<HTMLElement>('[aria-current]')
+    if (!box || wide) return
+    if (row.matches(':hover') && matchMedia('(hover:hover)').matches) return
+    row.scrollTo({ left: box.offsetLeft - (row.clientWidth - box.offsetWidth) / 2, behavior: settings.reducedMotion ? 'auto' : 'smooth' })
+  }, [game, wide, settings.reducedMotion])
+
+  useEffect(() => {
+    const row = rail.current!
+    function wheel(event: WheelEvent) {
+      if (row.scrollWidth <= row.clientWidth || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+      event.preventDefault()
+      row.scrollLeft += event.deltaY
+    }
+    row.addEventListener('wheel', wheel, { passive: false })
+    return () => row.removeEventListener('wheel', wheel)
+  }, [])
+
   useEffect(() => {
     function key(event: KeyboardEvent) {
-      if (document.querySelector('dialog[open]')) return
-      if (event.altKey || event.metaKey || event.ctrlKey || event.repeat) return
-      const links = [...wall.current!.querySelectorAll('a')]
-      const number = Number(event.key)
-      if (number >= 1 && number <= links.length) return links[number - 1].click()
-      if (!event.key.startsWith('Arrow')) return
+      if (document.querySelector('dialog[open]') || event.altKey || event.metaKey || event.ctrlKey) return
+      if (event.key === 'Escape') return setWide(false)
+      const target = event.target as Element
+      if (event.key === 'Enter' && !target.closest('a,button')) return void (location.hash = link(game).slice(1))
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[event.key]
+      if (!step) return
       event.preventDefault()
-      const from = links.indexOf(document.activeElement as HTMLAnchorElement)
-      if (from < 0) return links[0].focus()
-      // Posters differ in size, so move to the nearest one in the pressed direction.
-      const centre = (link: Element) => {
-        const box = link.getBoundingClientRect()
-        return [box.left + box.width / 2, box.top + box.height / 2]
-      }
-      const [x, y] = centre(links[from])
       const across = event.key === 'ArrowLeft' || event.key === 'ArrowRight'
-      const sign = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1
-      const next = links.map(link => {
-        const [a, b] = centre(link)
-        const ahead = sign * (across ? a - x : b - y), aside = Math.abs(across ? b - y : a - x)
-        return { link, cost: ahead > 8 ? ahead + aside * 2 : Infinity }
-      }).sort((a, b) => a.cost - b.cost)[0]
-      if (next.cost < Infinity) next.link.focus()
+      const columns = wide && !across ? getComputedStyle(rail.current!).gridTemplateColumns.split(' ').length : 1
+      const to = shown[(shown.indexOf(game) + step * columns + shown.length * columns) % shown.length]
+      pick(to)
+      rail.current!.querySelector<HTMLElement>(`[data-game="${to}"]`)?.focus({ preventScroll: !wide })
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [])
+  }, [game, shown, wide])
 
-  // The last game played takes the large poster.
-  const last = lastPlayed(players)
-  const all = ids.filter(id => info(id).players === players)
-  const shown = last ? [last, ...all.filter(id => id !== last)] : all
+  // A mouse previews on hover and opens on click. A finger has no hover, so the first tap previews.
+  function enter(event: PointerEvent, id: GameId) {
+    if (event.pointerType !== 'mouse') return
+    clearTimeout(hover.current)
+    hover.current = window.setTimeout(pick, 110, id)
+  }
+  function tap(event: MouseEvent, id: GameId) {
+    if (id === game || matchMedia('(hover:hover)').matches || event.detail === 0) return
+    event.preventDefault()
+    pick(id)
+  }
 
-  return <main className="hub" data-reduced={settings.reducedMotion}>
+  return <main className="hub" style={theme(game)} data-wide={wide}>
+    <Stage game={game} curtain/>
     <header>
       <h1 className="title">Neon Salon</h1>
       <nav aria-label="Hesap">
@@ -77,26 +109,33 @@ export function Hub() {
         <button className="btn" aria-label="Ayarlar" title="Ayarlar" onClick={() => dialog.current?.showModal()}><Settings size={20}/></button>
       </nav>
     </header>
-    <div className="hub-tabs" role="group" aria-label="Oyuncu sayısı">
-      <button aria-pressed={players === 1} onClick={() => choose(1)}>Tek kişilik</button>
-      <button aria-pressed={players === 2} onClick={() => choose(2)}>İki kişilik</button>
-    </div>
-    <section ref={wall} className="wall" aria-label="Oyunlar">
-      {shown.map(id => {
-        const { name, line, modes } = info(id)
-        return <a key={id} href={(isOnline(id) ? '#/oda/' : '#/') + id} style={theme(id)}>
-          <Poster game={id}/>
-          <div>
-            <h2 className="title">{name}</h2>
-            <p>{line}</p>
-            <small>{modes ?? record(id)}</small>
-          </div>
-        </a>
-      })}
+    <section className="bill" data-curtain aria-live="polite" key={game}>
+      <h2 className="title">{name}</h2>
+      <p>{line}</p>
+      <a className="btn btn-main" href={link(game)}><Play size={20} fill="currentColor"/> Oyna</a>
+      <small>{modes ?? record(game)}</small>
     </section>
-    <dialog ref={dialog} className="sheet" aria-labelledby="options-title" onClose={() => setNotice('')}>
+    <div className="boxes">
+      <div className="hub-tabs" role="group" aria-label="Tür">
+        {filters.map(([id, label]) => <button key={id} aria-pressed={id === filter} onClick={() => {
+          setFilter(id)
+          keep('salon:filter', id)
+        }}>{label}</button>)}
+        <button className="hub-all" aria-expanded={wide} onClick={() => setWide(!wide)}>
+          {wide ? <X size={18}/> : <LayoutGrid size={18}/>} {wide ? 'Kapat' : 'Tümünü gör'}</button>
+      </div>
+      <div className="rail" ref={rail} onPointerLeave={() => clearTimeout(hover.current)}>
+        {shown.map(id => <a key={id} href={link(id)} data-game={id} aria-current={id === game || undefined}
+          onPointerEnter={event => enter(event, id)} onFocus={event => event.currentTarget.matches(':focus-visible') && pick(id)}
+          onClick={event => tap(event, id)}>
+          <span className="box"><Miniature game={id}/></span>
+          <b>{info(id).name}</b><small>{record(id)}</small>
+        </a>)}
+      </div>
+    </div>
+    <dialog ref={dialog} className="sheet-dialog" aria-labelledby="options-title" onClose={() => setNotice('')}>
       <h2 id="options-title">Ayarlar</h2>
-      {([['sound', 'Ses'], ['vibration', 'Titreşim'], ['reducedMotion', 'Hareketi azalt']] as const).map(([name, label]) =>
+      {([['sound', 'Ses'], ['music', 'Müzik'], ['vibration', 'Titreşim'], ['reducedMotion', 'Hareketi azalt']] as const).map(([name, label]) =>
         <label key={name}>{label}<input type="checkbox" role="switch" checked={settings[name]}
           onChange={e => updateSettings({ [name]: e.target.checked })}/></label>)}
       <button className="btn danger" onClick={() => {

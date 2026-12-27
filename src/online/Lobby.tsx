@@ -2,7 +2,7 @@ import { type ComponentType, type FormEvent, lazy, Suspense, useEffect, useRef, 
 import { ArrowLeft, Copy } from 'lucide-react'
 import { useAccount } from './AuthGate'
 import { info, theme } from '../games/catalog'
-import { Poster } from '../games/Poster'
+import { Stage } from '../stage/Stage'
 import { supabase } from './client'
 import { type Link, type OnlineGame, type Room, roomError } from './rooms'
 import { connect } from './transport'
@@ -79,10 +79,9 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
 
   if (room) return <Table key={room.id} room={room} onExit={leave}/>
 
-  return <div className="lobby" style={theme(game)}><main className="page">
+  return <div className="lobby" style={theme(game)}><Stage game={game} curtain/><main className="page" data-curtain>
     <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
     <h1 className="title">{info(game).name}</h1>
-    <Poster game={game}/>
     {code && !error ? <p role="status">Odaya giriliyor…</p> : <>
       <button className="btn btn-main" disabled={busy} onClick={create}>Oda kur</button>
       <form onSubmit={join}>
@@ -150,7 +149,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
   const invite = `${location.origin}/#/oda/${room.game}/${room.code}`
   const { Game } = games[room.game]
 
-  if (!rival) return <div className="lobby" style={theme(room.game)}><main className="page">
+  if (!rival) return <div className="lobby" style={theme(room.game)}><Stage game={room.game} curtain/><main className="page" data-curtain>
     <h1 className="title">{info(room.game).name}</h1>
     <p>Oda kodu</p>
     <strong className="room-code">{room.code}</strong>

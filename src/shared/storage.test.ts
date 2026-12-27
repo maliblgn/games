@@ -25,7 +25,7 @@ it('keeps preferences and unrelated keys when resetting all nine records', async
   const removeItem = vi.fn((key: string) => data.delete(key))
   vi.stubGlobal('localStorage', { getItem: data.get.bind(data), setItem: data.set.bind(data), removeItem })
   const { getSettings, updateSettings } = await import('./settings')
-  expect(getSettings()).toEqual({ sound: false, reducedMotion: true, vibration: true })
+  expect(getSettings()).toEqual({ sound: false, music: true, reducedMotion: true, vibration: true })
   updateSettings({ sound: true })
   expect(resetRecords()).toBe(true)
   expect(removeItem).toHaveBeenCalledTimes(9)

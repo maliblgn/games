@@ -1,21 +1,23 @@
+import type { Engine, Host } from '../../shared/Solo'
+import { createActs } from '../../shared/acts'
 import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
-import { aimPoint, arena, clamp, damage, difficulty, dragThreshold, endpoint, hit, initial, radius, release, resolveDash, tickCooldown, timeScale, type Point, type Stats } from './rules'
-import { draw } from './render'
+import { drawScraps, moveScraps, tear, type Scrap } from '../../stage/paper'
+import { aimPoint, arena, clamp, damage, difficulty, dragThreshold, endpoint, hit, initial, offer, pickKind, powers, radius, release, resolveDash, tickCooldown, timeScale, type Kind, type Point, type Power } from './rules'
+import { colors, draw } from './render'
 
-export type Result = Stats & { time: number }
-export type Enemy = Point & {
-  size: number, warning: number, runner: boolean, target: Point | null
-}
-export type Spark = Point & { vx: number, vy: number, life: number, size: number, runner: boolean }
+export type Enemy = Point & { size: number, warning: number, kind: Kind, shell: boolean, small?: boolean, target: Point | null }
+export type Gem = Point & { power: Power }
 type Dash = { from: Point, to: Point, elapsed: number, kills: number }
 const duration = 0.085
-export const shardLife = 0.42
+const news = ['', 'Koşucular düz çizgide saldırır', 'Kalkanlılar iki vuruş ister', 'Bölünenler ikiye ayrılır', 'Hepsi birden']
 
-export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void) {
+export function play(canvas: HTMLCanvasElement, host: Host): Engine {
   const ctx = canvas.getContext('2d')!
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const touch = matchMedia('(pointer: coarse)')
+  const acts = createActs()
+  const { random } = host
   let view = arena(canvas.clientWidth, canvas.clientHeight, touch.matches)
   let { width, height } = view
   let player = { x: width / 2, y: height / 2 }
@@ -24,9 +26,12 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   let dash: Dash | null = null
   let enemies: Enemy[] = [{
     x: player.x + Math.min(185, width * 0.35), y: player.y,
-    size: 15, warning: 0, runner: false, target: null,
+    size: 15, warning: 0, kind: 'drone', shell: false, target: null,
   }]
-  let sparks: Spark[] = []
+  let gems: Gem[] = []
+  const taken: Record<Power, number> = { range: 0, wing: 0, blast: 0, calm: 0, life: 0 }
+  let scraps: Scrap[] = []
+  let kills = 0
   let time = 0
   let spawnIn = 3.5
   let shield = 0
@@ -37,6 +42,8 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
   let last = 0
   // One finger at a time: hold, drag to aim, lift to dash.
   let press: { id: number, x: number, y: number, dx: number, dy: number, held: number, aimed: boolean } | null = null
+  const range = () => 280 + taken.range * 55
+  const reach = () => radius + taken.wing * 7
 
   function resize() {
     view = arena(canvas.clientWidth, canvas.clientHeight, touch.matches)
@@ -97,7 +104,7 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
 
   function launch() {
     if (paused || document.hidden || dash || stats.cooldown || !stats.lives) return
-    const to = endpoint(player, aim, width, height)
+    const to = endpoint(player, aim, width, height, range())
     if (Math.hypot(to.x - player.x, to.y - player.y) < 1) return
     dash = { from: player, to, elapsed: 0, kills: 0 }
   }
@@ -121,24 +128,58 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     }
   }
 
-  function spawn(runners: boolean) {
-    const side = Math.floor(Math.random() * 4)
-    const x = side < 2 ? (side ? width - 20 : 20) : 20 + Math.random() * (width - 40)
-    const y = side >= 2 ? (side === 2 ? height - 20 : 20) : 20 + Math.random() * (height - 40)
-    enemies.push({ x, y, size: 15, warning: 0.75, runner: runners && Math.random() < 0.32, target: null })
+  function spawn(kind: Kind) {
+    const side = Math.floor(random() * 4)
+    const x = side < 2 ? (side ? width - 20 : 20) : 20 + random() * (width - 40)
+    const y = side >= 2 ? (side === 2 ? height - 20 : 20) : 20 + random() * (height - 40)
+    enemies.push({ x, y, size: kind === 'splitter' ? 21 : 15, warning: 0.85, kind, shell: kind === 'armoured', target: null })
   }
 
-  function burst(p: Enemy) {
+  function burst(p: Point, fill: string) {
     if (motion.matches || getSettings().reducedMotion) return
     shake = 0.12
-    for (let i = 0; i < 9; i++) {
-      const angle = (i + Math.random()) * Math.PI * 2 / 9
-      const speed = 90 + Math.random() * 230
-      sparks.push({
-        x: p.x, y: p.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-        life: shardLife, size: 6 + Math.random() * 8, runner: p.runner,
-      })
+    scraps.push(...tear(p.x, p.y, fill))
+  }
+
+  // Returns true when the enemy is gone; a shell only cracks.
+  function strike(enemy: Enemy) {
+    sound('hit')
+    vibrate('hit')
+    freeze = 0.045
+    if (enemy.shell) {
+      enemy.shell = false
+      enemy.warning = 0.5
+      burst(enemy, '#fffdf6')
+      return false
     }
+    burst(enemy, colors[enemy.kind])
+    kills++
+    if (enemy.kind === 'splitter' && !enemy.small) for (const side of [-1, 1]) born.push({
+      x: clamp(enemy.x + side * 34, 20, width - 20), y: enemy.y, size: 11, warning: 0.7, kind: 'splitter', small: true, shell: false, target: null,
+    })
+    return true
+  }
+  let born: Enemy[] = []
+
+  function curtain() {
+    host.act(acts.act, news[acts.act - 1] ?? 'Daha hızlı')
+    // A new act opens on an empty stage with a gift to choose.
+    enemies.forEach(e => burst(e, colors[e.kind]))
+    enemies = []
+    spawnIn = 5
+    stats = { ...stats, lives: Math.min(4, stats.lives + 1) }
+    const [a, b] = offer(random, taken, stats.lives)
+    const gap = Math.min(130, width * 0.24)
+    gems = [{ x: width / 2 - gap, y: height * 0.4, power: a }, { x: width / 2 + gap, y: height * 0.4, power: b }]
+  }
+
+  function take(gem: Gem) {
+    taken[gem.power]++
+    if (gem.power === 'life') stats = { ...stats, lives: Math.min(4, stats.lives + 1) }
+    gems = []
+    spawnIn = Math.min(spawnIn, 1.2)
+    burst(gem, colors.gem)
+    sound('score')
   }
 
   function update(dt: number) {
@@ -147,24 +188,21 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
       freeze -= dt
       return
     }
+    if (acts.tick(dt)) curtain()
     shield = Math.max(0, shield - dt)
     shake = Math.max(0, shake - dt)
     stats = { ...stats, cooldown: tickCooldown(stats.cooldown, dt) }
-    const level = difficulty(stats.score, stats.chain)
-    const step = dt * (1 + level.intensity * 0.16)
-    if (!enemies.length) spawnIn = Math.min(spawnIn, 0.45)
+    const level = difficulty(acts.level, acts.act, stats.chain)
+    const step = dt * (1 - taken.calm * 0.09)
+    if (!enemies.length && !gems.length) spawnIn = Math.min(spawnIn, 0.45)
     spawnIn -= step
     if (spawnIn <= 0) {
-      spawn(level.runners)
+      if (enemies.length < level.crowd) spawn(pickKind(random(), level))
       spawnIn = level.interval
     }
-    sparks = sparks.filter(s => {
-      s.x += s.vx * dt
-      s.y += s.vy * dt
-      s.life -= dt
-      return s.life > 0
-    })
+    scraps = moveScraps(scraps, dt, 0)
 
+    const blasts: Point[] = []
     const previous = player
     if (dash) {
       dash.elapsed += step
@@ -175,42 +213,54 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
       }
     }
 
+    const gem = dash && gems.find(g => hit(previous, player, g, 24, reach()))
+    if (gem) take(gem)
+
     enemies = enemies.filter(enemy => {
       if (enemy.warning > 0) {
         enemy.warning -= step
-        if (enemy.warning <= 0 && enemy.runner) enemy.target = { ...player }
+        if (enemy.warning <= 0 && enemy.kind === 'runner') enemy.target = { ...player }
         return true
       }
       const target = enemy.target ?? player
       const dx = target.x - enemy.x
       const dy = target.y - enemy.y
       const distance = Math.hypot(dx, dy)
-      const travel = step * (enemy.runner ? 560 : level.speed)
+      const travel = step * (enemy.kind === 'runner' ? 470 + 90 * acts.level : enemy.small ? level.speed * 1.25 : level.speed)
       const fraction = Math.min(1, travel / (distance || 1))
       const before = { x: enemy.x, y: enemy.y }
       enemy.x += dx * fraction
       enemy.y += dy * fraction
       // Sweep in the enemy's frame so fast runners cannot cross between frames.
       const relativeEnd = { x: player.x - dx * fraction, y: player.y - dy * fraction }
-      if (dash && hit(previous, relativeEnd, before, enemy.size)) {
+      if (dash && hit(previous, relativeEnd, before, enemy.size, reach())) {
         dash.kills++
-        sound('hit')
-        vibrate('hit')
-        burst(enemy)
-        freeze = 0.045
+        if (!strike(enemy)) return true
+        blasts.push({ x: enemy.x, y: enemy.y })
         return false
       }
       if (!dash && !shield && hit(before, enemy, player, enemy.size)) {
         stats = damage(stats)
+        acts.hurt()
         sound('error')
         vibrate('error')
         shield = 1.2
-        burst(enemy)
+        burst(enemy, colors[enemy.kind])
         return false
       }
-      if (enemy.runner && distance <= travel) enemy.warning = 0.65
+      if (enemy.kind === 'runner' && distance <= travel) enemy.warning = 0.65
       return true
     })
+    if (taken.blast && blasts.length) {
+      const near = 48 + taken.blast * 26
+      enemies = enemies.filter(e => {
+        if (!blasts.some(b => Math.hypot(b.x - e.x, b.y - e.y) < near)) return true
+        if (dash) dash.kills++
+        return !strike(e)
+      })
+    }
+    enemies.push(...born)
+    born = []
     if (dash && dash.elapsed >= duration) {
       if (dash.kills) sound('score')
       stats = resolveDash(stats, dash.kills)
@@ -226,10 +276,11 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     update(dt * (press ? timeScale(press.held, !stats.cooldown && !dash) : 1))
     follow()
     draw(ctx, {
-      ...view, player, end: endpoint(player, aim, width, height), trail: dash?.from,
-      stats, time, enemies, sparks, shield, shake: motion.matches ? 0 : shake, aiming: !!press?.aimed,
+      ...view, player, end: endpoint(player, aim, width, height, range()), trail: dash?.from,
+      stats, time, enemies, gems, scraps, wing: 1 + taken.wing * 0.22, shield, shake: motion.matches ? 0 : shake, aiming: !!press?.aimed,
     })
-    if (!stats.lives) finish({ ...stats, time })
+    host.hud({ score: stats.score, lives: stats.lives, note: stats.chain > 1 ? 'Zincir ×' + stats.chain : '' })
+    if (!stats.lives) host.over({ 'En uzun zincir': '×' + stats.best, 'Düşman': kills })
     else frame = requestAnimationFrame(loop)
   }
 
@@ -259,5 +310,15 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     window.removeEventListener('keydown', key)
     window.removeEventListener('resize', resize)
   }
-  return { setPaused, stop }
+  return {
+    setPaused, stop,
+    revive() {
+      stats = { ...stats, lives: 1, cooldown: 0 }
+      enemies.forEach(e => burst(e, colors[e.kind]))
+      enemies = []
+      spawnIn = 1.5
+      shield = 2.5
+      acts.hurt()
+    },
+  }
 }

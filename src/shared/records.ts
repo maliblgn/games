@@ -3,9 +3,11 @@ import { read, write } from './storage'
 const keys = [
   'gravity-type:record', 'glitch-matrix:classic', 'glitch-matrix:ordered',
   'orbit-pulse:record', 'atilim:record', 'yanki:record', 'balyoz:record',
-  'ayna:record', 'kutup:record',
+  'ayna:record', 'kutup:record', 'kule:record', 'topak:record', 'seksek:record',
+  'tugla:record', 'kivrim:record', 'yerlestir:record', 'katla:record', 'mayin:record',
+  'sise:record', 'bes-harf:record',
 ] as const
-type RecordKey = typeof keys[number]
+export type RecordKey = typeof keys[number]
 
 // Every finished run passes through saveRecord, so the online leaderboard listens here.
 let listener: ((key: RecordKey, score: number) => void) | undefined

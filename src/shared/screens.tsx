@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pause, Volume2, VolumeX } from 'lucide-react'
+import { Music, Music2, Pause, Volume2, VolumeX } from 'lucide-react'
 import { updateSettings, useSettings } from './settings'
 import './screens.css'
 
@@ -14,13 +14,13 @@ const text = {
 }
 
 // Typing games pass letterKey={false}: there P is a letter, and a typo must not pause.
-export function PauseControl({ onPause, onRestart, onExit, letterKey = true, lang = 'tr' }: Actions & {
-  onPause: (paused: boolean) => void, letterKey?: boolean, lang?: Lang
+export function PauseControl({ onPause, onRestart, onExit, letterKey = true, startPaused = false, lang = 'tr' }: Actions & {
+  onPause: (paused: boolean) => void, startPaused?: boolean, letterKey?: boolean, lang?: Lang
 }) {
   const t = text[lang]
-  const { sound } = useSettings()
+  const { sound, music } = useSettings()
   // null = playing, 0 = menu, positive = countdown
-  const [count, setCount] = useState<number | null>(null)
+  const [count, setCount] = useState<number | null>(startPaused ? 3 : null)
 
   useEffect(() => {
     function pause() {
@@ -70,6 +70,8 @@ export function PauseControl({ onPause, onRestart, onExit, letterKey = true, lan
         <button className="btn" onClick={onRestart}>{t.restart}</button>
         <button className="btn" onClick={() => updateSettings({ sound: !sound })}>
           {sound ? <Volume2 size={20}/> : <VolumeX size={20}/>} {t.sound} {sound ? t.on : t.off}</button>
+        {lang === 'tr' && <button className="btn" onClick={() => updateSettings({ music: !music })}>
+          {music ? <Music size={20}/> : <Music2 size={20}/>} Müzik {music ? t.on : t.off}</button>}
         <button className="btn" onClick={onExit}>{t.exit}</button>
       </section>}
   </div>
@@ -94,8 +96,8 @@ function useResultKeys({ onRestart, onExit }: Actions) {
   }, [])
 }
 
-export function ResultScreen({ score, record, isNew, stats, onRestart, onExit, recordLabel, lang = 'tr' }: Actions & {
-  recordLabel?: string, lang?: Lang, score: number, record: number, isNew: boolean, stats: Record<string, string | number>
+export function ResultScreen({ score, record, isNew, stats, onRestart, onExit, recordLabel, goal, lang = 'tr' }: Actions & {
+  recordLabel?: string, goal?: string, lang?: Lang, score: number, record: number, isNew: boolean, stats: Record<string, string | number>
 }) {
   const t = text[lang]
   useResultKeys({ onRestart, onExit })
@@ -107,8 +109,25 @@ export function ResultScreen({ score, record, isNew, stats, onRestart, onExit, r
         {Object.entries({ [recordLabel ?? t.record]: record, ...stats }).map(([label, value]) =>
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
+      {goal && <p className="salon-goal">{goal}</p>}
       <button className="btn btn-main" onClick={onRestart}>{t.again}</button>
       <button className="btn" onClick={onExit}>{t.home}</button>
+    </section>
+  </div>
+}
+
+// Once per run: carry on from the same place with the same score.
+export function SecondChance({ score, left, hasRecord, onContinue, onFinish }: {
+  score: number, left: number, hasRecord: boolean, onContinue: () => void, onFinish: () => void
+}) {
+  useResultKeys({ onRestart: onContinue, onExit: onFinish })
+  return <div className="salon-overlay">
+    <section className="salon-panel" role="dialog" aria-label="İkinci şans">
+      <h2>İkinci şans</h2>
+      <p className="salon-score"><b>{score.toLocaleString('tr')}</b> puan</p>
+      <p>{hasRecord && left > 0 ? `Rekora ${left.toLocaleString('tr')} kaldı. ` : ''}Puanın duruyor, kaldığın yerden sürdürebilirsin. Turda bir kez.</p>
+      <button className="btn btn-main" onClick={onContinue}>Devam et</button>
+      <button className="btn" onClick={onFinish}>Turu bitir</button>
     </section>
   </div>
 }

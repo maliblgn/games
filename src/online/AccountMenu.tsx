@@ -24,7 +24,7 @@ export function AccountMenu() {
     <button className="btn account-button" onClick={() => dialog.current?.showModal()}>
       <Avatar value={profile.avatar}/> {profile.username}
     </button>
-    <dialog ref={dialog} className="sheet" aria-labelledby="account-title" onClose={() => setNotice('')}>
+    <dialog ref={dialog} className="sheet-dialog" aria-labelledby="account-title" onClose={() => setNotice('')}>
       <h2 id="account-title">{profile.username}</h2>
       <div className="choices">
         {Object.keys(icons).map(name => <button key={name} aria-label={'Simge ' + name} aria-pressed={icon === name}

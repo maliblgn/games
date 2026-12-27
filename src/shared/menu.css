@@ -1,22 +1,20 @@
 .menu {
-  min-height:100dvh; display:grid; grid-template:auto 1fr / minmax(0,1fr) minmax(0,1.1fr);
-  padding:max(16px,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));
-  column-gap:4vw; color:var(--on); background:var(--field);
+  position:relative; isolation:isolate; min-height:100dvh; display:grid; grid-template:auto 1fr / minmax(0,1fr); overflow:hidden;
+  padding:max(14px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));
+  color:var(--on); background:var(--field);
 }
-.menu > header { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; min-height:48px; }
-.menu-back { display:flex; align-items:center; gap:8px; min-height:48px; padding-right:12px; font-weight:650; }
+.menu > .stage { z-index:-1; }
+.menu > header { display:flex; align-items:center; justify-content:space-between; min-height:48px; }
+.menu-back { display:flex; align-items:center; gap:8px; min-height:48px; padding-right:12px; font-weight:700; }
 .menu-back:hover { text-decoration:underline; text-underline-offset:4px; }
-.menu > header b { margin-left:6px; font-size:22px; font-weight:800; }
-.menu > section { grid-row:2; align-self:center; display:grid; justify-items:start; gap:18px; max-width:600px; padding-block:12px; }
-.menu h1 { font-size:clamp(40px,5.6vw,88px); }
-.menu section > p { max-width:44ch; font-size:19px; line-height:1.45; }
-.menu-art { grid-area:2/2; align-self:center; height:min(70dvh,620px); }
-/* Shapes may run off the right edge but never under the text. */
-.menu-art { clip-path:inset(-100vh -100vw -100vh 0); }
-.menu-art svg { width:100%; height:100%; overflow:visible; }
-.menu-controls { display:flex; flex-wrap:wrap; gap:8px 26px; }
+.menu > header p { padding:6px 16px; border-radius:8px; color:#15191e; background:#fffdf6; font-weight:600; box-shadow:0 5px 12px rgb(0 0 0 / .2); }
+.menu > header b { margin-left:6px; font-size:22px; font-weight:850; }
+.menu > section { align-self:center; display:grid; justify-items:start; gap:16px; width:min(42vw,620px); padding-block:12px; }
+.menu h1 { font-size:clamp(38px,5.8vw,100px); line-height:.88; letter-spacing:-.04em; }
+.menu section > p { max-width:42ch; font-size:18px; font-weight:500; line-height:1.45; }
+.menu-controls { display:flex; flex-wrap:wrap; gap:8px 24px; }
 .menu-controls div { display:flex; align-items:baseline; gap:8px; }
-.menu-controls dt { font-weight:750; }
+.menu-controls dt { font-weight:800; }
 .menu-options { display:grid; gap:12px; width:100%; }
 .choice > span { display:block; margin-bottom:5px; font-weight:650; }
 .choice > div { display:flex; flex-wrap:wrap; gap:8px; }
@@ -26,29 +24,29 @@
   .choice .btn[aria-pressed=false]:hover { color:var(--on); background:color-mix(in srgb,var(--on) 16%,transparent); }
 }
 /* Long menus scroll on small screens; Start stays within reach. */
-.menu-start { box-shadow:0 0 0 8px var(--field); position:sticky; bottom:max(10px,env(safe-area-inset-bottom)); z-index:1; min-width:220px; min-height:60px; margin-top:6px; font-size:20px; font-weight:750; }
+.menu-start { position:sticky; bottom:max(10px,env(safe-area-inset-bottom)); z-index:1; min-width:220px; min-height:60px; margin-top:6px; font-size:21px; font-weight:800; box-shadow:0 0 0 6px var(--field); }
 .for-touch { display:none; }
 @media (pointer:coarse) { .for-touch { display:inline; } .for-mouse { display:none; } }
 @media (max-width:760px) and (orientation:portrait) {
-  .menu { grid-template:auto minmax(150px,1fr) auto / minmax(0,1fr); }
-  .menu-art { grid-area:2/1; align-self:stretch; height:auto; min-height:0; position:relative; margin-inline:-4vw; overflow:hidden; }
-  .menu-art svg { position:absolute; inset:0; }
-  .menu > section { grid-row:3; justify-items:stretch; gap:12px; padding-block:14px 0; }
-  .menu h1 { font-size:clamp(34px,11.5vw,56px); }
-  .menu section > p { font-size:17px; }
+  .menu { grid-template-rows:auto minmax(150px,1fr); padding-inline:18px; }
+  /* The scene keeps the top of the screen and the curtain rises to just above the title. */
+  .menu > .stage { inset:0; }
+  .menu > header .menu-back { padding:0 14px; border-radius:8px; color:#15191e; background:#fffdf6; box-shadow:0 5px 12px rgb(0 0 0 / .2); }
+  .menu > section { align-self:end; justify-items:stretch; gap:11px; width:100%; margin-top:30vh; padding-block:0; }
+  .menu h1 { font-size:clamp(36px,11.8vw,58px); }
+  .menu section > p { font-size:16px; }
 }
 @media (max-height:500px) {
   /* Start stays in view on a phone held sideways. */
-  .menu { grid-template-columns:minmax(0,2fr) minmax(0,1fr); padding-block:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom)); }
-  .menu > section { gap:8px; max-width:none; padding-block:0; }
-  .menu-options { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; }
+  .menu { padding-block:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom)); }
+  .menu > section { gap:7px; width:44vw; padding-block:0; }
+  .menu-options { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; }
   .choice { display:flex; align-items:center; gap:10px; }
   .choice > span { margin:0; }
-  .menu h1 { font-size:clamp(30px,5.4vw,44px); }
-  .menu section > p { font-size:16px; }
+  .menu h1 { font-size:clamp(28px,5vw,42px); }
+  .menu section > p { font-size:15px; line-height:1.35; }
   .menu-start {
-    position:fixed; right:max(4vw,env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom));
+    position:fixed; right:max(28px,env(safe-area-inset-right)); bottom:max(12px,env(safe-area-inset-bottom));
     min-width:min(200px,28vw); min-height:52px; margin:0;
   }
-  .menu-art { align-self:start; height:calc(100dvh - 140px); }
 }
