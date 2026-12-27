@@ -1,30 +1,38 @@
 # Oyun OynaMali tasarım kuralları
 
-Her oyun bir afiştir: tek düz zemin rengi, birkaç net geometrik şekil, büyük ve geniş bir başlık. Site sayfaları açık gri zeminde (`--paper`) koyu mürekkeple (`--ink`) yazılır.
+Site bir kâğıt tiyatrosudur. Her oyun, üst üste dizilmiş kesik kâğıtlardan kurulu bir sahnedir ve sahnenin bir lambası vardır. İmleç lambayı taşır; yakın kâğıtlar uzaktakilerden çok kayar, gölgeler lambadan uzağa düşer.
+
+## Sahne
+
+`src/stage/scenes.tsx` her oyunun sahnesini 1600×1000'lik tahtada katman katman tanımlar. `z` 0 en arkadaki, 1 izleyiciye en yakın kâğıttır. Kahraman sahnenin sağında, x 1050 dolayında durur; solu perde örter ve yazı perdenin üstüne gelir. Perde oyunun zemin rengindedir, bu yüzden yazı her sahnede okunur.
+
+Oyun sürerken `playing` ile yalnız düz dekor kalır ve karşıtlığı düşer. Oyun parçasıyla karışabilecek hiçbir şey dekorda durmaz.
+
+Her perdede (`act`) renk tonu döner, açıklık aynı kalır. Böylece parçaların okunurluğu değişmez.
+
+## Kâğıt
+
+- Parçaların kenarı temizdir, dolgusu düzdür. Üst kenarda ince bir ışık, altta gölge vardır.
+- Canvas'ta `paper()` kullanılır. Gölge yönünü `lamp` verir. `shadowBlur` telefonda yavaş olduğu için kullanılmaz.
+- Sahnenin bulanık gölgeleri ayrı katmandır. Hareket yalnız `transform` ile yapılır.
+- Bilgi, kâğıt bilet ve etiketlerle gösterilir (`solo.css`).
 
 ## Renk
 
-Oyun renkleri yalnız `src/games/catalog.ts` içinde durur. `theme(id)` bunları `--field` (zemin), `--on` (zemindeki yazı), `--main` ve `--counter` olarak verir. Canvas çizimleri aynı değerleri `catalog[id]` üzerinden okur. Bir sahnede gerekiyorsa en çok iki ek renk, çizim dosyasının başında tanımlanır.
+Oyun renkleri yalnız `src/games/catalog.ts` içindedir: `field` zemin, `on` zemindeki yazı, `main` ve `counter` şekiller. Ara tonlar `shade()` ile türetilir. Ortak krem `#fffdf6`, ortak mürekkep `#15191e`.
 
-İki kişilik oyunlarda 1. oyuncu hep mavi (`--p1`), 2. oyuncu hep kırmızıdır (`--p2`). Tehlike, ödül ve oyuncu ayrımı yalnız renge bırakılmaz; biçim, işaret ya da konum da farklı olur.
-
-Yazı ile zemin arasında en az 4,5:1, büyük yazıda ve oyun şekillerinde en az 3:1 karşıtlık aranır.
-
-## Kullanılmayanlar
-
-Parlama (`shadowBlur`, `text-shadow`, renkli `box-shadow`), renk geçişi, ızgara ya da noktalı zemin, eğik yazı, tek kenar şeridi, süs için eş aralıklı yazı tipi, simge yerine emoji ya da Unicode işaret.
+İki kişilik oyunlarda 1. oyuncu mavi (`--p1`), 2. oyuncu kırmızıdır (`--p2`). Anlam yalnız renge bırakılmaz; biçim, işaret ya da konum da ayrılır. Yazıda en az 4,5:1, büyük yazı ve oyun parçalarında en az 3:1 karşıtlık aranır.
 
 ## Yazı
 
-Tek aile Archivo. Başlıklar `.title` sınıfını alır (geniş ve kalın). Canvas'ta `face(size, weight)` kullanılır. Rakamlar sabit genişliktedir.
+Tek aile Archivo. Başlıklar `.title` (geniş ve kalın), canvas'ta `face(boyut, kalınlık)`. Site adı `Brand` bileşeniyle yazılır.
 
 ## Bileşenler
 
-- `GameMenu` bütün oyunların açılış ekranıdır. Seçenekler içine `Choice` ile konur. Enter başlatır, Esc çıkar.
-- `PauseControl`, `ResultScreen` ve `VersusResult` tuşlarını kendileri dinler. Oyunlar menü ya da sonuç için ayrıca Enter ve Esc dinlemez.
+- `Solo` tek kişilik her oyunun kabuğudur; `GameMenu`, HUD, duraklatma, ikinci şans ve sonuç ondan gelir.
+- `TurnMatch` sıra tabanlı iki kişilik oyunların kabuğudur.
 - Düğmeler `.btn`, ana eylem `.btn .btn-main`. Dokunma alanı en az 44 piksel.
-- Canlar `hearts()` ile çizilir: dolu ve boş kalp.
 
 ## Hareket
 
-Vuruş hissi kısa ölçek değişimi ve şekilden kopan düz parçalarla verilir. "Hareketi azalt" ayarı ile işletim sistemi tercihi parçaları, izleri ve sarsıntıyı kapatır.
+Sahne değişince kâğıtlar arkadan öne sırayla girer. Vuruşta parça yırtılır (`tear`). "Hareketi azalt" ayarı ve işletim sistemi tercihi ışığı, kaymayı, kırpıntıyı ve sarsıntıyı durdurur; sahne aynı görünür.

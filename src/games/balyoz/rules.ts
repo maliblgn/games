@@ -91,7 +91,7 @@ export function resolve(stats: Stats, player: Point, ball: Ball, enemies: Enemy[
 export function arena(width: number, height: number, mobile: boolean) {
   const top = 0
   const available = height
-  const scale = mobile ? Math.max(0.01, Math.min(1, width / 480, available / 400)) : 1
+  const scale = mobile ? Math.max(0.01, Math.min(1, width / 480, available / 400)) : Math.max(1, Math.min(1.6, width / 900, available / 560))
   return { width, height, top, scale, bounds: { width: width / scale, height: available / scale } }
 }
 
