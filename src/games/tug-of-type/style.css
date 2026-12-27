@@ -12,7 +12,8 @@
 .tug-hud b { color:var(--team); font-size:1.6em; }
 .tug-field { width:min(92%,1080px); margin:auto; }
 .tug-track { position:relative; overflow:hidden; height:clamp(60px,18dvh,180px); margin-bottom:5dvh; background:white; border-radius:16px; }
-.tug-core { position:absolute; top:50%; }
+.tug-core { position:absolute; top:50%; transition:left .45s cubic-bezier(.3,1.25,.5,1); }
+.tug-core[data-still=true] { transition:none; }
 .tug-beam { position:absolute; width:100vw; transform:translateY(-50%); background:var(--team); }
 .tug-beam.tug-p0 { right:0; }
 .tug-beam.tug-p1 { left:0; }

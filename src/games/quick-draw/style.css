@@ -6,6 +6,8 @@
 .qd-keys { display:flex; justify-content:space-between; gap:12px; overflow-wrap:anywhere; font-size:21px; }
 .qd-side svg { position:absolute; bottom:calc(12% + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(43vw,32dvh); }
 .qd-side:nth-child(2) svg { transform:translateX(-50%) scaleX(-1); }
+.qd-gun { transform-box:fill-box; transform-origin:50% 50%; transform:rotate(26deg); transition:transform .3s cubic-bezier(.3,1.6,.6,1); }
+.qd-gun[data-firing=true] { transform:none; }
 .qd-side b, .qd-side strong { position:absolute; inset-inline:6%; bottom:calc(3% + env(safe-area-inset-bottom)); font-size:clamp(16px,3vmin,30px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .qd-side strong { bottom:calc(12% + env(safe-area-inset-bottom)); background:var(--field); color:var(--on); }
 .qd-ammo { display:flex; justify-content:center; gap:4px; margin-top:calc(16px + env(safe-area-inset-top)); }

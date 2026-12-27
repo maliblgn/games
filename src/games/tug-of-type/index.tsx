@@ -3,7 +3,6 @@ import { Stage } from '../../stage/Stage'
 import { Choice, GameMenu } from '../../shared/GameMenu'
 import { theme } from '../catalog'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
 import { Flame, Keyboard, TriangleAlert } from 'lucide-react'
 import { sound, vibrate } from '../../shared/feedback'
 import { PauseControl, VersusResult } from '../../shared/screens'
@@ -29,13 +28,11 @@ function Arena({ round, still, link }: { round: Round, still: boolean, link?: Li
   const danger = Math.abs(position) >= goal * .7 ? (position < 0 ? 0 : 1) : null
   return <div className="tug-field">
     <div className="tug-track">
-      <motion.div className="tug-core" initial={false}
-        animate={{ left: (50 + position * 50 / goal) + '%' }}
-        transition={still ? { duration: 0 } : { type: 'spring', stiffness: 210, damping: 21 }}>
+      <div className="tug-core" data-still={still} style={{ left: (50 + position * 50 / goal) + '%' }}>
         {players.map((p, i) => <span key={i} className={'tug-beam tug-p' + i}
           style={{ height: 11 + p.typed * 3 }}/>)}
         <div className="tug-orb"/>
-      </motion.div>
+      </div>
     </div>
     <div className="tug-pair">
       {players.map((p, i) => <section key={i} className={'tug-card tug-p' + i}>

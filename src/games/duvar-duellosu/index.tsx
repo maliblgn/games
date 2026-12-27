@@ -2,9 +2,8 @@ import { seeded } from '../../shared/seed'
 import { Stage } from '../../stage/Stage'
 import { Choice, GameMenu } from '../../shared/GameMenu'
 import { theme } from '../catalog'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bot, ChessPawn, User } from 'lucide-react'
-import { motion } from 'framer-motion'
 import { sound, vibrate } from '../../shared/feedback'
 import { PauseControl, VersusResult } from '../../shared/screens'
 import { useSettings } from '../../shared/settings'
@@ -185,10 +184,9 @@ function Match({ level, timed, onExit, restart, link }: Props & {
   }
 
   function wall({ at, axis }: Wall, pending = false) {
-    return <motion.i key={pending ? 'ghost' : 'wall' + at} className={'dd-wall dd-' + axis}
+    return <i key={pending ? 'ghost' : 'wall' + at} className={'dd-wall dd-' + axis}
       data-preview={pending ? valid ? 'ok' : 'bad' : undefined}
-      style={{ left: (col(at) + 1) * 100 / 9 + '%', top: (row(at) + 1) * 100 / 9 + '%' }}
-      initial={pending ? false : { scale: .4 }} animate={{ scale: 1 }} transition={{ duration }}/>
+      style={{ left: (col(at) + 1) * 100 / 9 + '%', top: (row(at) + 1) * 100 / 9 + '%' }}/>
   }
 
   return <>
@@ -199,14 +197,14 @@ function Match({ level, timed, onExit, restart, link }: Props & {
         if (window.confirm('Odadan çıkılsın mı?')) onExit()
       }}><ArrowLeft size={21}/></button> :
       <PauseControl onPause={pause} onRestart={restart} onExit={onExit}/>}
-    <main className={'dd-match dd-p' + turn} inert={paused || winner !== null}>
+    <main className={'dd-match dd-p' + turn} inert={paused || winner !== null}
+      style={{ '--move': duration + 's' } as CSSProperties}>
       <header>DUVAR DÜELLOSU</header>
       {card(1)}
       <div className="dd-board" onPointerLeave={() => setHover(null)}>
         {cells.map(at => <i className="dd-tile" key={at}/>)}
         {state.walls.map(w => wall(w))}
-        {state.pawns.map((at, p) => <motion.div key={'pawn' + p} className={'dd-pawn dd-p' + p}
-          initial={false} animate={position(at)} transition={{ duration }}>{p + 1}</motion.div>)}
+        {state.pawns.map((at, p) => <div key={'pawn' + p} className={'dd-pawn dd-p' + p} style={position(at)}>{p + 1}</div>)}
         {!thinking && !waiting && !axis && moves(state).map(at =>
           <button key={'move' + at} className="dd-move" style={position(at)} onClick={() => act(at)}
             aria-label={`${row(at)+1}. satır ${col(at)+1}. sütuna git`}/>)}
@@ -232,11 +230,10 @@ function Match({ level, timed, onExit, restart, link }: Props & {
           onClick={() => { setAxis(mode); select(null); setHover(null) }}>
           {['Piyon', 'Yatay', 'Dikey'][i]}</button>)}
       </div>
-      <motion.div key={errors} className="dd-help" aria-live="polite" data-error={ghost && !valid}
-        animate={{ x: errors && !reducedMotion ? [0, -6, 6, -3, 0] : 0 }} transition={{ duration }}>
+      <div key={errors} className="dd-help" aria-live="polite" data-error={ghost && !valid} data-shake={errors > 0}>
         {thinking ? 'Bot hamlesini seçiyor…' : waiting ? 'Rakibin hamlesi bekleniyor…' : !axis ? (turn ? 'Alt kenara ilerle' : 'Üst kenara ilerle') :
           ghost && !valid ? 'Duvar çakışıyor veya yolu kapatıyor.' : ghost ? 'Duvar uygun. ' + (selected === null ? 'Seç.' : 'Konumu ayarla veya onayla.') : 'Duvarın merkezini seç.'}
-      </motion.div>
+      </div>
       {axis && selected !== null && <div className="dd-row dd-adjust">
         {[ArrowLeft, ArrowUp, ArrowDown, ArrowRight].map((Icon, i) => {
           const d = [-1, -9, 9, 1][i]
