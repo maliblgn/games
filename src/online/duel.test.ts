@@ -128,7 +128,7 @@ test.each([0, 1] as const)('lost handshake, disconnect, reload, reporting and re
   host.act({ ms: -1 })
   if (!side) host.act('next')
   connected = true
-  vi.advanceTimersByTime(1500)
+  vi.advanceTimersByTime(4000)
   if (side) guest.act('next')
   expect(views[0]).toMatchObject({ round: 2, scores: [0, 0], done: false })
   expect(views[1]).toEqual(views[0])

@@ -35,19 +35,25 @@ Deno.serve(async (req: Request) => {
   if (slot.error) return reply(503, 'busy')
   if (!slot.data) return reply(429, 'rate')
 
+  // A name in use costs no slot, but only so many times: see return_signup_slot.
+  async function nameTaken() {
+    await admin.rpc('return_signup_slot', { p_ip_hash: ipHash })
+    return reply(409, 'taken')
+  }
+
   const { data: taken } = await admin.from('profiles').select('id').eq('username', username).maybeSingle()
-  if (taken) return reply(409, 'taken')
+  if (taken) return nameTaken()
 
   const { data, error } = await admin.auth.admin.createUser({
     email: `${username}@${DOMAIN}`, password, email_confirm: true,
   })
   if (error || !data.user) {
-    return error?.code === 'email_exists' ? reply(409, 'taken') : reply(400, 'create')
+    return error?.code === 'email_exists' ? nameTaken() : reply(400, 'create')
   }
   const profile = await admin.from('profiles').insert({ id: data.user.id, username })
   if (profile.error) {
     await admin.auth.admin.deleteUser(data.user.id)
-    return reply(409, 'taken')
+    return nameTaken()
   }
   return reply(200)
 })

@@ -86,8 +86,12 @@ export function createDuel<S extends Duel, A>(link: Link, initial: S, play: Play
     })
     if (link.side) poll()
     else publish()
-    // Retry unacknowledged actions and request missing snapshots even when idle.
-    const timer = link.side ? setInterval(poll, 650) : undefined
+    // An action that waits for its answer is repeated quickly. With nothing pending, a look
+    // every few seconds is enough to notice a snapshot that never came.
+    let quiet = 0
+    const timer = link.side ? setInterval(() => {
+      if (input.actions.length || state.version < 0 || ++quiet % 6 === 0) poll()
+    }, 650) : undefined
     return () => {
       stop()
       clearInterval(timer)

@@ -42,10 +42,12 @@ export function createMatch(rules: Rules, update: () => void, link?: Link) {
   let history: History = { round: 1, actions: [], score: [0, 0] }
   let state = rules.initial(0)
   let syncing = !!link
+  // Whether the rival is known to hold the same moves.
+  let settled = false
   const score = () => history.score.map((n, p) => n + Number(state.result === p))
   const send = () => link?.send(history)
   function commit(next: History, position: Position) {
-    syncing = false
+    syncing = settled = false
     history = next
     state = position
     if (typeof state.result === 'number') link?.report(history.round, state.result)
@@ -58,6 +60,7 @@ export function createMatch(rules: Rules, update: () => void, link?: Link) {
     if (isStale(history, packet)) return send()
     if (packet.round === history.round && packet.actions.length === history.actions.length) {
       if (packet.sync === false) syncing = false
+      settled = true
       return
     }
     const peer = link.side ? 0 : 1
@@ -103,11 +106,17 @@ export function createMatch(rules: Rules, update: () => void, link?: Link) {
       if (!link) return
       const stop = link.listen(message => {
         if ((message as { sync?: boolean })?.sync) link.send({ ...history, sync: false })
-        else receive(message)
+        else {
+          const before = history
+          receive(message)
+          // Moves that came from the rival are answered once, so the rival can stop repeating them.
+          if (history !== before) { settled = true; send() }
+        }
       })
       const heartbeat = () => syncing ? link.send({ ...history, sync: true }) : send()
       heartbeat()
-      const timer = setInterval(heartbeat, 2200)
+      let quiet = 0
+      const timer = setInterval(() => { if (syncing || !settled || ++quiet % 8 === 0) heartbeat() }, 1100)
       return () => { clearInterval(timer); stop() }
     },
     move(m: number) {

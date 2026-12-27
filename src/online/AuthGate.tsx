@@ -24,14 +24,16 @@ export function Privacy() {
       sunucuda saklanır; biletlerin, başarımların, günlük sonuçların ve takip ettiklerin de öyle. Diğer oyuncular kullanıcı adını,
       avatarını, çerçeveni, skorlarını, bilet sayını, seviyeni, serini, başarımlarını, hangi oyunu kaç tur oynadığını, ulaştığın perdeyi ve toplam
       galibiyet ile yenilgini görebilir. Kimi takip ettiğini ve kiminle maç yaptığını yalnız sen görürsün. E-posta istenmez.
-      Oyunları dengelemek için biten her turun yalnız oyunu, süresi ve ulaştığı perde sayılır; bu sayım kimseyle ilişkilendirilmez,
-      hesapsız oynarken de yapılır.
+      Oyunları dengelemek için biten her turun yalnız oyunu, süresi ve ulaştığı perde sayılır; bu sayım kimseyle ilişkilendirilmez.
+      Siteyi hızlandırmak için açılış süresi, kare hızı ve görüntü kalitesi de gün ve oyun başına sayılır; hesabın, cihazın ve IP adresin yazılmaz.
+      Kodla kurulan arkadaş odasında iki cihaz doğrudan bağlanır: IP adresleriniz birbirinize ve bağlantıyı kurmaya yardım eden
+      Cloudflare sunucusuna (stun.cloudflare.com) görünebilir. Hızlı eşleşmede bu yapılmaz, oyun yalnız sunucudan geçer.
       Kayıt sırasında kötüye kullanımı sınırlamak için IP adresinin özeti geçici olarak tutulur ve sonraki kayıtlarda silinir.
       Giriş yaptığında oturum altyapısı (Supabase) güvenlik için IP adresini ve tarayıcı bilgini oturum kaydında tutar. Skorlar, maçlar ve
       odalar tarihleriyle birlikte saklanır.
       Oyun sonunda bıraktığın görüş; gün, oyun, beğeni, perde, cihaz türü ve üye olup olmadığınla saklanır. Adın, hesabın ve saatin
       eklenmez; bu yüzden sonradan bulunup silinemez.
-      Hesabını menüden sildiğinde bıraktığın görüşler dışında hepsi silinir; rakibinin maç geçmişinde yalnız adsız bir sonuç kalır. Hesapsız oynarsan rekorların yalnız bu cihazda kalır.</p>
+      Hesabını menüden sildiğinde bıraktığın görüşler dışında hepsi silinir; rakibinin maç geçmişinde yalnız adsız bir sonuç kalır.</p>
   </details>
 }
 

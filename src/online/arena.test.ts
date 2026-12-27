@@ -108,18 +108,18 @@ it('geç katılımı, tek yönlü kopmayı ve iki tarafta yenilemeyi karşılar'
   p.run(1000)
   p.traffic.fill(0)
   p.run(1000)
-  expect(p.traffic).toEqual([20, 20])
+  expect(p.traffic).toEqual([12, 8])
   expect(p.ticks[1]).toBe(0)
   const score = p.status[1].points[0]
   expect(score).toBeGreaterThan(100)
   host.stop()
-  p.run(1000)
+  p.run(1700)
   expect(p.status[1].waiting).toBe(true)
   host = p.mount(0)
   p.run(500)
   expect(p.status[1].points[0]).toBeGreaterThan(score)
   guest.stop()
-  p.run(1000)
+  p.run(1700)
   const frozen = p.ticks[0]
   p.run(500)
   expect(p.ticks[0]).toBe(frozen)
@@ -127,7 +127,7 @@ it('geç katılımı, tek yönlü kopmayı ve iki tarafta yenilemeyi karşılar'
   p.run(500)
   expect(p.ticks[0]).toBeGreaterThan(frozen)
   p.drop[0] = true
-  p.run(1200)
+  p.run(1900)
   const stopped = p.ticks[0]
   p.run(500)
   expect(p.ticks[0]).toBe(stopped)
