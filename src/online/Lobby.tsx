@@ -23,6 +23,15 @@ const games: Record<OnlineGame, { Game: ComponentType<{ link: Link, onExit: () =
   'duvar-duellosu': {
     Game: lazy(() => import('../games/duvar-duellosu').then(m => ({ default: m.Online }))),
   },
+  'dort-tas': {
+    Game: lazy(() => import('../games/dort-tas').then(m => ({ default: m.Online }))),
+  },
+  'kutu-kapmaca': {
+    Game: lazy(() => import('../games/kutu-kapmaca').then(m => ({ default: m.Online }))),
+  },
+  'cevir': {
+    Game: lazy(() => import('../games/cevir').then(m => ({ default: m.Online }))),
+  },
 }
 
 export default function Lobby({ game, code }: { game: OnlineGame, code?: string }) {

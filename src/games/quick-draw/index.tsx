@@ -1,3 +1,5 @@
+import { seeded } from '../../shared/seed'
+import { Stage } from '../../stage/Stage'
 import { Choice, GameMenu } from '../../shared/GameMenu'
 import { theme } from '../catalog'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
@@ -13,19 +15,11 @@ import { useDuel } from '../../online/duel'
 import { limit, lobby, playDraw, reaction, type Draw } from './online'
 
 function Cowboy({ firing }: { firing: boolean }) {
-  return <svg viewBox="0 0 180 210" aria-hidden="true">
-    <g stroke="currentColor" strokeWidth="3" fill="currentColor" strokeLinejoin="round">
-      <path d="M22 201 45 112 75 93 106 105 126 151 116 173 139 205H88L70 167 62 205Z"/>
-      <path d="M61 98 55 55 115 50 109 91 91 111Z"/>
-      <path d="M18 70 49 51 58 17 83 22 108 12 119 46 146 53 113 62Z"/>
-      <path d="M47 89 90 99 112 84 101 117 80 134Z" fill="var(--field)" stroke="none"/>
-      <path d="M67 72 110 68M45 149 99 155M56 42 117 35" stroke="var(--field)" strokeWidth="6"/>
-      <motion.g initial={false} animate={{ rotate: firing ? 0 : 33 }} style={{ transformOrigin: '69px 125px' }}>
-        <path d="M117 126 126 101H174V115H143L135 137Z"/>
-        <path d="M64 111 128 116 133 132 66 141 53 126Z" stroke="var(--field)"/>
-        <path d="M95 115 92 137M103 115 100 137" stroke="var(--field)"/>
-      </motion.g>
-    </g>
+  return <svg viewBox="-82 -202 180 212" aria-hidden="true" fill="currentColor">
+    <path d="M-72-135-41-154-32-188-7-183 18-193 29-159 56-152 23-143 19-114 1-94-29-107-34-139Z"/>
+    <path d="M-68-4-45-93-15-112 16-100 34-59 26-32 49 0H-2L-20-38-28 0Z"/>
+    <motion.path initial={false} animate={{ rotate: firing ? 0 : 26 }} style={{ transformOrigin: '-22px -80px' }}
+      d="M-26-96 27-93 36-107H86V-91H55L45-68-24-62-37-79Z"/>
   </svg>
 }
 
@@ -47,7 +41,8 @@ function Duel({ target, finish, restart, onExit }: {
 
   useLayoutEffect(() => {
     let match = empty
-    let round = plan(Math.random)
+    const host = { random: seeded(Date.now()) }
+    let round = plan(host.random)
     let start = performance.now()
     let stopped: number | null = null
     let signal: number | null = null
@@ -80,7 +75,7 @@ function Duel({ target, finish, restart, onExit }: {
             return
           }
           end = null
-          round = plan(Math.random)
+          round = plan(host.random)
           start = now
           signal = null
           previous = ''
@@ -232,6 +227,7 @@ export function Online({ link, onExit }: { link: Link, onExit: () => void }) {
   const [target, setTarget] = useState(5)
   const { winner, scores, point, shots } = game
   return <div className="qd-root" style={theme('quick-draw')} lang="tr">
+    <Stage game="quick-draw" playing/>
     {!game.schedule ? <div className="lobby"><section className="page">
       <h1 className="title">Quick-Draw</h1>
       <div className="qd-keys"><b>{link.names[0]}</b><b>{link.names[1]}</b></div>
@@ -270,6 +266,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
     <Choice label="Hedef" value={target} options={points} onChange={setTarget}/>
   </GameMenu>
   return <div className="qd-root" style={theme('quick-draw')} lang="tr">
+    <Stage game="quick-draw" playing/>
     {result ? <VersusResult winner={(result.winner! + 1) + '. oyuncu kazandı'} stats={{
       Sonuç: result.scores.join(' – '), 'Süreler (ms)': 'Ort. / En iyi',
       '1. oyuncu': summary(result.times[0]), '2. oyuncu': summary(result.times[1]),

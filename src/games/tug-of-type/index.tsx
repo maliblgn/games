@@ -1,3 +1,5 @@
+import { seeded } from '../../shared/seed'
+import { Stage } from '../../stage/Stage'
 import { Choice, GameMenu } from '../../shared/GameMenu'
 import { theme } from '../catalog'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -31,7 +33,7 @@ function Arena({ round, still, link }: { round: Round, still: boolean, link?: Li
         animate={{ left: (50 + position * 50 / goal) + '%' }}
         transition={still ? { duration: 0 } : { type: 'spring', stiffness: 210, damping: 21 }}>
         {players.map((p, i) => <span key={i} className={'tug-beam tug-p' + i}
-          style={{ height: 3 + p.typed * 2, opacity: .55 + p.typed * .12 }}/>)}
+          style={{ height: 11 + p.typed * 3 }}/>)}
         <div className="tug-orb"/>
       </motion.div>
     </div>
@@ -70,6 +72,7 @@ export function Online({ link, onExit }: { link: Link, onExit: () => void }) {
   }, [playing, act, game.language])
 
   return <div lang="tr" style={theme('tug-of-type')} className={field ? 'tug-root tug-online' : 'lobby'}>
+    {field && <Stage game="tug-of-type" playing/>}
     {!field ? <main className="page">
       <h1 className="title">Tug-of-Type</h1>
       <p className="hint">{link.names.join(' · ')}<br/>Kendi kelimeni yaz, küreyi rakibe it. Üç hatasız kelimeden sonra itişin ikiye katlanır.</p>
@@ -99,6 +102,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
   const [best, setBest] = useState<3 | 5>(3)
   const [serial, setSerial] = useState(0)
   const [round, setRound] = useState<Round | null>(null)
+  const [host] = useState(() => ({ random: seeded(Date.now()) }))
   const current = useRef<Round | null>(null)
   const [scores, setScores] = useState([0, 0])
   const [totals, setTotals] = useState({ words: [0, 0], time: 0 })
@@ -114,11 +118,37 @@ export default function Game({ onExit }: { onExit: () => void }) {
       setScores([0, 0])
       setTotals({ words: [0, 0], time: 0 })
     }
-    current.current = newRound(pick(language, 0, 0, Math.random()), pick(language, 1, 0, Math.random()))
+    current.current = newRound(pick(language, 0, 0, host.random()), pick(language, 1, 0, host.random()))
     clock.current = { since: performance.now(), elapsed: 0, paused: false }
     setRound(current.current)
     setSerial(n => n + 1)
   }
+
+  const typeLetter = useCallback((value: string) => {
+    const previous = current.current
+    if (!previous || previous.winner !== null) return
+    const input = owner(value, language)
+    if (!input) return
+    const c = clock.current
+    if (c.paused) return
+    const { side, letter } = input
+    const p = previous.players[side]
+    const next = press(previous, side, letter, pick(language, side, p.completed + 1, host.random(), p.word))
+    current.current = next
+    setRound(next)
+    const after = next.players[side]
+    const error = after.errors !== p.errors
+    vibrate(error ? 'error' : 'hit')
+    if (next.winner === null) {
+      sound(error ? 'error' : after.completed > p.completed ? 'score' : 'hit')
+      return
+    }
+    sound('record')
+    const elapsed = c.elapsed + performance.now() - c.since
+    setScores(old => old.map((n, i) => n + Number(side === i)))
+    setTotals(old => ({ time: old.time + elapsed,
+      words: old.words.map((n, i) => n + next.players[i].completed) }))
+  }, [host, language])
 
   const pause = useCallback((paused: boolean) => {
     const c = clock.current
@@ -131,34 +161,11 @@ export default function Game({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
-      const previous = current.current
-      if (!previous || previous.winner !== null) return
-      const input = owner(e.key, language)
-      if (!input) return
-      e.preventDefault()
-      const c = clock.current
-      if (c.paused) return
-      const { side, letter } = input
-      const p = previous.players[side]
-      const next = press(previous, side, letter, pick(language, side, p.completed + 1, Math.random(), p.word))
-      current.current = next
-      setRound(next)
-      const after = next.players[side]
-      const error = after.errors !== p.errors
-      vibrate(error ? 'error' : 'hit')
-      if (next.winner === null) {
-        sound(error ? 'error' : after.completed > p.completed ? 'score' : 'hit')
-        return
-      }
-      sound('record')
-      const elapsed = c.elapsed + performance.now() - c.since
-      setScores(old => old.map((n, i) => n + Number(side === i)))
-      setTotals(old => ({ time: old.time + elapsed,
-        words: old.words.map((n, i) => n + next.players[i].completed) }))
+      if (current.current?.winner === null && owner(e.key, language)) { e.preventDefault(); typeLetter(e.key) }
     }
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
-  }, [language])
+  }, [language, typeLetter])
 
   const stats = {
     '1. oyuncu': scores[0], '2. oyuncu': scores[1],
@@ -167,7 +174,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
   }
   if (!round) return <GameMenu game="tug-of-type" onStart={() => start(true)} onExit={onExit}>
     <Options language={language} best={best} setLanguage={setLanguage} setBest={setBest}/>
-    <p className="tug-notice"><Keyboard size={20}/> Aynı cihazda oynamak için fiziksel klavye gerekir.</p>
+    <p className="tug-notice"><Keyboard size={20}/> Kendi tarafındaki tuşlarla kelimeyi yaz.</p>
     <div className="tug-pair">{keys.map((rows, i) =>
       <section className={'tug-p' + i} key={i}>
         <b>{i + 1}. oyuncu</b>
@@ -178,12 +185,20 @@ export default function Game({ onExit }: { onExit: () => void }) {
   </GameMenu>
 
   return <div lang="tr" className="tug-root" style={theme('tug-of-type')}>
+    <Stage game="tug-of-type" playing/>
     <div className="tug-hud">
       <span className="tug-p0">1. OYUNCU <b>{scores[0]}</b></span>
       <small>{scores[0] + scores[1] + Number(playing)}. TUR</small>
       <span className="tug-p1"><b>{scores[1]}</b> 2. OYUNCU</span>
     </div>
     <Arena key={"arena-" + serial} round={round} still={reducedMotion}/>
+    {playing && <div className="tug-keys">
+      {keys.map((group, side) => <div key={side} className={'tug-p' + side}>
+        {[...group.replaceAll(' ', '')].filter(k => language === 'tr' || /[a-z]/.test(k)).map(k =>
+          <button key={k} onPointerDown={e => { if (!e.button) typeLetter(k) }}
+            onClick={e => { if (!e.detail) typeLetter(k) }}>{k.toLocaleUpperCase(language)}</button>)}
+      </div>)}
+    </div>}
     {playing && <PauseControl letterKey={false} key={"pause-" + serial} onPause={pause} onRestart={() => start(true)} onExit={onExit}/>}
     {winner != null && (over ?
       <VersusResult winner={winner + 1 + '. oyuncu kazandı'} stats={stats} onRestart={() => start(true)} onExit={onExit}/> :

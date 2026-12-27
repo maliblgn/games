@@ -12,3 +12,8 @@
 .ns-hud > :last-child { color:var(--p2); }
 .ns-hud span b { display:inline-block; font-size:34px; margin-left:10px; }
 .ns-root .salon-pause { left:calc(50% - 24px); }
+
+.ns-root { isolation:isolate; }
+.ns-root > .stage { z-index:-1; }
+.ns-hud > * { background:#fffdf6; box-shadow:0 5px 0 -1px rgb(0 0 0 / .16),0 10px 14px rgb(0 0 0 / .14); border-radius:8px; padding:0 14px; min-height:48px; display:flex; align-items:center; }
+.ns-stage .arena-online { background:transparent; }

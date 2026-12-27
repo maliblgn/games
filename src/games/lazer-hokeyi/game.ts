@@ -1,3 +1,5 @@
+import { createLoop } from '../../shared/loop'
+import { seeded } from '../../shared/seed'
 import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
 import { height, initial, step, tick, width, type Event, type Options } from './rules'
@@ -5,25 +7,25 @@ import { renderer } from './render'
 
 export type Result = { winner: number, score: string, peak: number }
 
-export function play(canvas: HTMLCanvasElement, options: Options, finish: (result: Result) => void) {
+export function play(canvas: HTMLCanvasElement, options: Options, finish: (result: Result) => void, score: (points: number[]) => void) {
   const ctx = canvas.getContext('2d')!
   const draw = renderer(ctx)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const keys = new Set<string>()
   const touches = new Map<number, { side: number, y: number }>()
-  let state = initial(Math.random())
-  let last = 0, elapsed = 0, frame = 0
-  let paused = true
+  const host = { random: seeded(Date.now()) }
+  let state = initial(host.random())
+  let elapsed = 0
 
   function keyboard(e: KeyboardEvent) {
-    if (paused || !['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown'].includes(e.code)) return
+    if (loop.paused || !['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown'].includes(e.code)) return
     e.preventDefault()
     if (e.type === 'keyup') keys.delete(e.code)
     else if (!e.repeat) keys.add(e.code)
   }
 
   function pointer(e: PointerEvent) {
-    if (paused) return
+    if (loop.paused) return
     const box = canvas.getBoundingClientRect()
     const y = (e.clientY - box.top) * height / box.height
     if (e.type === 'pointerdown') {
@@ -44,9 +46,8 @@ export function play(canvas: HTMLCanvasElement, options: Options, finish: (resul
     touches.clear()
   }
 
-  function update(now: number) {
-    const dt = last ? Math.min(.05, (now - last) / 1000) : 0
-    last = now
+  function update(c: CanvasRenderingContext2D, dt: number) {
+    c.scale(canvas.clientWidth / width, canvas.clientHeight / height)
     elapsed += dt
     const events: Event[] = []
     const targets = state.paddles.map((p, i) => {
@@ -57,13 +58,14 @@ export function play(canvas: HTMLCanvasElement, options: Options, finish: (resul
     })
     for (const touch of touches.values()) targets[touch.side] = touch.y
     while (elapsed >= step) {
-      const next = tick(state, targets, options, Math.random())
+      const next = tick(state, targets, options, host.random())
       state = next.state
       events.push(...next.events)
       elapsed -= step
     }
     for (const e of events) {
       if (e.kind === 'goal') {
+        score(state.paddles.map(p => p.score))
         sound('score')
         vibrate('error')
       } else if (e.kind === 'power') sound('record')
@@ -74,39 +76,27 @@ export function play(canvas: HTMLCanvasElement, options: Options, finish: (resul
     }
     draw(state, events, dt, getSettings().reducedMotion || motion.matches)
     if (state.winner !== null && !state.wait) {
+      loop.setPaused(true)
       sound('end')
       finish({ winner: state.winner, score: state.paddles.map(p => p.score).join(' – '), peak: Math.round(state.peak) })
       return
     }
-    frame = requestAnimationFrame(update)
   }
 
-  function setPaused(value: boolean) {
-    if (value === paused) return
-    paused = value
-    reset()
-    cancelAnimationFrame(frame)
-    last = elapsed = 0
-    if (!paused) frame = requestAnimationFrame(update)
+  const loop = createLoop(canvas, { frame: update, resize() {} })
+  for (const name of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+    loop.on(canvas, name, pointer)
   }
-
-  canvas.width = width * 2
-  canvas.height = height * 2
-  ctx.scale(2, 2)
-  const pointers = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'] as const
-  for (const name of pointers) canvas.addEventListener(name, pointer)
-  window.addEventListener('keydown', keyboard)
-  window.addEventListener('keyup', keyboard)
-  window.addEventListener('blur', reset)
-  setPaused(false)
+  loop.on(window, 'keydown', keyboard)
+  loop.on(window, 'keyup', keyboard)
+  loop.on(window, 'blur', reset)
+  loop.setPaused(false)
   return {
-    setPaused,
-    stop() {
-      setPaused(true)
-      for (const name of pointers) canvas.removeEventListener(name, pointer)
-      window.removeEventListener('keydown', keyboard)
-      window.removeEventListener('keyup', keyboard)
-      window.removeEventListener('blur', reset)
+    setPaused(value: boolean) {
+      reset()
+      elapsed = 0
+      loop.setPaused(value)
     },
+    stop: loop.stop,
   }
 }
