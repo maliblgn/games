@@ -124,6 +124,13 @@ function App() {
 }
 
 // Offline play. Skipped in development, where a cached page would hide changes.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })
+// The download of every game waits until the page has loaded and has nothing else to do.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) window.addEventListener('load', () => {
+  navigator.serviceWorker.register('/sw.js').catch(() => {})
+  const quiet = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run))
+  void navigator.serviceWorker.ready.then(({ active }) => setTimeout(() => quiet(() => active?.postMessage({
+    type: 'refresh', seen: performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname),
+  })), 3000))
+})
 if (!location.hash) history.replaceState(null, '', '#/')
 createRoot(document.getElementById('root')!).render(<Boundary><AuthGate><App/><GainNote/></AuthGate></Boundary>)
