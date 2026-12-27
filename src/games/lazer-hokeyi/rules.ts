@@ -1,5 +1,5 @@
 export const width = 960, height = 540, radius = 12, face = 60
-export const step = 1 / 120, maxSpeed = 1350
+export const step = 1 / 120, maxSpeed = 1350, reach = 590
 const initialSpeed = 480
 export type Side = 0 | 1
 export type Mode = 'İki kişi' | 'Kolay' | 'Orta' | 'Zor'
@@ -66,7 +66,7 @@ export function tick(previous: Match, targets: number[], options: Options, rando
     const old = p.y
     const auto = i === 1 && bot
     const target = auto ? state.target : targets[i]
-    p.y += clamp(target - p.y, (auto ? auto.speed : 590) * step)
+    p.y += clamp(target - p.y, (auto ? auto.speed : reach) * step)
     p.y = Math.max(size, Math.min(height - size, p.y))
     return (p.y - old) / step
   })
