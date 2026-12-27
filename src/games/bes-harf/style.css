@@ -34,7 +34,8 @@
 }
 .word-grid [data-active='false'] b:empty {
   background: #4d4226 !important;
-  border-radius: 12%;
+  border: 3px solid var(--main);
+  border-radius: 16%;
 }
 .word-sheet p {
   background: var(--sheet);

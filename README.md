@@ -1,4 +1,4 @@
-# Oyun OynaMali
+# OynaMali
 
 Tarayıcıda oynanan 26 oyun: 18'i tek kişilik, 8'i iki kişilik. Yayın adresi https://games.muhammedalibilgin.com
 

@@ -1,4 +1,4 @@
-# Oyun OynaMali tasarım kuralları
+# OynaMali tasarım kuralları
 
 Site bir kâğıt tiyatrosudur. Her oyun, üst üste dizilmiş kesik kâğıtlardan kurulu bir sahnedir ve sahnenin bir lambası vardır. İmleç lambayı taşır; yakın kâğıtlar uzaktakilerden çok kayar, gölgeler lambadan uzağa düşer.
 

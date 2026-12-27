@@ -9,7 +9,7 @@ import './stage.css'
 const board = { viewBox: '0 0 1600 1000', preserveAspectRatio: 'xMidYMid slice' } as const
 
 function Cut({ sheet }: { sheet: Sheet }) {
-  return <g className={sheet.move && 'move-' + sheet.move} style={sheet.origin ? { transformOrigin: sheet.origin } : undefined}>
+  return <g>
     {sheet.d && <path d={sheet.d} fill={sheet.color} fillRule="evenodd"/>}
     {sheet.art}
   </g>
@@ -32,7 +32,8 @@ function Curtain({ fill }: { fill: string }) {
 }
 
 // The full stage: every sheet is its own layer with a separate, pre-blurred shadow.
-// Light and depth only move transforms, so nothing is repainted while it plays.
+// Light and depth write transforms straight onto those layers. The blur sits inside the
+// moving layer, so it is drawn once and then only carried around.
 export const Stage = memo(function Stage({ game, act = 1, playing = false, curtain = false, className = '' }: {
   game: GameId, act?: number, playing?: boolean, curtain?: boolean, className?: string
 }) {
@@ -42,7 +43,21 @@ export const Stage = memo(function Stage({ game, act = 1, playing = false, curta
 
   useEffect(() => {
     const el = host.current!
-    if (reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const layers = [...el.querySelectorAll<HTMLElement>('.sheet')].map(sheet => ({
+      z: Number(sheet.dataset.z), sheet, shadow: sheet.querySelector<HTMLElement>('.sheet-shadow'),
+    }))
+    const light = el.querySelector<HTMLElement>('.stage-lamp')!, side = el.querySelector<SVGElement>('.curtain-side')
+    const by = (dx: number, dy: number) => `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0)`
+    function place(lx: number, ly: number) {
+      for (const { z, sheet, shadow } of layers) {
+        sheet.style.transform = by(lx * z * -34, ly * z * -20)
+        if (shadow) shadow.style.transform = by(-lx * (6 + z * 30), 8 + z * 16 - ly * (4 + z * 16))
+      }
+      light.style.transform = by(lx * innerWidth * .2, ly * innerHeight * .12)
+      if (side) side.style.transform = by(lx * -12, 0)
+    }
+    place(lamp.x, lamp.y)
+    let px = 9, py = 9
     let x = lamp.x, y = lamp.y, tx = 0, ty = 0, touched = -Infinity, frame = 0
     function move(event: PointerEvent) {
       tx = event.clientX / innerWidth * 2 - 1
@@ -59,17 +74,26 @@ export const Stage = memo(function Stage({ game, act = 1, playing = false, curta
       y += (ty - y) * .055
       lamp.x = x
       lamp.y = y
-      el.style.setProperty('--lx', x.toFixed(4))
-      el.style.setProperty('--ly', y.toFixed(4))
       frame = requestAnimationFrame(loop)
+      if (Math.abs(x - px) + Math.abs(y - py) < .002) return
+      place(px = x, py = y)
     }
+    if (reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     window.addEventListener('pointermove', move, { passive: true })
     frame = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', move)
     }
-  }, [reducedMotion])
+  }, [reducedMotion, game, playing, curtain])
+
+  // The board fills its box by cropping; swings need the same scale to find their pivot.
+  useLayoutEffect(() => {
+    const set = host.current!.querySelector<HTMLElement>('.stage-set')!
+    const watch = new ResizeObserver(([{ contentRect: r }]) => set.style.setProperty('--unit', Math.max(r.width / 1600, r.height / 1000) + 'px'))
+    watch.observe(set)
+    return () => watch.disconnect()
+  }, [game])
 
   // Upright phones: the curtain rises from below, just far enough to carry the text.
   useLayoutEffect(() => {
@@ -85,9 +109,11 @@ export const Stage = memo(function Stage({ game, act = 1, playing = false, curta
 
   return <div ref={host} className={'stage ' + className} style={{ background: ground }} aria-hidden="true" data-still={reducedMotion} data-playing={playing}>
     <div className="stage-set" key={game}>
-      {sheets.map((sheet, i) => <div className="sheet" key={i} data-from={i % 3} style={{ '--z': sheet.z, '--i': i } as CSSProperties}>
-        {i > 0 && <svg className="sheet-shadow" {...board}><Cut sheet={sheet}/></svg>}
-        <svg className="sheet-paper" {...board}><Cut sheet={sheet}/></svg>
+      {sheets.map((sheet, i) => <div className="sheet" key={i} data-from={i % 3} data-z={sheet.z} style={{ '--z': sheet.z, '--i': i } as CSSProperties}>
+        <div className={sheet.move ? 'mover move-' + sheet.move : 'mover'} style={sheet.origin ? pivot(sheet.origin) : undefined}>
+          {i > 0 && <div className="sheet-shadow"><svg {...board}><Cut sheet={sheet}/></svg></div>}
+          <svg className="sheet-paper" {...board}><Cut sheet={sheet}/></svg>
+        </div>
       </div>)}
     </div>
     {curtain && <Curtain key={'c' + game} fill={ground}/>}
@@ -95,6 +121,12 @@ export const Stage = memo(function Stage({ game, act = 1, playing = false, curta
     <div className="stage-grain" style={{ backgroundImage: grain() }}/>
   </div>
 })
+
+// A point on the 1600 by 1000 board, for a layer that is cropped like the board (see --unit).
+function pivot(origin: string) {
+  const [x, y] = origin.split(' ').map(parseFloat)
+  return { transformOrigin: `calc(50% + ${x - 800} * var(--unit)) calc(50% + ${y - 500} * var(--unit))` }
+}
 
 // The same set as one flat picture, for the row of boxes and small placements.
 export const Miniature = memo(function Miniature({ game }: { game: GameId }) {
