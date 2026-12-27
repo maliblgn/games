@@ -1,3 +1,4 @@
+import { catalog } from '../catalog'
 import { sound, vibrate } from '../../shared/feedback'
 import { getSettings } from '../../shared/settings'
 import {
@@ -157,9 +158,9 @@ export function play(canvas: HTMLCanvasElement, finish: (result: Result) => void
     if (stats.lives !== result.stats.lives) {
       sound('error')
       vibrate('error')
-      burst(player, '#ff547e')
+      burst(player, catalog.balyoz.counter)
     }
-    for (const e of result.killed) burst(e, e.heavy ? '#ffbf47' : '#49ffed')
+    for (const e of result.killed) burst(e, e.heavy ? catalog.balyoz.counter : catalog.balyoz.main)
     stats = result.stats
     enemies = result.survivors
     shake = Math.max(0, shake - step)
