@@ -1,4 +1,5 @@
 import type { Engine, Host } from '../../shared/Solo'
+import { pixelRatio } from '../../shared/quality'
 import { sound, vibrate } from '../../shared/feedback'
 import { createActs } from '../../shared/acts'
 import { circle, drawScraps, moveScraps, paper, slab, tear, type Scrap } from '../../stage/paper'
@@ -20,7 +21,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
   let phase = host.random() * 6, camera = 0, wobble = 0, flash = 0
   let drop: { x: number, y: number, vy: number } | null = null
   let falling: Falling[] = [], scraps: Scrap[] = []
-  let w = 0, h = 0, view = 1, frame = 0, last = 0, paused = true, over = false
+  let w = 0, h = 0, ratio = 0, view = 1, frame = 0, last = 0, paused = true, over = false
   let note = ''
   const window4 = slab(1, 1, .18), knot = circle(9)
   const shapes = new Map<number, Path2D>()
@@ -32,7 +33,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
   }
 
   function resize() {
-    const ratio = Math.min(devicePixelRatio, 2)
+    ratio = pixelRatio()
     w = canvas.clientWidth
     h = canvas.clientHeight
     canvas.width = w * ratio
@@ -197,6 +198,7 @@ export function play(canvas: HTMLCanvasElement, host: Host): Engine {
     const dt = last ? Math.min((now - last) / 1000, .04) : 0
     last = now
     update(dt)
+    if (ratio !== pixelRatio()) resize()
     draw(now / 1000)
     host.hud({ score, lives, note })
     if (!over) frame = requestAnimationFrame(loop)

@@ -8,6 +8,8 @@ import { isOnline } from './online/rooms'
 import { GainNote } from './salon/GainNote'
 import { listenRuns, openDaily, setOwner } from './salon/salon'
 import { loadScene } from './stage/scenes'
+import { tellSpeed } from './shared/perf'
+import { getQuality } from './shared/quality'
 import { getSettings } from './shared/settings'
 import { brand } from './shared/Brand'
 import './style.css'
@@ -105,6 +107,8 @@ function App() {
   const id = game && isOnline(game) ? game : isGame(path) ? path : null
   // Set while rendering: the game reads its seed as soon as it starts.
   const onProgramme = openDaily(daily && isGame(daily) ? daily : null)
+  const place = id ?? (path === '' ? 'ana' : null)
+  useEffect(() => place ? tellSpeed(place, getQuality) : undefined, [place])
   const name = id ? info(id).name : member ?? { skorlar: 'Skor tabloları', program: 'Günün Programı', giris: 'Giriş', gorusler: 'Oyuncu görüşleri' }[path] ?? ''
   useEffect(() => { document.title = name ? name + ' · ' + brand : brand }, [name])
 

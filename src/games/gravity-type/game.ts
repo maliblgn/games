@@ -11,7 +11,8 @@ export function play(canvas: HTMLCanvasElement, host: Host, lang: Language) {
   const w = createWorld(host.random, lang),
     draw = painter()
   let scraps: Scrap[] = [],
-    pulse = 0
+    pulse = 0,
+    height = 0
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const calm = () => motion.matches || getSettings().reducedMotion
   function burst(x: number, y: number, fill: string) {
@@ -28,6 +29,7 @@ export function play(canvas: HTMLCanvasElement, host: Host, lang: Language) {
   const loop = createLoop(canvas, {
     resize() {
       scraps = []
+      height = canvas.clientHeight
     },
     frame(c, dt) {
       const act = w.acts.act
@@ -64,7 +66,7 @@ export function play(canvas: HTMLCanvasElement, host: Host, lang: Language) {
     press(e.key)
   })
   const observer = new ResizeObserver(() => {
-    if (canvas.clientHeight !== Math.round(canvas.height / Math.min(devicePixelRatio, 2)))
+    if (canvas.clientHeight !== height)
       window.dispatchEvent(new Event('resize'))
   })
   observer.observe(canvas)

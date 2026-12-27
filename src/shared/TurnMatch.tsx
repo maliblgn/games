@@ -3,6 +3,7 @@ import { ArrowLeft, Circle, X } from 'lucide-react'
 import { info, theme, type GameId } from '../games/catalog'
 import type { Link } from '../online/rooms'
 import { merge, isStale, type Turns } from '../online/turns'
+import { lamp } from '../stage/lamp'
 import { Stage } from '../stage/Stage'
 import { circle, drawScraps, moveScraps, paper, tear, type Scrap } from '../stage/paper'
 import { Choice, GameMenu } from './GameMenu'
@@ -224,10 +225,13 @@ function Match({ config, level, link, onExit, restart }: Props & { config: Confi
     const el = canvas.current!, board = config.board()
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let size = 600, focus = -1, progress = 1
-    let last: Position | undefined, legal: number[] = [], scraps: Scrap[] = []
+    let last: Position | undefined, legal: number[] = [], scraps: Scrap[] = [], drawn = ''
     const active = () => !engine.paused && match.state.result === null &&
       (link ? match.state.turn === link.side : !level || match.state.turn === 0)
+    // What the picture depends on between moves. The lamp counts in steps too small to see in a shadow.
+    const view = (): string => [active(), focus, Math.round(lamp.x * 50), Math.round(lamp.y * 50)].join()
     const engine = loop.current = createLoop(el, {
+      idle: (): boolean => last === match.state && progress === 1 && !scraps.length && drawn === view(),
       resize(w) { size = w },
       frame(c, dt) {
         const s = match.state
@@ -251,6 +255,7 @@ function Match({ config, level, link, onExit, restart }: Props & { config: Confi
         board.draw(c, s, legal, active() ? focus : -1, progress)
         scraps = still ? [] : moveScraps(scraps, dt)
         drawScraps(c, scraps)
+        drawn = view()
       },
     })
     const hit = (e: PointerEvent) => {
