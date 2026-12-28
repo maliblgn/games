@@ -1,0 +1,11 @@
+/* A slip of paper pinned under the header. It lies over the scene, so the page never moves for it. */
+.strip { display:flex; align-items:flex-start; gap:4px; padding:10px 4px 10px 16px; border-radius:6px; color:#15191e; background:#fffdf6; box-shadow:0 6px 14px rgb(0 0 0 / .24); font-size:15px; font-weight:600; line-height:1.35; animation:strip-in .4s cubic-bezier(.16,.9,.24,1); }
+.strip > div { flex:1; min-width:0; }
+.strip p { overflow-wrap:anywhere; }
+.strip > div button { min-height:44px; margin-bottom:-8px; font-weight:750; text-decoration:underline; text-underline-offset:3px; }
+.strip > button { flex:none; display:grid; place-items:center; width:44px; height:44px; margin-block:-6px; }
+.hub > .strip { z-index:2; grid-area:2/1; align-self:start; justify-self:end; width:min(400px,42vw); margin:14px max(28px,env(safe-area-inset-right)) 0 0; rotate:.7deg; }
+.hub[data-wide=true] > .strip { display:none; }
+@keyframes strip-in { from { opacity:0; transform:translateY(-14px); } }
+@media (max-width:760px) and (orientation:portrait) { .hub > .strip { width:auto; justify-self:stretch; margin:10px 14px 0; rotate:none; } }
+@media (prefers-reduced-motion:reduce) { .strip { animation:none; } }
