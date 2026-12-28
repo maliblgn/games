@@ -10,7 +10,9 @@ import { readRecord, resetRecords, type RecordKey } from '../shared/records'
 import { updateSettings, useSettings } from '../shared/settings'
 import { Brand } from '../shared/Brand'
 import { AccountMenu } from '../online/AccountMenu'
+import { useAccount } from '../online/AuthGate'
 import { isOnline } from '../online/rooms'
+import { Notices } from './Notices'
 import './hub.css'
 
 type Filter = 'hepsi' | Genre | 'iki'
@@ -38,6 +40,7 @@ function record(id: GameId) {
 
 export function Hub() {
   const settings = useSettings()
+  const { username } = useAccount()
   const [filter, setFilter] = useState<Filter>(() => saved('salon:filter', v => filters.some(([id]) => id === v), 'hepsi'))
   const shown = useMemo(() => ids.filter(id => fits(id, filter)), [filter])
   const [picked, setPicked] = useState<GameId>(() => saved('salon:picked', v => ids.includes(v as GameId), lastPlayed(1) ?? 'kule'))
@@ -124,10 +127,11 @@ export function Hub() {
       <nav aria-label="Hesap">
         <a className="btn hub-daily" href="#/program"><CalendarDays size={19}/> <span>Günün Programı</span></a>
         <AccountMenu/>
-        <a className="btn" href="#/skorlar"><Trophy size={19}/> <span>Skorlar</span></a>
+        <a className="btn" href="#/siralama" aria-label="Sıralama"><Trophy size={19}/> <span>Sıralama</span></a>
         <button className="btn" aria-label="Ayarlar" title="Ayarlar" onClick={() => openDialog(dialog.current)}><Settings size={20}/></button>
       </nav>
     </header>
+    <Notices key={username}/>
     <section className="bill" data-curtain aria-live="polite" key={game}>
       <h2 className="title">{name}</h2>
       <p>{line}</p>

@@ -2,11 +2,13 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { ArrowLeft, Play } from 'lucide-react'
 import { info, markPlayed, theme, type GameId } from '../games/catalog'
 import { Stage } from '../stage/Stage'
+import { TopThree } from './TopThree'
 import './menu.css'
 
 // The opening screen of every game. Options go in as children; Enter starts, Esc leaves.
-export function GameMenu({ game, record, children, startLabel = 'Başla', onStart, onExit }: {
-  game: GameId, record?: ReactNode, children?: ReactNode, startLabel?: string, onStart: () => void, onExit: () => void
+export function GameMenu({ game, board = game, record, children, startLabel = 'Başla', onStart, onExit }: {
+  // The table on the server, when the game keeps more than one.
+  game: GameId, board?: string, record?: ReactNode, children?: ReactNode, startLabel?: string, onStart: () => void, onExit: () => void
 }) {
   const { name, how, controls } = info(game)
   const start = useRef(onStart)
@@ -45,6 +47,7 @@ export function GameMenu({ game, record, children, startLabel = 'Başla', onStar
       </dl>
       {children && <div className="menu-options">{children}</div>}
       <button className="btn btn-main menu-start" onClick={() => start.current()}><Play size={20} fill="currentColor"/> {startLabel}</button>
+      <TopThree game={board}/>
     </section>
   </main>
 }

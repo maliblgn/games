@@ -1,4 +1,4 @@
-import { createContext, type FormEvent, type ReactNode, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, type FormEvent, type ReactNode, type Ref, useContext, useEffect, useRef, useState } from 'react'
 import { type Profile, login, logout, register, validate } from './account'
 import { Eye, EyeOff } from 'lucide-react'
 import { theme } from '../games/catalog'
@@ -17,23 +17,31 @@ export function useMember() {
   return { profile: profile!, setProfile }
 }
 
-export function Privacy() {
-  return <details className="privacy">
+export function Privacy({ open = false, ref }: { open?: boolean, ref?: Ref<HTMLDetailsElement> }) {
+  return <details className="privacy" open={open} ref={ref}>
     <summary>Hangi bilgiler saklanır?</summary>
-    <p>Kullanıcı adın, avatarın, şifrenin geri çevrilemez özeti, skorların ve maç sonuçların Frankfurt'taki
-      sunucuda saklanır; biletlerin, başarımların, günlük sonuçların ve takip ettiklerin de öyle. Diğer oyuncular kullanıcı adını,
-      avatarını, çerçeveni, skorlarını, bilet sayını, seviyeni, serini, başarımlarını, hangi oyunu kaç tur oynadığını, ulaştığın perdeyi ve toplam
-      galibiyet ile yenilgini görebilir. Kimi takip ettiğini ve kiminle maç yaptığını yalnız sen görürsün. E-posta istenmez.
-      Oyunları dengelemek için biten her turun yalnız oyunu, süresi ve ulaştığı perde sayılır; bu sayım kimseyle ilişkilendirilmez.
-      Siteyi hızlandırmak için açılış süresi, kare hızı ve görüntü kalitesi de gün ve oyun başına sayılır; hesabın, cihazın ve IP adresin yazılmaz.
-      Kodla kurulan arkadaş odasında iki cihaz doğrudan bağlanır: IP adresleriniz birbirinize ve bağlantıyı kurmaya yardım eden
-      Cloudflare sunucusuna (stun.cloudflare.com) görünebilir. Hızlı eşleşmede bu yapılmaz, oyun yalnız sunucudan geçer.
-      Kayıt sırasında kötüye kullanımı sınırlamak için IP adresinin özeti geçici olarak tutulur ve sonraki kayıtlarda silinir.
-      Giriş yaptığında oturum altyapısı (Supabase) güvenlik için IP adresini ve tarayıcı bilgini oturum kaydında tutar. Maçların ve en iyi
-      skorların tarihleriyle birlikte saklanır; diğer skorların 35 gün, kapanan odalar 7 gün sonra silinir.
-      Oyun sonunda bıraktığın görüş; gün, oyun, beğeni, perde, cihaz türü ve üye olup olmadığınla saklanır. Adın, hesabın ve saatin
-      eklenmez; bu yüzden sonradan bulunup silinemez.
-      Hesabını menüden sildiğinde bıraktığın görüşler dışında hepsi silinir; rakibinin maç geçmişinde yalnız adsız bir sonuç kalır.</p>
+    <div>
+      <p>Site yöneticisi hesabının ne zaman açıldığını, siteye girişini, açtığın oyunları, turlarını, odalarını, maçlarını ve başarımlarını
+        saatiyle görebilir; o sırada sitede olup olmadığını ve hangi sayfada ya da oyunda olduğunu da görür. Bu hareketler 90 gün saklanır,
+        hesabını silersen hemen silinir. Telefonda mı bilgisayarda mı olduğun yazılır; IP adresin ve konumun yazılmaz.
+        Yönetici şifreni göremez, yalnız sana yenisini verebilir.</p>
+      <p>Kullanıcı adın, avatarın, şifrenin geri çevrilemez özeti, skorların ve maç sonuçların Frankfurt'taki
+        sunucuda saklanır; biletlerin, başarımların, günlük sonuçların ve takip ettiklerin de öyle. E-posta istenmez.</p>
+      <p>Diğer oyuncular kullanıcı adını, avatarını, çerçeveni, rozetlerini, skorlarını, genel puanını, sıralamadaki yerini, bilet sayını,
+        seviyeni, serini, başarımlarını, hangi oyunu kaç tur oynadığını, ulaştığın perdeyi ve toplam galibiyet ile yenilgini görebilir.
+        Kimi takip ettiğini onlar göremez.</p>
+      <p>Oyunları dengelemek için biten her turun oyunu, süresi ve ulaştığı perde ayrıca toplu olarak sayılır.
+        Siteyi hızlandırmak için açılış süresi, kare hızı ve görüntü kalitesi de gün ve oyun başına sayılır; bu iki sayıma hesabın, cihazın ve IP adresin yazılmaz.</p>
+      <p>Oyun sonunda bıraktığın görüş; gün, oyun, beğeni ve üye olup olmadığınla saklanır. Adın, hesabın ve saatin
+        eklenmez; bu yüzden sonradan bulunup silinemez. Yöneticiye gün yerine hafta gösterilir. Yine de o oyunu az kişi oynadıysa kimin yazdığı tahmin edilebilir.</p>
+      <p>Kodla kurulan arkadaş odasında iki cihaz doğrudan bağlanır: IP adresleriniz birbirinize ve bağlantıyı kurmaya yardım eden
+        Cloudflare sunucusuna (stun.cloudflare.com) görünebilir. Hızlı eşleşmede bu yapılmaz, oyun yalnız sunucudan geçer.</p>
+      <p>Kayıt sırasında kötüye kullanımı sınırlamak için IP adresinin özeti geçici olarak tutulur ve sonraki kayıtlarda silinir.
+        Giriş yaptığında oturum altyapısı (Supabase) güvenlik için IP adresini ve tarayıcı bilgini oturum kaydında tutar.</p>
+      <p>Maçların ve en iyi skorların tarihleriyle birlikte saklanır; diğer skorların 35 gün, kapanan odalar 7 gün sonra silinir.
+        Hesabını menüden sildiğinde bıraktığın görüşler dışında hepsi silinir; rakibinin maç geçmişinde yalnız adsız bir sonuç kalır.
+        Yönetici hesabında bir işlem yaptıysa, o işlemin kaydı kullanıcı adınla birlikte bir yıl tutulur.</p>
+    </div>
   </details>
 }
 
@@ -57,6 +65,7 @@ export function SignIn() {
   const [busy, setBusy] = useState(false)
   const [server, setServer] = useState<Reach>('ok')
   const [attempt, setAttempt] = useState(0)
+  const privacy = useRef<HTMLDetailsElement>(null)
 
   // The form does not wait for this; it only tells a visitor early that signing in cannot work.
   useEffect(() => {
@@ -111,9 +120,14 @@ export function SignIn() {
         <button type="button" aria-label="Şifreyi göster" aria-pressed={shown} onMouseDown={e => e.preventDefault()} onClick={() => setShown(!shown)}>{shown ? <EyeOff size={20}/> : <Eye size={20}/>}</button>
       </span></div>
       {creating && <p className="hint">E-posta istemiyoruz; şifreni unutursan hesap kurtarılamaz.</p>}
+      {creating && <p className="hint">Site yöneticisi sitedeki hareketlerini saatiyle görebilir. <button type="button" onClick={() => {
+        privacy.current!.open = true
+        privacy.current!.scrollIntoView({ block: 'nearest' })
+        privacy.current!.querySelector('summary')!.focus({ preventScroll: true })
+      }}>Ayrıntılar</button></p>}
       <p className="error" role="alert">{error}</p>
       <button className="btn btn-main" disabled={busy}>{busy ? 'Bekle…' : creating ? 'Hesap oluştur' : 'Giriş yap'}</button>
-      <Privacy/>
+      <Privacy ref={privacy}/>
     </form>
   </main>
 }

@@ -19,6 +19,14 @@ export function db<T>(run: (supabase: SupabaseClient) => PromiseLike<T>) {
   return getSupabase().then(run, (error: unknown) => ({ data: null, error: { message: String(error) } }))
 }
 
+// Why a request failed. 'missing': the server does not have the function yet.
+export type Reason = 'missing' | 'denied' | 'failed'
+export function reason(error: { message: string, code?: string } | null): Reason | null {
+  if (!error) return null
+  if (error.code === 'PGRST202' || error.message.includes('Could not find the function')) return 'missing'
+  return error.message.includes('not allowed') ? 'denied' : 'failed'
+}
+
 export type Stored = { id: string, username: string }
 export function storedSession(): Stored | null {
   try {

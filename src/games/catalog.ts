@@ -178,6 +178,14 @@ export const ids = Object.keys(catalog) as GameId[]
 export const isGame = (id: string): id is GameId => Object.hasOwn(catalog, id)
 export const info = (id: GameId): Entry => catalog[id]
 
+// Glitch Matrix keeps a table for each of its two modes; everything else is known by its own name.
+export function gameName(key: string) {
+  if (key === 'glitch-matrix-classic') return 'Glitch Matrix (klasik)'
+  if (key === 'glitch-matrix-ordered') return 'Glitch Matrix (sıralı)'
+  return isGame(key) ? info(key).name : key
+}
+export const gameOf = (key: string) => key.replace(/^(glitch-matrix)-.*/, '$1')
+
 export function theme(id: GameId) {
   const { field, on, main, counter } = catalog[id]
   return { '--field': field, '--on': on, '--main': main, '--counter': counter } as CSSProperties
