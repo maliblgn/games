@@ -5,6 +5,7 @@ import { info, isGame, theme, type GameId } from './games/catalog'
 import { Hub } from './hub/Hub'
 import { AuthGate, Members, useAccount } from './online/AuthGate'
 import { isOnline } from './online/rooms'
+import { useSeen } from './online/seen'
 import { GainNote } from './salon/GainNote'
 import { listenRuns, openDaily, setOwner } from './salon/salon'
 import { loadScene } from './stage/scenes'
@@ -51,10 +52,11 @@ const loaders: Record<GameId, () => Promise<{ default: Screen }>> = {
 const screens = Object.fromEntries(Object.entries(loaders).map(([id, load]) => [id,
   lazy(() => Promise.all([load(), loadScene(id as GameId).catch(() => {})]).then(([module]) => module))])) as Record<string, Screen>
 const Lobby = lazy(() => import('./online/Lobby'))
-const Leaderboard = lazy(() => import('./online/Leaderboard'))
+const Ranking = lazy(() => import('./online/RankingPage'))
 const Program = lazy(() => import('./salon/ProgramPage'))
 const ProfilePage = lazy(() => import('./salon/ProfilePage'))
 const NotesPage = lazy(() => import('./salon/NotesPage'))
+const Admin = lazy(() => import('./admin/AdminPage'))
 const exit = () => leave(location.hash.startsWith('#/gunun/') ? '#/program' : '#/')
 
 // A tab left open across a release asks for files that no longer exist. Reload once for the new ones.
@@ -82,9 +84,9 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-// Whoever sees this is signed in: nothing left to do on the sign-in page.
-function Home() {
-  useEffect(() => leave('#/'), [])
+// An address with nothing of its own left to show.
+function Move({ to }: { to: string }) {
+  useEffect(() => leave(to), [to])
   return null
 }
 
@@ -111,6 +113,9 @@ function App() {
   const [, game, code] = route.match(/^#\/oda\/([a-z-]+)(?:\/([A-Z0-9]{5}))?$/) ?? []
   const [, daily] = route.match(/^#\/gunun\/([a-z-]+)$/) ?? []
   const [, member] = route.match(/^#\/profil\/([a-z0-9_]+)$/) ?? []
+  const [, ranked] = route.match(/^#\/siralama(?:\/([a-z-]+))?$/) ?? []
+  const ranking = /^#\/siralama(\/|$)/.test(route)
+  const admin = /^#\/yonetim(\/|$)/.test(route)
   const { username } = useAccount()
   setOwner(username)
   useEffect(() => listenRuns(), [])
@@ -120,17 +125,20 @@ function App() {
   const onProgramme = openDaily(daily && isGame(daily) ? daily : null)
   const place = id ?? (path === '' ? 'ana' : null)
   useEffect(() => place ? tellSpeed(place, getQuality) : undefined, [place])
-  const name = id ? info(id).name : member ?? { skorlar: 'Skor tabloları', program: 'Günün Programı', giris: 'Giriş', gorusler: 'Oyuncu görüşleri' }[path] ?? ''
+  useSeen(id ?? (ranking ? 'siralama' : admin || path === 'gorusler' ? 'yonetim' : member ? 'profil' : path === 'program' || daily ? 'program' : 'ana'))
+  const name = id ? info(id).name : member ?? { siralama: 'Sıralama', yonetim: 'Yönetim', program: 'Günün Programı', giris: 'Giriş', gorusler: 'Oyuncu görüşleri' }[path.split('/')[0]] ?? ''
   useEffect(() => { document.title = name ? name + ' · ' + brand : brand }, [name])
 
   const loading = <main className="notice" style={id ? { ...theme(id), background: 'var(--field)', color: 'var(--on)' } : undefined}>
     <p role="status">Yükleniyor…</p></main>
   if (game && isOnline(game)) return <Suspense fallback={loading}><Members><Lobby key={game} game={game} code={code}/></Members></Suspense>
-  if (path === 'skorlar') return <Suspense fallback={loading}><Members><Leaderboard/></Members></Suspense>
+  if (path === 'skorlar') return <Move to="#/siralama"/>
+  if (ranking) return <Suspense fallback={loading}><Members><Ranking game={ranked}/></Members></Suspense>
+  if (admin) return <Suspense fallback={loading}><Members><Admin path={path.split('/').slice(1)}/></Members></Suspense>
   if (path === 'program' || (daily && !onProgramme)) return <Suspense fallback={loading}><Program key={username}/></Suspense>
   if (member) return <Suspense fallback={loading}><Members><ProfilePage key={member} username={member}/></Members></Suspense>
   if (path === 'gorusler') return <Suspense fallback={loading}><Members><NotesPage/></Members></Suspense>
-  if (path === 'giris') return <Home/>
+  if (path === 'giris') return <Move to="#/"/>
   if (id) {
     const Game = screens[id]
     return <Suspense fallback={loading}><Game key={route} onExit={exit}/></Suspense>
