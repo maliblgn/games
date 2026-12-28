@@ -21,7 +21,8 @@
 .salon-panel h2 { font-size:clamp(26px,6vw,34px); font-weight:850; font-stretch:112%; line-height:1.08; letter-spacing:-.02em; text-wrap:balance; overflow-wrap:anywhere; }
 .salon-score { font-size:18px; color:var(--muted); }
 .salon-score b { color:var(--ink); font-size:clamp(52px,16vw,76px); font-weight:850; font-stretch:112%; line-height:1; letter-spacing:-.03em; }
-.salon-goal { font-weight:650; }
+/* Two lines are held: the server's answer replaces the goal without moving the buttons. */
+.salon-goal { min-height:42px; font-size:15px; font-weight:650; }
 .salon-panel dl { margin-bottom:8px; }
 .salon-panel dl > div { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:7px 0; border-top:1px solid var(--line); }
 .salon-panel dt { color:var(--muted); }
@@ -30,6 +31,7 @@
   .salon-panel { width:min(100%,560px); grid-template-columns:1fr 1fr; gap:6px 14px; padding:12px 16px; }
   .salon-panel > :is(h2,dl,.salon-score) { grid-column:1/-1; }
   .salon-score b { font-size:36px; }
+  .salon-goal { min-height:0; }
   .salon-panel dl { margin:0; display:grid; grid-template-columns:1fr 1fr; gap:0 18px; }
   .salon-panel dl > div { padding:3px 0; }
 }

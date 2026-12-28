@@ -1,6 +1,8 @@
 import { type ComponentType, type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { Heart } from 'lucide-react'
 import { info, theme, type GameId } from '../games/catalog'
+import { scoreGames } from '../online/scores'
+import { useStanding } from '../salon/salon'
 import { musicAct, playMusic, stopMusic } from '../stage/music'
 import { Stage } from '../stage/Stage'
 import { sound } from './feedback'
@@ -47,6 +49,7 @@ export function Solo({ game, onExit, recordKey = (game + ':record') as RecordKey
   const [paused, setPaused] = useState(false)
   const [revived, setRevived] = useState(0)
   const [result, setResult] = useState<{ record: number, isNew: boolean, stats: Stats } | null>(null)
+  const standing = useStanding()
   const canvas = useRef<HTMLCanvasElement>(null)
   const running = useRef<Engine | null>(null)
   const live = useRef(fresh())
@@ -134,7 +137,7 @@ export function Solo({ game, onExit, recordKey = (game + ':record') as RecordKey
   }, [round])
   useLayoutEffect(() => stopMusic, [])
 
-  if (!round) return <GameMenu game={game} record={readRecord(recordKey)} onStart={start} onExit={onExit}>{options}</GameMenu>
+  if (!round) return <GameMenu game={game} board={scoreGames[recordKey]} record={readRecord(recordKey)} onStart={start} onExit={onExit}>{options}</GameMenu>
 
   const left = best.current - hud.score
   const name = acts[(act - 1) % acts.length]
@@ -162,7 +165,7 @@ export function Solo({ game, onExit, recordKey = (game + ':record') as RecordKey
       setPhase('play')
     }}/>}
     {phase === 'result' && result && <ResultScreen score={hud.score} record={result.record} isNew={result.isNew}
-      stats={{ 'Ulaşılan perde': act + '. ' + name, ...result.stats }} act={act} goal={goal(hud.score, result.record, act)} onRestart={start} onExit={onExit}/>}
+      stats={{ 'Ulaşılan perde': act + '. ' + name, ...result.stats }} act={act} goal={standing || goal(hud.score, result.record, act)} onRestart={start} onExit={onExit}/>}
   </div>
 }
 

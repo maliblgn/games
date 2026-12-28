@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Lock } from 'lucide-react'
-import { info, isGame } from '../games/catalog'
+import { gameName } from '../games/catalog'
 import { Avatar } from '../online/Avatar'
+import { Badges } from '../online/Badges'
 import { db } from '../online/client'
+import { useStaff } from '../online/staff'
 import { leave } from '../shared/back'
 import { all, describe } from './achievements'
 import { frames, ticketsFor } from './salon'
@@ -10,18 +12,17 @@ import './salon.css'
 
 type Data = {
   username: string, avatar: string, is_me: boolean, tickets: number, level: number, frame: string, streak: number, best_streak: number, following: boolean,
+  badges?: string[], points?: number, place?: number | null,
   achievements: string[], records: { game: string, runs: number, act: number, score: number | null }[], wins: number, losses: number,
   matches: { game: string, created_at: string, won: boolean, rival: string | null }[], follows: { username: string, avatar: string }[],
 }
-const gameName = (id: string) => isGame(id) ? info(id).name : id === 'glitch-matrix-classic' ? 'Glitch Matrix (klasik)' : id === 'glitch-matrix-ordered' ? 'Glitch Matrix (sıralı)' : id
 
 export default function ProfilePage({ username }: { username: string }) {
   const [data, setData] = useState<Data | null | undefined>(undefined)
   const [failed, setFailed] = useState(false)
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
-  const [staff, setStaff] = useState(false)
-  useEffect(() => { db(supabase => supabase.rpc('is_staff')).then(({ data }) => setStaff(data === true)) }, [])
+  const staff = useStaff()
 
   useEffect(() => {
     let current = true
@@ -62,11 +63,13 @@ export default function ProfilePage({ username }: { username: string }) {
       <span className="pass-face"><Avatar value={data.avatar} size={64}/></span>
       <div>
         <h1 className="title">{data.username}</h1>
+        {!!data.badges?.length && <div className="pass-badges"><Badges list={data.badges} named/></div>}
         <p>Seviye <b>{data.level}</b>, {data.tickets.toLocaleString('tr')} bilet</p>
         <i className="bar" style={{ '--part': (data.tickets - from) / (to - from) } as React.CSSProperties}/>
         <small>Sonraki seviyeye {(to - data.tickets).toLocaleString('tr')} bilet</small>
       </div>
       <dl>
+        {typeof data.points === 'number' && <div><dt>Genel puan</dt><dd>{data.points.toLocaleString('tr')}{data.place ? `, ${data.place}. sıra` : ''}</dd></div>}
         <div><dt>Seri</dt><dd>{data.streak} gün</dd></div>
         <div><dt>En uzun seri</dt><dd>{data.best_streak} gün</dd></div>
         <div><dt>Maçlar</dt><dd>{data.wins} galibiyet, {data.losses} yenilgi</dd></div>
@@ -74,7 +77,7 @@ export default function ProfilePage({ username }: { username: string }) {
       {!data.is_me && <button className="btn" aria-pressed={data.following} onClick={follow}>{data.following ? 'Takip ediliyor' : 'Takip et'}</button>}
     </section>
     <p role="status">{notice}</p>
-    {data.is_me && staff && <a className="btn" href="#/gorusler">Oyuncu görüşleri</a>}
+    {data.is_me && staff && <a className="btn" href="#/yonetim">Yönetim</a>}
     {data.is_me && <section className="page-block">
       <h2>Çerçeve</h2>
       <div className="frames">{frames.map(([id, label, level]) => <button key={id} aria-pressed={data.frame === id} disabled={data.level < level} onClick={() => wear(id)}>

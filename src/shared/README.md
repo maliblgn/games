@@ -35,6 +35,10 @@ Her tek kişilik oyun `Solo.tsx` kabuğunda çalışır. Menü, sahne, can ve pu
 - `screens.tsx`: iki kişilik oyunlarda `PauseControl` ve `VersusResult`.
 - `ScreenKeyboard.tsx`: Türkçe ekran klavyesi. Harf yazılan oyunda `Solo`'ya `typing` ver.
 
+- `TopThree.tsx`: menüde ve odada ilk üç. `GameMenu` kendisi koyar; birden çok tablosu olan oyun `board` verir.
+- `pulse.ts`: sekme görünürken ve bağlantı varken yinelenen iş. Kendi `setInterval`'ını kurma.
+- `turkish.ts`: özel ada ek (`withSuffix('Kule', 'in')` → Kule'de). Yazıldığı gibi okunmayan yeni oyun adını buradaki listeye ekle.
+
 ## Telefon
 
 - `back.ts`: geri tuşu ve kenar kaydırması. Geri basışını dinleyecek katman `useBack(onBack, armed, active)` kullanır; en son açılan katman ilk cevap verir. Sayfadan çıkarken `location.hash` yazma, `leave('#/')` çağır; geçmiş böyle şişmez. `<dialog>` için `openDialog(dialog)`.

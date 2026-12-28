@@ -125,7 +125,7 @@ export function ResultScreen({ score, record, isNew, stats, onRestart, onExit, r
         {Object.entries({ [recordLabel ?? t.record]: record, ...stats }).map(([label, value]) =>
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      {goal && <p className="salon-goal">{goal}</p>}
+      {goal && <p className="salon-goal" role="status">{goal}</p>}
       <button className="btn btn-main" onClick={onRestart}>{t.again}</button>
       <button className="btn" onClick={onExit}>{t.home}</button>
       <HowWasIt act={act}/>

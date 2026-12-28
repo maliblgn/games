@@ -1,4 +1,5 @@
 import { db, getSupabase } from './client'
+import { read, write } from '../shared/storage'
 
 export type Profile = { id: string, username: string, avatar: string }
 
@@ -8,6 +9,11 @@ const messages: Record<string, string> = {
   taken: 'Bu kullanıcı adı alınmış.',
   rate: 'Çok fazla deneme yapıldı. Bir saat sonra tekrar dene.',
   login: 'Kullanıcı adı veya şifre hatalı.',
+  banned: 'Bu hesap askıya alındı.',
+  same_password: 'Bu zaten şu anki şifren. Başka bir şifre seç.',
+  weak_password: 'Bu şifre çok kolay. Daha uzun ya da daha karışık bir şifre seç.',
+  reauthentication_needed: 'Güvenlik için önce çıkış yapıp yeniden gir, sonra şifreni değiştir.',
+  over_request_rate_limit: 'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.',
 }
 const generic = 'Sunucuya ulaşılamadı. Tekrar dene.'
 
@@ -24,14 +30,30 @@ export async function login(username: string, password: string) {
     email: `${normalize(username)}@users.games.muhammedalibilgin.com`, password,
   }))
   if (!error) return ''
-  return 'code' in error && error.code === 'invalid_credentials' ? messages.login : generic
+  const code = 'code' in error ? error.code : ''
+  return code === 'invalid_credentials' ? messages.login : code === 'user_banned' ? messages.banned : generic
 }
+
+export async function changePassword(password: string) {
+  if (password.length < 8 || password.length > 72) return messages.password
+  const { error } = await db(supabase => supabase.auth.updateUser({ password }))
+  if (!error) return ''
+  return messages['code' in error ? String(error.code) : ''] ?? generic
+}
+
+// Members from before the current privacy text are told about it once on each device.
+const privacyKey = (name: string) => 'salon:privacy-2:' + name
+export const knowsPrivacy = (name: string) => read(privacyKey(name)) === 'yes'
+export const learnPrivacy = (name: string) => { write(privacyKey(name), 'yes') }
 
 export async function register(username: string, password: string) {
   const { error } = await db(supabase => supabase.functions.invoke('register', {
     body: { username: normalize(username), password },
   }))
-  if (!error) return login(username, password)
+  if (!error) {
+    learnPrivacy(normalize(username))
+    return login(username, password)
+  }
   // The function answered and refused; anything else never reached it.
   if (!('name' in error && error.name === 'FunctionsHttpError')) return generic
   const body = await error.context.json().catch(() => null)

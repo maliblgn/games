@@ -96,6 +96,15 @@ export function useBack(onBack: () => void, armed = true, active = true) {
   useEffect(() => active ? back.intercept(() => latest.current(), armed) : undefined, [armed, active])
 }
 
+// Escape leaves the page, unless it is closing a sheet on top of it.
+export function useEscape(to: string) {
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape' && !document.querySelector('dialog[open]')) leave(to) }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [to])
+}
+
 export function openDialog(dialog: HTMLDialogElement | null) {
   if (!dialog || dialog.open) return
   dialog.showModal()
