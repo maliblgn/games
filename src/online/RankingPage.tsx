@@ -14,10 +14,10 @@ import '../salon/salon.css'
 import './ranking.css'
 
 // The server adds the points up; this sentence has to match its formula.
-const howPoints = 'Her oyundaki sıralaman puan kazandırır; genel puan bu puanların toplamıdır.'
+const howPoints = 'Her oyun en çok 1.000 puan verir; rekorun yükseldikçe buna yaklaşırsın. Genel puan bütün oyunların toplamıdır.'
 const kinds = {
   puan: { tab: 'Genel puan', unit: 'puan', how: howPoints },
-  hafta: { tab: 'Haftanın aktifleri', unit: '', how: 'Bu hafta en çok oynayanlar. Haftayı birinci bitiren, sonraki hafta Haftanın Yıldızı rozetini taşır.' },
+  hafta: { tab: 'Haftanın aktifleri', unit: 'bilet', how: 'Bu hafta en çok bilet kazananlar. Haftayı birinci bitiren, sonraki hafta Haftanın Yıldızı rozetini taşır.' },
   duello: { tab: 'Düello', unit: 'galibiyet', how: 'İki cihazlı maçlarda en çok kazananlar.' },
 } as const
 type Kind = keyof typeof kinds

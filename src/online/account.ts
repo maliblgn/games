@@ -34,8 +34,11 @@ export async function login(username: string, password: string) {
   return code === 'invalid_credentials' ? messages.login : code === 'user_banned' ? messages.banned : generic
 }
 
-export async function changePassword(password: string) {
+// Asks for the old one too: a phone left open must not be enough to take an account over.
+export async function changePassword(username: string, current: string, password: string) {
   if (password.length < 8 || password.length > 72) return messages.password
+  const refused = await login(username, current)
+  if (refused) return refused === messages.login ? 'Şu anki şifren hatalı.' : refused
   const { error } = await db(supabase => supabase.auth.updateUser({ password }))
   if (!error) return ''
   return messages['code' in error ? String(error.code) : ''] ?? generic
