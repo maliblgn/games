@@ -128,7 +128,7 @@ export function ResultScreen({ score, record, isNew, stats, onRestart, onExit, r
       {goal && <p className="salon-goal" role="status">{goal}</p>}
       <button className="btn btn-main" onClick={onRestart}>{t.again}</button>
       <button className="btn" onClick={onExit}>{t.home}</button>
-      <HowWasIt act={act}/>
+      <HowWasIt/>
       <InstallNote/>
     </section>
   </div>

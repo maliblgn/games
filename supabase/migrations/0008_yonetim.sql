@@ -1,7 +1,8 @@
 -- The owner's panel: what happens on the site, who is here, suspended accounts, and a table of
 -- overall points. Address, place and device model are never written down.
 
--- Runs and matches wait until the copy below is done, so none is missed or written twice. The
+-- Runs and matches wait until the copy below is done, so none is written twice. One that is already
+-- waiting goes on with the old function and leaves no line, so this belongs in a quiet hour. The
 -- order is the one the functions use themselves, which keeps this file out of a deadlock.
 lock table public.rooms, public.salon, public.scores, public.matches, public.achievements in exclusive mode;
 
@@ -22,6 +23,7 @@ create table public.activity (
 );
 create index activity_user on public.activity (user_id, at);
 create index activity_at on public.activity (at);
+create index activity_rival on public.activity ((detail ->> 'rival')) where detail ? 'rival';
 
 create table public.presence (
   user_id uuid primary key references public.profiles (id) on delete cascade,
@@ -101,14 +103,20 @@ $$;
 
 -- Activity -----------------------------------------------------------------------------------
 
--- Past the daily limit a line is dropped in silence: a game must never fail because of its record.
+-- A game must never fail because of its record: past the daily limit, or on any error, the line is
+-- dropped. Moving between pages has a smaller share, so it cannot push out the runs of the same day.
 create function public.log_activity(p_user uuid, p_kind text, p_game text, p_value integer, p_detail jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if p_user is null or (select count(*) from (select 1 from public.activity
       where user_id = p_user and at >= public.salon_today()::timestamp at time zone 'Europe/Istanbul' limit 500) x) >= 500 then return; end if;
-  insert into public.activity (user_id, kind, game, value, detail, touch)
-  values (p_user, p_kind, p_game, p_value, p_detail, (select touch from public.presence where user_id = p_user));
+  if p_kind in ('giris', 'oyun') and (select count(*) from public.activity where user_id = p_user and kind in ('giris', 'oyun')
+      and at >= public.salon_today()::timestamp at time zone 'Europe/Istanbul') >= 200 then return; end if;
+  begin
+    insert into public.activity (user_id, kind, game, value, detail, touch)
+    values (p_user, p_kind, p_game, p_value, p_detail, (select touch from public.presence where user_id = p_user));
+  exception when others then raise warning 'activity: %', sqlerrm;
+  end;
 end $$;
 
 -- A rival is kept by id and named when read, so a new name or a deleted account is respected.
@@ -128,6 +136,41 @@ end $$;
 create trigger profiles_note after insert on public.profiles for each row execute function public.note_row();
 create trigger achievements_note after insert on public.achievements for each row execute function public.note_row();
 create trigger matches_note after insert on public.matches for each row execute function public.note_row();
+
+create function public.forget_rival() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.activity set detail = detail - 'rival' where detail ? 'rival' and detail ->> 'rival' = old.id::text;
+  return null;
+end $$;
+create trigger profiles_forget after delete on public.profiles for each row execute function public.forget_rival();
+
+-- Act and device are in the lines above as well, with a name and a time: kept on a note, they would
+-- point at its writer. The signature stays for pages that are still open.
+create or replace function public.send_feedback(p_game text, p_mood integer, p_note text, p_act integer, p_touch boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  today date := (now() at time zone 'Europe/Istanbul')::date;
+  is_member boolean := auth.uid() is not null;
+begin
+  if p_mood is null or p_mood not between 1 and 3 then raise exception 'invalid mood'; end if;
+  if length(coalesce(p_note, '')) > 300 then raise exception 'too long'; end if;
+  if p_game is null or not (p_game in ('glitch-matrix', 'tug-of-type', 'neon-sumo', 'lazer-hokeyi', 'quick-draw', 'duvar-duellosu', 'dort-tas', 'kutu-kapmaca', 'cevir')
+    or exists (select 1 from public.game_limits where game = p_game)) then raise exception 'unknown game'; end if;
+  perform pg_advisory_xact_lock(hashtext('feedback:' || is_member));
+  if (select count(*) from public.feedback where day = today and member = is_member) >= 300 then raise exception 'full'; end if;
+  insert into public.feedback (day, game, mood, note, member) values (today, p_game, p_mood, trim(coalesce(p_note, '')), is_member);
+end $$;
+
+-- The week instead of the day, for the same reason.
+create or replace function public.read_feedback(p_done boolean)
+returns table (id uuid, day date, game text, mood smallint, note text, act integer, touch boolean, done boolean)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_staff() then raise exception 'not allowed'; end if;
+  return query select f.id, date_trunc('week', f.day::timestamp)::date, f.game, f.mood, f.note, 1, false, f.done
+    from public.feedback f where f.done = coalesce(p_done, false) order by 2 desc, f.id limit 1000;
+end $$;
 
 -- Ids follow time, because the panel pages by id.
 insert into public.activity (user_id, at, kind, game, value, detail)
@@ -803,14 +846,15 @@ create function public.return_admin_attempt(p_id bigint) returns void
 language sql security definer set search_path = '' as $$ delete from public.admin_attempts where id = p_id $$;
 
 -- The database half of an action, all or nothing, record included. The Auth half comes first.
-create function public.staff_apply(p_actor uuid, p_target uuid, p_action text, p_to text) returns void
+-- A new name is only given to an account that still has the one the staff member saw.
+create function public.staff_apply(p_actor uuid, p_target uuid, p_action text, p_from text, p_to text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   old_name text;
 begin
   if not exists (select 1 from public.staff where user_id = p_actor) then raise exception 'not allowed'; end if;
   if exists (select 1 from public.staff where user_id = p_target) then raise exception 'protected'; end if;
-  select username into old_name from public.profiles where id = p_target for update;
+  select username into old_name from public.profiles where id = p_target for no key update;
   if old_name is null then raise exception 'missing'; end if;
   if p_action = 'suspend' then
     update public.profiles set suspended_at = coalesce(suspended_at, now()) where id = p_target;
@@ -818,6 +862,7 @@ begin
   elsif p_action = 'restore' then
     update public.profiles set suspended_at = null where id = p_target;
   elsif p_action = 'rename' then
+    if old_name is distinct from p_from then raise exception 'stale'; end if;
     update public.profiles set username = p_to where id = p_target;
   elsif p_action is distinct from 'password' then
     raise exception 'unknown action';
@@ -892,17 +937,17 @@ end $$;
 
 -- Rights -------------------------------------------------------------------------------------
 
-revoke execute on function public.member(), public.not_suspended(), public.is_duel(text), public.log_activity(uuid, text, text, integer, jsonb), public.note_row(),
+revoke execute on function public.member(), public.not_suspended(), public.is_duel(text), public.log_activity(uuid, text, text, integer, jsonb), public.note_row(), public.forget_rival(),
   public.seen(text, boolean), public.board(text, text, text, boolean), public.badges(uuid), public.board_page(text, text, text, boolean, integer, integer),
   public.ranking(text, integer), public.game_ranking(text, text, boolean, integer), public.game_top(text), public.announcement(),
   public.open_room(uuid, text, boolean), public.is_online(timestamptz), public.log_admin(uuid, text, text, jsonb),
   public.admin_overview(), public.admin_activity(text, text, text, date, bigint), public.admin_players(text, text, integer), public.admin_player(text),
   public.admin_remove_best(text, text), public.admin_close_room(uuid), public.admin_announce(text, timestamptz), public.admin_log_list(bigint),
-  public.take_admin_attempt(uuid), public.return_admin_attempt(bigint), public.staff_apply(uuid, uuid, text, text), public.pick_star()
+  public.take_admin_attempt(uuid), public.return_admin_attempt(bigint), public.staff_apply(uuid, uuid, text, text, text), public.pick_star()
   from public, anon, authenticated;
 grant execute on function public.not_suspended(), public.seen(text, boolean), public.ranking(text, integer), public.game_ranking(text, text, boolean, integer),
   public.game_top(text), public.announcement(),
   public.admin_overview(), public.admin_activity(text, text, text, date, bigint), public.admin_players(text, text, integer), public.admin_player(text),
   public.admin_remove_best(text, text), public.admin_close_room(uuid), public.admin_announce(text, timestamptz), public.admin_log_list(bigint) to authenticated;
-grant execute on function public.take_admin_attempt(uuid), public.return_admin_attempt(bigint), public.staff_apply(uuid, uuid, text, text) to service_role;
+grant execute on function public.take_admin_attempt(uuid), public.return_admin_attempt(bigint), public.staff_apply(uuid, uuid, text, text, text) to service_role;
 grant select on public.staff, public.profiles to service_role;

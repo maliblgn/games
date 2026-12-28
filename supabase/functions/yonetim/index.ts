@@ -72,7 +72,9 @@ async function handle(req: Request): Promise<Response> {
   const check = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, stateless)
   const signIn = await check.auth.signInWithPassword({ email: caller.email, password })
   if (signIn.error?.code === 'invalid_credentials') return refuse(403, 'password')
-  await admin.rpc('return_admin_attempt', { p_id: slot.data })
+  // Only an answer that says nothing about the password gives the attempt back.
+  const { status = 0 } = signIn.error ?? {}
+  if (!signIn.error || status === 429 || status >= 500) await admin.rpc('return_admin_attempt', { p_id: slot.data })
   if (signIn.error) return refuse(500, 'failed')
   await check.auth.signOut({ scope: 'local' })
 
@@ -94,23 +96,29 @@ async function handle(req: Request): Promise<Response> {
   const change = action === 'password' ? { password: temporary }
     : action === 'rename' ? { email: `${to}@${DOMAIN}`, email_confirm: true }
     : { ban_duration: action === 'suspend' ? FOREVER : 'none' }
-  // An old password cannot be put back; the owner simply asks for another one.
-  const undo = action === 'password' ? null
-    : action === 'rename' ? { email: `${target.username}@${DOMAIN}`, email_confirm: true }
-    : { ban_duration: target.suspended_at ? FOREVER : 'none' }
-  const goBack = async () => { if (undo) await admin.auth.admin.updateUserById(target.id, undo) }
+  // A lost answer may hide a change that was made, so the profile is read again and Auth is made to
+  // match it. True when the profile already is as asked. Without that reading nothing is touched.
+  const settle = async (): Promise<boolean> => {
+    const now = await admin.from('profiles').select('username, suspended_at').eq('id', target.id).maybeSingle()
+    if (now.error || !now.data) return false
+    const { username: name, suspended_at: suspended } = now.data
+    await admin.auth.admin.updateUserById(target.id, action === 'rename'
+      ? { email: `${name}@${DOMAIN}`, email_confirm: true } : { ban_duration: suspended ? FOREVER : 'none' })
+    return action === 'rename' ? name === to : !!suspended === (action === 'suspend')
+  }
 
   const auth = await admin.auth.admin.updateUserById(target.id, change)
   if (auth.error) {
     if (auth.error.code === 'email_exists') return refuse(409, 'taken')
-    // A lost answer may hide a change that was made.
-    await goBack()
+    // An old password cannot be put back; the owner asks for another one.
+    if (action === 'password') return refuse(500, 'unsure')
+    await settle()
     return refuse(500, 'failed')
   }
-  const applied = await admin.rpc('staff_apply', { p_actor: caller.id, p_target: target.id, p_action: action, p_to: action === 'rename' ? to : null })
+  const applied = await admin.rpc('staff_apply', { p_actor: caller.id, p_target: target.id, p_action: action, p_from: target.username, p_to: action === 'rename' ? to : null })
   if (applied.error) {
-    await goBack()
-    return applied.error.code === '23505' ? refuse(409, 'taken') : refuse(500, 'failed')
+    if (action === 'password') return refuse(500, 'unsure')
+    if (!await settle()) return applied.error.code === '23505' ? refuse(409, 'taken') : refuse(500, 'failed')
   }
   return answer(200, temporary ? { ok: true, temporary } : { ok: true })
 }

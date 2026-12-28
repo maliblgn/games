@@ -55,7 +55,6 @@ const Lobby = lazy(() => import('./online/Lobby'))
 const Ranking = lazy(() => import('./online/RankingPage'))
 const Program = lazy(() => import('./salon/ProgramPage'))
 const ProfilePage = lazy(() => import('./salon/ProfilePage'))
-const NotesPage = lazy(() => import('./salon/NotesPage'))
 const Admin = lazy(() => import('./admin/AdminPage'))
 const exit = () => leave(location.hash.startsWith('#/gunun/') ? '#/program' : '#/')
 
@@ -125,8 +124,8 @@ function App() {
   const onProgramme = openDaily(daily && isGame(daily) ? daily : null)
   const place = id ?? (path === '' ? 'ana' : null)
   useEffect(() => place ? tellSpeed(place, getQuality) : undefined, [place])
-  useSeen(id ?? (ranking ? 'siralama' : admin || path === 'gorusler' ? 'yonetim' : member ? 'profil' : path === 'program' || daily ? 'program' : 'ana'))
-  const name = id ? info(id).name : member ?? { siralama: 'Sıralama', yonetim: 'Yönetim', program: 'Günün Programı', giris: 'Giriş', gorusler: 'Oyuncu görüşleri' }[path.split('/')[0]] ?? ''
+  useSeen(id ?? (ranking ? 'siralama' : admin ? 'yonetim' : member ? 'profil' : path === 'program' || daily ? 'program' : 'ana'))
+  const name = id ? info(id).name : member ?? { siralama: 'Sıralama', yonetim: 'Yönetim', program: 'Günün Programı', giris: 'Giriş' }[path.split('/')[0]] ?? ''
   useEffect(() => { document.title = name ? name + ' · ' + brand : brand }, [name])
 
   const loading = <main className="notice" style={id ? { ...theme(id), background: 'var(--field)', color: 'var(--on)' } : undefined}>
@@ -137,7 +136,7 @@ function App() {
   if (admin) return <Suspense fallback={loading}><Members><Admin path={path.split('/').slice(1)}/></Members></Suspense>
   if (path === 'program' || (daily && !onProgramme)) return <Suspense fallback={loading}><Program key={username}/></Suspense>
   if (member) return <Suspense fallback={loading}><Members><ProfilePage key={member} username={member}/></Members></Suspense>
-  if (path === 'gorusler') return <Suspense fallback={loading}><Members><NotesPage/></Members></Suspense>
+  if (path === 'gorusler') return <Move to="#/yonetim/gorusler"/>
   if (path === 'giris') return <Move to="#/"/>
   if (id) {
     const Game = screens[id]

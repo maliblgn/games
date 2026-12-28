@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUp } from 'lucide-react'
-import { gameOf, ids, info, isGame, theme } from '../games/catalog'
+import { gameOf, info, isGame, theme } from '../games/catalog'
 import { Miniature } from '../stage/Miniature'
 import { leave, useEscape } from '../shared/back'
 import { Avatar } from './Avatar'
@@ -56,11 +56,6 @@ function General() {
     }}>{kinds[id].tab}</button>)}</nav>
     <p className="ranks-how">{how}</p>
     <Standings key={kind} list={list} unit={unit} empty="Bu tablo henüz boş. İlk sen gir."/>
-    <section className="page-block">
-      <h2>Oyunların sıralaması</h2>
-      <ul className="ranks-games">{ids.map(id => <li key={id}><a href={'#/siralama/' + id}>
-        <span className="box"><Miniature game={id}/></span><b>{info(id).name}</b></a></li>)}</ul>
-    </section>
   </main>
 }
 

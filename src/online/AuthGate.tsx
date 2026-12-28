@@ -32,14 +32,15 @@ export function Privacy({ open = false, ref }: { open?: boolean, ref?: Ref<HTMLD
         Kimi takip ettiğini onlar göremez.</p>
       <p>Oyunları dengelemek için biten her turun oyunu, süresi ve ulaştığı perde ayrıca toplu olarak sayılır.
         Siteyi hızlandırmak için açılış süresi, kare hızı ve görüntü kalitesi de gün ve oyun başına sayılır; bu iki sayıma hesabın, cihazın ve IP adresin yazılmaz.</p>
-      <p>Oyun sonunda bıraktığın görüş; gün, oyun, beğeni, perde, cihaz türü ve üye olup olmadığınla saklanır. Adın, hesabın ve saatin
-        eklenmez; bu yüzden sonradan bulunup silinemez. Yine de az oyuncu varken günden ve oyundan kimin yazdığı tahmin edilebilir.</p>
+      <p>Oyun sonunda bıraktığın görüş; gün, oyun, beğeni ve üye olup olmadığınla saklanır. Adın, hesabın ve saatin
+        eklenmez; bu yüzden sonradan bulunup silinemez. Yöneticiye gün yerine hafta gösterilir. Yine de o oyunu az kişi oynadıysa kimin yazdığı tahmin edilebilir.</p>
       <p>Kodla kurulan arkadaş odasında iki cihaz doğrudan bağlanır: IP adresleriniz birbirinize ve bağlantıyı kurmaya yardım eden
         Cloudflare sunucusuna (stun.cloudflare.com) görünebilir. Hızlı eşleşmede bu yapılmaz, oyun yalnız sunucudan geçer.</p>
       <p>Kayıt sırasında kötüye kullanımı sınırlamak için IP adresinin özeti geçici olarak tutulur ve sonraki kayıtlarda silinir.
         Giriş yaptığında oturum altyapısı (Supabase) güvenlik için IP adresini ve tarayıcı bilgini oturum kaydında tutar.</p>
       <p>Maçların ve en iyi skorların tarihleriyle birlikte saklanır; diğer skorların 35 gün, kapanan odalar 7 gün sonra silinir.
-        Hesabını menüden sildiğinde bıraktığın görüşler dışında hepsi silinir; rakibinin maç geçmişinde yalnız adsız bir sonuç kalır.</p>
+        Hesabını menüden sildiğinde bıraktığın görüşler dışında hepsi silinir; rakibinin maç geçmişinde yalnız adsız bir sonuç kalır.
+        Yönetici hesabında bir işlem yaptıysa, o işlemin kaydı kullanıcı adınla birlikte bir yıl tutulur.</p>
     </div>
   </details>
 }

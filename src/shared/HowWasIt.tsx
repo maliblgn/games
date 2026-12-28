@@ -19,7 +19,7 @@ function told(): Record<string, string> {
 
 // One touch is a full answer; the line of text is optional. Each game asks once a day at most,
 // so the question never stands between the player and the next run.
-export function HowWasIt({ act = 1 }: { act?: number }) {
+export function HowWasIt() {
   const [game] = useState(playing)
   const [asked] = useState(() => !!game && told()[game] !== day())
   const [mood, setMood] = useState(0)
@@ -30,7 +30,7 @@ export function HowWasIt({ act = 1 }: { act?: number }) {
   async function send() {
     setState('busy')
     const { error } = await db(supabase => supabase.rpc('send_feedback', {
-      p_game: game, p_mood: mood, p_note: note.trim(), p_act: act, p_touch: matchMedia('(pointer:coarse)').matches,
+      p_game: game, p_mood: mood, p_note: note.trim(), p_act: 1, p_touch: false,
     }))
     if (error) return setState('failed')
     write(key, JSON.stringify({ ...told(), [game!]: day() }))

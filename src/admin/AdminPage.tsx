@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useStaff } from '../online/staff'
-import { Notes } from '../salon/NotesPage'
+import { Notes } from '../salon/Notes'
 import { useEscape } from '../shared/back'
 import { Activity } from './Activity'
 import { Announce } from './Announce'

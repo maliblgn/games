@@ -47,11 +47,6 @@
 .rank-mine[data-away=false] { visibility:hidden; }
 .rank-mine button { display:grid; place-items:center; width:44px; height:44px; }
 
-.ranks-games { display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:16px 12px; }
-.ranks-games a { display:grid; text-decoration:none !important; }
-.ranks-games b { font-size:15px; }
-@media (hover:hover) { .ranks-games a:hover .box { transform:translateY(-3px); } }
-.ranks-games a:active .box { transform:scale(.97); }
 @media (max-height:500px) {
   .ranks { gap:10px; }
   .ranks h1 { font-size:34px; }

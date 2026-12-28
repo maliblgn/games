@@ -1,25 +1,15 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, Copy, Undo2 } from 'lucide-react'
+import { Check, Copy, Undo2 } from 'lucide-react'
 import { gameName as name } from '../games/catalog'
 import { db } from '../online/client'
 import { copyText } from '../shared/device'
 import { moods } from '../shared/HowWasIt'
 import './salon.css'
 
-type Note = { id: string, day: string, game: string, mood: number, note: string, act: number, touch: boolean, done: boolean }
+type Note = { id: string, day: string, game: string, mood: number, note: string, done: boolean }
 const date = (day: string) => new Date(day).toLocaleDateString('tr', { day: 'numeric', month: 'short' })
 
 // The owner's desk: what players wrote, one game at a time, ticked off as it is dealt with.
-export default function NotesPage() {
-  return <main className="playbill">
-    <header>
-      <a href="#/"><ArrowLeft size={18}/> Ana ekran</a>
-      <h1 className="title">Oyuncu görüşleri</h1>
-    </header>
-    <Notes/>
-  </main>
-}
-
 export function Notes() {
   const [done, setDone] = useState(false)
   const [notes, setNotes] = useState<Note[] | null>(null)
@@ -49,7 +39,7 @@ export function Notes() {
   const games = [...new Set(all.map(n => n.game))].map(id => ({ id, count: all.filter(n => n.game === id).length })).sort((a, b) => b.count - a.count)
   const shown = all.filter(n => !game || n.game === game)
   const written = shown.filter(n => n.note)
-  const copy = () => copyText(written.map(n => `${name(n.game)} | ${moods[n.mood - 1][1]} | ${n.act}. perde | ${n.touch ? 'telefon' : 'bilgisayar'} | ${n.note.replace(/\s+/g, ' ')}`).join('\n'))
+  const copy = () => copyText(written.map(n => `${name(n.game)} | ${moods[n.mood - 1][1]} | ${n.note.replace(/\s+/g, ' ')}`).join('\n'))
     .then(setCopied)
 
   return <section className="page-block">
@@ -69,7 +59,7 @@ export function Notes() {
         </div>
         <ul className="notes">{shown.map(n => <li key={n.id} data-mood={n.mood}>
           <p>{n.note || 'Yazı bırakmadı.'}</p>
-          <small>{name(n.game)} · {moods[n.mood - 1][1]} · {n.act}. perde · {n.touch ? 'telefon' : 'bilgisayar'} · {date(n.day)}</small>
+          <small>{name(n.game)} · {moods[n.mood - 1][1]} · {date(n.day)} haftası</small>
           <button className="btn" onClick={() => mark(n.id)}>{done ? <><Undo2 size={17}/> Geri al</> : <><Check size={17}/> Yapıldı</>}</button>
         </li>)}</ul>
       </>}

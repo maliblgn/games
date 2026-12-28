@@ -41,6 +41,7 @@ const refusals: Record<string, string> = {
   auth: 'Oturumun kapanmış. Yeniden giriş yap.', 'not allowed': problems.denied, password: 'Kendi şifreni yanlış yazdın.',
   rate: 'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.', taken: 'Bu kullanıcı adı alınmış.',
   username: 'Kullanıcı adı 3-16 karakter olmalı: a-z, 0-9 ve alt çizgi.', missing: 'Bu oyuncu artık yok.',
+  unsure: 'Şifre değişmiş olabilir ama işlem tamamlanmadı. Bir kez daha yeni şifre ver.',
   protected: 'Yönetici hesabında bu işlem yapılamaz.',
 }
 export async function manage(body: { action: Deed, username: string, password: string, to?: string }): Promise<{ problem: string, temporary?: string }> {
