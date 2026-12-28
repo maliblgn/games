@@ -33,6 +33,16 @@ Tek aile Archivo. Başlıklar `.title` (geniş ve kalın), canvas'ta `face(boyut
 - `TurnMatch` sıra tabanlı iki kişilik oyunların kabuğudur.
 - Düğmeler `.btn`, ana eylem `.btn .btn-main`. Dokunma alanı en az 44 piksel.
 
+## Sıralama
+
+İlk üç kâğıt basamaklarda durur: genel sıralamada kırmızı perdenin, oyun sıralamasında o oyunun minyatürünün önünde. Birincinin basamağı sarıdır; sıra ayrıca rakamla ve yükseklikle anlatılır. İsimler her zaman krem etikettedir, sahnenin üstüne çıplak yazı gelmez. Kendi satırın mürekkep zeminlidir ve ekranda değilken altta durur.
+
+`TopThree` yerini ilk çizimde ayırır ve Başla düğmesinden sonra gelir. Rozetler (`Badges`) isim yanında yuvarlak damga, profilde yazılı etikettir.
+
+## Yönetim
+
+Sahne arkasıdır: üstte ana ekrandaki koyu ön kenar bölümleri taşır, iş düz kâğıt zeminde durur. Süs yalnız “şu an sitede” bölümündedir; oradakiler bulundukları oyunun sahnesinde görünür. Grafikte miktar tek renktir (`--p1`), seçili gün mürekkeptir, yoğunluk aynı mavinin beş açıklığıdır. Ölçüsü farklı sayılar aynı eksene konmaz. Telefonda oyuncu listesi iki satırlık kayıtlara döner. Geri alınamayan işler ve hesap işlemleri pencerede onaylanır.
+
 ## Hareket
 
 Sahne değişince kâğıtlar arkadan öne sırayla girer. Vuruşta parça yırtılır (`tear`). "Hareketi azalt" ayarı ve işletim sistemi tercihi ışığı, kaymayı, kırpıntıyı ve sarsıntıyı durdurur; sahne aynı görünür.
