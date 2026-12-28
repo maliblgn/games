@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUp } from 'lucide-react'
-import { gameName, gameOf, ids, info, isGame, theme } from '../games/catalog'
+import { gameOf, ids, info, isGame, theme } from '../games/catalog'
 import { Miniature } from '../stage/Miniature'
 import { leave, useEscape } from '../shared/back'
 import { Avatar } from './Avatar'
