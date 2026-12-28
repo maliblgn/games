@@ -9,6 +9,8 @@ import { connect, relayPace } from './transport'
 import { leave, useBack } from '../shared/back'
 import { copyText, isTouch } from '../shared/device'
 import { useAwake } from '../shared/wake'
+import { TopThree } from '../shared/TopThree'
+import { refreshTop } from './top'
 
 const games: Record<OnlineGame, { Game: ComponentType<{ link: Link, onExit: () => void }> }> = {
   'tug-of-type': {
@@ -156,6 +158,7 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
       <a className="btn" href={'#/' + game}>{info(game).modes?.includes('karşı') ? 'Aynı cihazda ya da tek başına oyna' : 'Aynı cihazda oyna'}</a>
     </>}
     <p className="error" role="alert">{error}</p>
+    {!code && !seeking && <TopThree game={game}/>}
   </main></div>
 }
 
@@ -267,7 +270,9 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
   const report = async (round: number, winner: 0 | 1) => {
     const { data } = await db(supabase => supabase.from('rooms').select('host_id, guest_id').eq('id', room.id).maybeSingle())
     const id = winner ? data?.guest_id : data?.host_id
-    if (id) await db(supabase => supabase.rpc('report_match', { p_room: room.id, p_round: round, p_winner: id }))
+    if (!id) return
+    await db(supabase => supabase.rpc('report_match', { p_room: room.id, p_round: round, p_winner: id }))
+    refreshTop(room.game)
   }
   return <>
     <Suspense fallback={null}><Game key={rival.id} link={{ ...link, roomId: room.id, side, names, report }} onExit={onExit}/></Suspense>
