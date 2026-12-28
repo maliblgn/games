@@ -1,0 +1,4 @@
+.badge { flex:none; display:inline-grid; grid-auto-flow:column; place-items:center; gap:6px; min-width:20px; height:20px; border-radius:50%; color:#fffdf6; background:#15191e; vertical-align:-4px; }
+.badge[data-badge=yildiz] { color:#15191e; background:#ffd84d; }
+.badge[data-named=true] { height:30px; padding:0 12px 0 9px; border-radius:6px; font-size:15px; font-weight:750; }
+.sr-only { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
