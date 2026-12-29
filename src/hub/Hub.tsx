@@ -70,6 +70,13 @@ export function Hub() {
     keep('salon:picked', id)
   }
 
+  // The tabs run past the edge of a phone, so the chosen one is brought into sight.
+  const tabs = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = tabs.current!, tab = row.querySelector<HTMLElement>('[aria-pressed=true]')
+    if (tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2
+  }, [filter])
+
   // Bring the selected box into the rail without moving the page.
   useEffect(() => {
     const row = rail.current!, box = row.querySelector<HTMLElement>('[aria-current]')
@@ -139,7 +146,7 @@ export function Hub() {
       <small>{modes ?? record(game)}</small>
     </section>
     <div className="boxes">
-      <div className="hub-tabs" role="group" aria-label="Tür">
+      <div className="hub-tabs" ref={tabs} role="group" aria-label="Tür">
         {filters.map(([id, label]) => <button key={id} aria-pressed={id === filter} onClick={() => {
           setFilter(id)
           keep('salon:filter', id)

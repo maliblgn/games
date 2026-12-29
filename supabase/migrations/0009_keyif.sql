@@ -1,4 +1,4 @@
--- Three new score tables, three new rooms, and a programme that can grow without changing its past.
+-- Three new score tables, two new rooms, and a programme that can grow without changing its past.
 insert into public.game_limits (game, max_score) values ('pastane', 500000), ('gardirop', 500000), ('buket', 1000000)
 on conflict (game) do nothing;
 
@@ -6,7 +6,7 @@ alter table public.rooms
   drop constraint rooms_game_check,
   add constraint rooms_game_check check (game in (
     'duvar-duellosu', 'tug-of-type', 'quick-draw', 'lazer-hokeyi', 'neon-sumo', 'sivlilik',
-    'dort-tas', 'kutu-kapmaca', 'cevir', 'es-kart', 'ayni-kafa', 'ciz-bil'
+    'dort-tas', 'kutu-kapmaca', 'cevir', 'es-kart', 'ayni-kafa'
   ));
 
 create or replace function public.is_duel(p_game text) returns boolean
@@ -17,7 +17,7 @@ $$;
 -- Duels, and the games two people play together: those have no winner and no table.
 create function public.has_rooms(p_game text) returns boolean
 language sql immutable set search_path = '' as $$
-  select public.is_duel(p_game) or coalesce(p_game in ('ayni-kafa', 'ciz-bil'), false)
+  select public.is_duel(p_game) or coalesce(p_game in ('ayni-kafa'), false)
 $$;
 revoke execute on function public.has_rooms(text) from public, anon, authenticated;
 
@@ -86,38 +86,32 @@ begin
   delete from public.perf_stats where day < public.salon_today() - 14;
 end $$;
 
-create or replace function public.quick_match(p_game text) returns public.rooms
+create or replace function public.report_match(p_room uuid, p_round integer, p_winner uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   me uuid := public.member();
-  mine public.rooms;
-  other public.rooms;
+  room public.rooms;
+  loser uuid;
 begin
-  -- Drawings between strangers would need somebody to watch over them.
-  if p_game = 'ciz-bil' then raise exception 'not allowed'; end if;
-  perform pg_advisory_xact_lock(hashtext('quick_match:' || p_game));
-  -- A room someone just joined is handed back however long its host had waited.
-  select * into mine from public.rooms where host_id = me and game = p_game and public and closed_at is null
-    and case when guest_id is null then created_at > now() - interval '10 minutes' else matched_at > now() - interval '20 seconds' end
-    order by created_at desc limit 1 for update;
-  if mine.guest_id is not null then return mine; end if;
-  -- Only the younger of two waiting rooms gives way, so both cannot leave at once.
-  select * into other from public.rooms where game = p_game and public and guest_id is null and closed_at is null and host_id <> me
-    and seen_at > now() - interval '9 seconds' and created_at > now() - interval '9 minutes' and (mine.id is null or (created_at, id) < (mine.created_at, mine.id))
-    order by created_at, id limit 1 for update;
-  if other.id is not null then
-    -- Joining and leaving over and over would close the rooms of people who wait.
-    if (select count(*) from public.rooms where guest_id = me and matched_at > now() - interval '10 minutes') >= 15 then
-      raise exception 'too many rooms';
+  select * into room from public.rooms where id = p_room for update;
+  if not found or room.guest_id is null or me not in (room.host_id, room.guest_id)
+     or p_winner not in (room.host_id, room.guest_id) then
+    raise exception 'not allowed';
+  end if;
+  -- Nobody wins a game played together, whatever its two players report.
+  if public.has_rooms(room.game) and not public.is_duel(room.game) then return; end if;
+  insert into public.match_reports values (p_room, p_round, me, p_winner) on conflict do nothing;
+  if (select count(*) from public.match_reports
+      where room_id = p_room and round = p_round and winner_id = p_winner) = 2 then
+    loser := case when p_winner = room.host_id then room.guest_id else room.host_id end;
+    insert into public.matches (room_id, round, game, winner_id, loser_id)
+    values (p_room, p_round, room.game, p_winner, loser) on conflict (room_id, round) do nothing;
+    if found then
+      -- Always in the same order, so two rooms finishing at once cannot block each other.
+      perform public.add_tickets(least(p_winner, loser), 6);
+      perform public.add_tickets(greatest(p_winner, loser), 6);
+      perform public.award(p_winner, 'ilk-galibiyet', true);
+      perform public.award(p_winner, 'on-galibiyet', (select count(*) from public.matches where winner_id = p_winner) >= 10);
     end if;
-    if mine.id is not null then update public.rooms set closed_at = now() where id = mine.id; end if;
-    update public.rooms set guest_id = me, matched_at = now() where id = other.id returning * into other;
-    perform public.log_activity(me, 'oda', p_game, null, jsonb_build_object('step', 'katildi', 'quick', true));
-    return other;
   end if;
-  if mine.id is not null then
-    update public.rooms set seen_at = now() where id = mine.id returning * into mine;
-    return mine;
-  end if;
-  return public.open_room(me, p_game, true);
 end $$;

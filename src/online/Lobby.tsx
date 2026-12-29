@@ -4,7 +4,7 @@ import { useMember } from './AuthGate'
 import { info, theme } from '../games/catalog'
 import { Stage } from '../stage/Stage'
 import { db } from './client'
-import { type Link, type OnlineGame, type Room, roomError } from './rooms'
+import { isOnline, type Link, type OnlineGame, type Room, roomError } from './rooms'
 import { connect, relayPace } from './transport'
 import { leave, useBack } from '../shared/back'
 import { copyText, isTouch } from '../shared/device'
@@ -106,7 +106,11 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
       if (!current) return
       if (error) return setError(roomError(error.message))
       const joined = data as Room
-      if (joined.game !== game) location.replace(`#/oda/${joined.game}/${joined.code}`)
+      // The room is for a game newer than this open tab. The new page knows it.
+      if (!isOnline(joined.game)) {
+        location.replace(`#/oda/${joined.game as string}/${code}`)
+        location.reload()
+      } else if (joined.game !== game) location.replace(`#/oda/${joined.game}/${joined.code}`)
       else setRoom(joined)
     })
     return () => { current = false }

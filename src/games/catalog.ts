@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 
 export type Control = { keys: string, touch: string, does: string }
-export const genres = { aksiyon: 'Aksiyon', refleks: 'Refleks', zeka: 'Zekâ', kelime: 'Kelime', keyif: 'Keyif' } as const
+export const genres = { keyif: 'Keyif', aksiyon: 'Aksiyon', refleks: 'Refleks', zeka: 'Zekâ', kelime: 'Kelime' } as const
 export type Genre = keyof typeof genres
 type Entry = {
   name: string, players: 1 | 2, genre: Genre, line: string, how: string, controls: Control[],
