@@ -67,7 +67,25 @@ function pastane(P, skill) {
   return { t, score: shop.score, reached: shop.day }
 }
 
-const bots = { buket, pastane }
+// tries: outfits held up to the mirror before settling. pace: seconds an invitation takes, the jury included.
+const tastes = { novice: { tries: 7, pace: 44 }, intermediate: { tries: 30, pace: 40 }, expert: { tries: 200, pace: 36 } }
+function gardirop(G, skill) {
+  const { tries, pace } = tastes[skill], deck = []
+  let lives = G.lives, n = 0, score = 0, t = 0
+  while (lives && t < 1800) {
+    n++
+    if (!deck.length) deck.push(...G.shuffled(random))
+    const invite = deck.pop(), act = G.actOf(n), { rack, mark } = G.hang(invite, act, random), all = [...G.outfits(rack)]
+    let total = 0
+    for (let i = 0; i < tries; i++) total = Math.max(total, G.judge(all[Math.floor(roll() * all.length)], invite).total)
+    t += pace * (.8 + roll() * .4)
+    if (total >= mark) score += G.earned(total, act)
+    else lives--
+  }
+  return { t, score, reached: n }
+}
+
+const bots = { buket, pastane, gardirop }
 console.log('Game | skill | minutes p25 p50 p75 | points p25 p50 p75 p99 | reached p50')
 for (const [name, bot] of Object.entries(bots)) {
   if (process.argv.length > 2 && !process.argv.includes(name)) continue
