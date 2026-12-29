@@ -39,7 +39,35 @@ function buket(B, skill) {
   return { t, score: run.score, reached: run.n }
 }
 
-const bots = { buket }
+// read: seconds to take in a slip, hand: seconds a piece, slip: chance of a wrong piece going out unseen.
+const hands = { novice: { read: 2.6, hand: 1.25, slip: .06 }, intermediate: { read: 1.7, hand: .85, slip: .025 }, expert: { read: 1, hand: .5, slip: .008 } }
+function pastane(P, skill) {
+  const { read, hand, slip } = hands[skill], shop = P.createShop(random)
+  let t = 0
+  const pass = seconds => { for (let left = seconds; left > 0 && shop.lives; left -= .05) { shop.step(.05); t += .05 } }
+  while (shop.lives && t < 3600) {
+    const next = shop.seats.map((seat, i) => ({ seat, i })).filter(({ seat }) => seat?.state === 'waits')
+      .sort((a, b) => a.seat.guest.left - b.seat.guest.left)[0]
+    if (!next) { pass(.1); continue }
+    shop.choose(next.i)
+    const { guest } = next.seat, wrong = roll() < slip
+    pass(read * (.7 + roll() * .8))
+    for (const id of guest.order) {
+      pass(hand * (.6 + roll() * .9))
+      // A slip that is noticed costs an undo and a second try.
+      if (roll() < slip * 2) pass(hand * 2.4)
+      shop.put(id)
+    }
+    if (wrong) shop.undo()
+    pass(hand)
+    if (shop.seats[next.i]?.guest !== guest || shop.seats[next.i].state !== 'waits') { pass(hand); shop.bin(); continue }
+    shop.choose(next.i)
+    shop.serve()
+  }
+  return { t, score: shop.score, reached: shop.day }
+}
+
+const bots = { buket, pastane }
 console.log('Game | skill | minutes p25 p50 p75 | points p25 p50 p75 p99 | reached p50')
 for (const [name, bot] of Object.entries(bots)) {
   if (process.argv.length > 2 && !process.argv.includes(name)) continue
