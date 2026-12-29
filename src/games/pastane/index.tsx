@@ -4,7 +4,7 @@ import { Solo, type ViewProps } from '../../shared/Solo'
 import { sound, vibrate } from '../../shared/feedback'
 import { Table, useKeys, useRevive } from '../puzzle'
 import { Face, Icon, Picture } from './cake'
-import { createShop, goods, guestsOn, news, refusal, shelf, type Good, type Seat } from './rules'
+import { createShop, goods, guestsOn, most, news, refusal, shelf, type Good, type Seat } from './rules'
 import './style.css'
 
 const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'] as const
@@ -39,7 +39,8 @@ function Counter({ host, paused, revived }: ViewProps) {
       sound('error')
       vibrate('error')
     }
-    if (!shop.lives && lives.current) host.over({ 'Mutlu müşteri': shop.served, 'En uzun seri': shop.best })
+    const full = shop.score >= most
+    if (full || !shop.lives && lives.current) host.over({ 'Mutlu müşteri': shop.served, 'En uzun seri': shop.best }, full)
     lives.current = shop.lives
     draw(n => n + 1)
   }
