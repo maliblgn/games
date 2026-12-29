@@ -6,7 +6,7 @@ import { Table, useKeys, useRevive } from '../puzzle'
 import { Doll, Hanger, readLook } from './doll'
 import { LookPicker } from './LookPicker'
 import { giveOutfit } from './picture'
-import { actOf, earned, hang, judge, lives as chances, passMark, shuffled, wear, type Outfit, type Verdict } from './rules'
+import { actOf, capped, earned, hang, judge, lives as chances, most, passMark, shuffled, wear, type Outfit, type Verdict } from './rules'
 import { airs, manners, scenes, slots, type Invite, type Item } from './wardrobe'
 import './style.css'
 
@@ -39,7 +39,7 @@ function Room({ host, paused, revived }: ViewProps) {
   const [lives, setLives] = useState(chances), [score, setScore] = useState(0), [won, setWon] = useState(0)
   const [best, setBest] = useState<Best | null>(null)
   const [last, setLast] = useState<Item | null>(null), [card, setCard] = useState('')
-  const rail = useRef<HTMLDivElement>(null), model = useRef<HTMLDivElement>(null), next = useRef<HTMLButtonElement>(null)
+  const rail = useRef<HTMLDivElement>(null), model = useRef<HTMLDivElement>(null), next = useRef<HTMLButtonElement>(null), shownAt = useRef(0)
   const { n, invite, rack, mark } = call, passed = !!verdict && verdict.total >= mark
 
   useEffect(() => { host.hud({ score, lives, note: n + '. davet' }) }, [host, score, lives, n])
@@ -55,12 +55,13 @@ function Room({ host, paused, revived }: ViewProps) {
   function show() {
     const v = judge(outfit, invite), ok = v.total >= mark
     setVerdict(v)
+    shownAt.current = performance.now()
     setCard('')
     if (!best || v.total > best.total) setBest({ outfit, total: v.total, title: invite.title })
     if (ok) {
       sound('score')
       vibrate('hit')
-      setScore(score + earned(v.total, actOf(n)))
+      setScore(capped(score + earned(v.total, actOf(n))))
       setWon(won + 1)
     } else {
       sound('error')
@@ -76,7 +77,8 @@ function Room({ host, paused, revived }: ViewProps) {
     setLast(null)
     if (act > actOf(n)) host.act(act, passMark(act) > passMark(act - 1) ? `Jüri artık en az ${passMark(act)} istiyor` : 'Jüri aynı titizlikte, davetler sürüyor')
   }
-  const leave = () => lives ? go() : host.over({ 'Geçilen davet': won, 'En iyi kombin': best?.total ?? 0 })
+  const full = score >= most
+  const leave = () => lives && !full ? go() : host.over({ 'Geçilen davet': won, 'En iyi kombin': best?.total ?? 0 }, full)
   async function give() {
     const doll = model.current?.querySelector('svg')
     if (!doll || !best) return
@@ -87,7 +89,8 @@ function Room({ host, paused, revived }: ViewProps) {
   useKeys(paused, (key, e) => {
     if (verdict) return
     if (key === 'Backspace') return setOutfit(outfit.slice(0, -1))
-    if (key === 'Enter' && !e.repeat && outfit.length) return show()
+    // Without this the same press would go on to the button the jury puts under it.
+    if (key === 'Enter' && !e.repeat && outfit.length) { e.preventDefault(); return show() }
     if (!key.startsWith('Arrow')) return
     const all = [...rail.current!.querySelectorAll('button')], now = all.indexOf(document.activeElement as HTMLButtonElement)
     if (now < 0) return all[0].focus()
@@ -97,6 +100,8 @@ function Room({ host, paused, revived }: ViewProps) {
     all.map(b => ({ b, r: b.getBoundingClientRect() })).filter(({ r }) => (r.top - a.top) * sign > 4)
       .sort((p, q) => Math.abs(p.r.top - a.top) - Math.abs(q.r.top - a.top) || Math.abs(p.r.left - a.left) - Math.abs(q.r.left - a.left))[0]?.b.focus()
   })
+  // A double tap lands on the jury's buttons before anything could be read. Keys have no such second tap.
+  const later = (what: () => void) => (e: React.MouseEvent) => { if (!e.detail || performance.now() - shownAt.current > 700) what() }
   const tap = (what: () => void) => (e: React.MouseEvent<HTMLButtonElement>) => { if (e.detail) e.currentTarget.blur(); what() }
 
   return <Table paused={paused}>
@@ -125,8 +130,8 @@ function Room({ host, paused, revived }: ViewProps) {
           <p className="gd-mark">Geçer puan <b>{mark}</b></p>
           <button className="btn gd-main" disabled={!outfit.length} onClick={tap(show)}>Jüriye çık</button>
         </> : <>
-          <button className="btn" disabled={card === 'Hazırlanıyor'} onClick={() => void give()}><ImageDown size={20} aria-hidden/>{card || 'En iyi kombini kaydet'}</button>
-          <button className="btn gd-main" ref={next} onClick={leave}>{lives ? 'Sıradaki davet' : 'Devam'}</button>
+          <button className="btn" disabled={card === 'Hazırlanıyor'} onClick={later(() => void give())}><ImageDown size={20} aria-hidden/>{card || 'En iyi kombini kaydet'}</button>
+          <button className="btn gd-main" ref={next} onKeyDown={e => { if (e.repeat) e.preventDefault() }} onClick={later(leave)}>{full ? 'Turu bitir' : lives ? 'Sıradaki davet' : 'Devam'}</button>
         </>}
       </div>
     </div>
