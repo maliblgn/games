@@ -1,13 +1,15 @@
 import type { CSSProperties } from 'react'
 
 export type Control = { keys: string, touch: string, does: string }
-export const genres = { aksiyon: 'Aksiyon', refleks: 'Refleks', zeka: 'Zekâ', kelime: 'Kelime' } as const
+export const genres = { aksiyon: 'Aksiyon', refleks: 'Refleks', zeka: 'Zekâ', kelime: 'Kelime', keyif: 'Keyif' } as const
 export type Genre = keyof typeof genres
 type Entry = {
   name: string, players: 1 | 2, genre: Genre, line: string, how: string, controls: Control[],
   // field: the flat ground, on: text on it, main and counter: the two shape colours.
   field: string, on: string, main: string, counter: string,
   modes?: string,
+  // Played side by side: nobody wins, so there is no table for it.
+  together?: true,
 }
 
 const ink = '#15191e'
@@ -170,6 +172,36 @@ export const catalog = {
     how: 'Taşın, iki ucu arasındaki rakip taşları senin yapar. Tahta dolunca çok taşı olan kazanır.',
     controls: [{ keys: 'Tık', touch: 'Dokun', does: 'taş koy' }],
     field: '#8ccf9f', on: ink, main: p1, counter: p2, modes: '2 cihaz, aynı ekran veya bota karşı',
+  },
+  'pastane': {
+    name: 'Pastane', players: 1, genre: 'keyif', line: 'Siparişi oku, pastayı kur, kuyruğu erit.',
+    how: 'Fişteki katı, kremayı ve süsü sırayla koy, sabır bitmeden teslim et. Üç müşteri küserse dükkân kapanır.',
+    controls: [{ keys: 'Tık veya 1-9', touch: 'Dokun', does: 'malzeme koy' }, { keys: 'Enter', touch: 'Teslim et düğmesi', does: 'teslim et' }],
+    field: '#f4b183', on: '#3a1a22', main: '#6b2437', counter: '#fff3dc',
+  },
+  'gardirop': {
+    name: 'Gardırop', players: 1, genre: 'keyif', line: 'Davete göre giyin, jüriyi ikna et.',
+    how: 'Askıdan parça seçip kombin kur. Jüri davete uygunluğa, renklere ve bütünlüğe bakar. Süre yok.',
+    controls: [{ keys: 'Tık veya oklar', touch: 'Dokun', does: 'parça seç' }],
+    field: '#3f6f73', on: '#ffffff', main: '#f6d9a8', counter: '#ff9f86',
+  },
+  'buket': {
+    name: 'Buket', players: 1, genre: 'keyif', line: 'Çiçekleri üçle, buketi tamamla.',
+    how: 'Komşu iki çiçeğin yerini değiştirip en az üçünü yan yana getir. Hamlen bitmeden siparişi topla.',
+    controls: [{ keys: 'Tık veya oklar', touch: 'Kaydır', does: 'çiçek değiştir' }],
+    field: '#d9c7ee', on: '#2d1f4a', main: '#5b3a91', counter: '#c4362f',
+  },
+  'es-kart': {
+    name: 'Eş Kart', players: 2, genre: 'zeka', line: 'Kartları aklında tut, çiftleri kap.',
+    how: 'Sırayla iki kart aç. Çift bulursan senin olur ve bir daha oynarsın. Çok çift toplayan kazanır.',
+    controls: [{ keys: 'Tık veya oklar', touch: 'Dokun', does: 'kart aç' }],
+    field: '#f3d06b', on: ink, main: p1, counter: p2, modes: '2 cihaz, aynı ekran veya bota karşı',
+  },
+  'ayni-kafa': {
+    name: 'Aynı Kafa', players: 2, genre: 'keyif', line: 'Aynı soruya gizlice cevap ver, uyumunuzu gör.',
+    how: 'Bazen ikiniz aynı şeyi seçmeye çalışırsınız, bazen biriniz ötekini tahmin eder. Rakip yok, puan ortak.',
+    controls: [{ keys: 'Tık veya 1-4', touch: 'Dokun', does: 'cevap seç' }],
+    field: '#9fd6d2', on: ink, main: p1, counter: p2, modes: '2 cihaz veya aynı telefon', together: true,
   },
 } satisfies Record<string, Entry>
 

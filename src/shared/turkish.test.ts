@@ -6,7 +6,7 @@ test('every game says where something happened the way it is spoken', () => {
   expect(ids.map(id => withSuffix(info(id).name, 'in'))).toEqual([
     "Gravity Type'ta", "Glitch Matrix'te", "Orbit Pulse'ta", "Atılım'da", "Yankı'da", "Balyoz'da", "Ayna'da", "Kutup'ta",
     "Tug-of-Type'ta", "Neon Sumo'da", "Lazer Hokeyi'nde", "Quick-Draw'da", "Duvar Düellosu'nda", "Kule'de", "Topak'ta", "Seksek'te",
-    "Tuğla'da", "Kıvrım'da", "Yerleştir'de", "Katla'da", "Mayın'da", "Şişe'de", "Beş Harf'te", "Dört Taş'ta", "Kutu Kapmaca'da", "Çevir'de",
+    "Tuğla'da", "Kıvrım'da", "Yerleştir'de", "Katla'da", "Mayın'da", "Şişe'de", "Beş Harf'te", "Dört Taş'ta", "Kutu Kapmaca'da", "Çevir'de", "Pastane'de", "Gardırop'ta", "Buket'te", "Eş Kart'ta", "Aynı Kafa'da",
   ])
 })
 

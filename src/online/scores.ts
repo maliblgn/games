@@ -19,4 +19,7 @@ export const scoreGames = {
   'mayin:record': 'mayin',
   'sise:record': 'sise',
   'bes-harf:record': 'bes-harf',
+  'pastane:record': 'pastane',
+  'gardirop:record': 'gardirop',
+  'buket:record': 'buket',
 } as const

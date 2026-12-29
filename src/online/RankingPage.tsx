@@ -37,7 +37,7 @@ export default function RankingPage({ game }: { game?: string }) {
   useEscape('#/')
   const board = game === 'glitch-matrix' ? 'glitch-matrix-classic' : game
   if (!board) return <General/>
-  if (boards.has(board) || isOnline(board)) return <GameBoard key={gameOf(board)} game={board}/>
+  if (boards.has(board) || (isOnline(board) && !info(board).together)) return <GameBoard key={gameOf(board)} game={board}/>
   return <main className="notice"><h1>Oyun bulunamadı</h1><a className="btn" href="#/siralama">Sıralama</a></main>
 }
 
