@@ -33,6 +33,10 @@ Tek aile Archivo. Başlıklar `.title` (geniş ve kalın), canvas'ta `face(boyut
 - `TurnMatch` sıra tabanlı iki kişilik oyunların kabuğudur.
 - Düğmeler `.btn`, ana eylem `.btn .btn-main`. Dokunma alanı en az 44 piksel.
 
+## Paylaşım kartı
+
+Oyuncunun götürdüğü resim sahnenin kendi kâğıtlarından çizilir, oyunun adını ve site adını taşır. Oyuncu adı yalnız odada oynanan oyunda yazılır. Resim `giveCard` ile verilir: telefonda paylaşılır, bilgisayarda dosya olarak iner.
+
 ## Sıralama
 
 İlk üç kâğıt basamaklarda durur: genel sıralamada kırmızı perdenin, oyun sıralamasında o oyunun minyatürünün önünde. Birincinin basamağı sarıdır; sıra ayrıca rakamla ve yükseklikle anlatılır. İsimler her zaman krem etikettedir, sahnenin üstüne çıplak yazı gelmez. Kendi satırın mürekkep zeminlidir ve ekranda değilken altta durur.

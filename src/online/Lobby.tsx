@@ -4,7 +4,7 @@ import { useMember } from './AuthGate'
 import { info, theme } from '../games/catalog'
 import { Stage } from '../stage/Stage'
 import { db } from './client'
-import { type Link, type OnlineGame, type Room, roomError } from './rooms'
+import { isOnline, type Link, type OnlineGame, type Room, roomError } from './rooms'
 import { connect, relayPace } from './transport'
 import { leave, useBack } from '../shared/back'
 import { copyText, isTouch } from '../shared/device'
@@ -37,6 +37,12 @@ const games: Record<OnlineGame, { Game: ComponentType<{ link: Link, onExit: () =
   'cevir': {
     Game: lazy(() => import('../games/cevir').then(m => ({ default: m.Online }))),
   },
+  'es-kart': {
+    Game: lazy(() => import('../games/es-kart').then(m => ({ default: m.Online }))),
+  },
+  'ayni-kafa': {
+    Game: lazy(() => import('../games/ayni-kafa').then(m => ({ default: m.Online }))),
+  },
 }
 
 const directNote = 'Kodla kurulan odada iki cihaz doğrudan bağlanır. IP adresleriniz birbirinize ve bağlantıyı kurmaya yardım eden Cloudflare sunucusuna (stun.cloudflare.com) görünebilir. Hızlı eşleşmede bu yapılmaz.'
@@ -47,6 +53,9 @@ let again = ''
 // connection and asked first; a reload of the same tab is not asked again.
 const chosen = (code: string) => { try { return sessionStorage.getItem('salon:room') === code } catch { return false } }
 const choose = (code: string) => { try { sessionStorage.setItem('salon:room', code) } catch { /* Asked again after a reload. */ } }
+
+// In a game played together the other person is not a rival.
+const other = (game: OnlineGame) => info(game).together ? 'Arkadaşın' : 'Rakip'
 
 export default function Lobby({ game, code }: { game: OnlineGame, code?: string }) {
   const [room, setRoom] = useState<Room | null>(null)
@@ -97,7 +106,11 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
       if (!current) return
       if (error) return setError(roomError(error.message))
       const joined = data as Room
-      if (joined.game !== game) location.replace(`#/oda/${joined.game}/${joined.code}`)
+      // The room is for a game newer than this open tab. The new page knows it.
+      if (!isOnline(joined.game)) {
+        location.replace(`#/oda/${joined.game as string}/${code}`)
+        location.reload()
+      } else if (joined.game !== game) location.replace(`#/oda/${joined.game}/${joined.code}`)
       else setRoom(joined)
     })
     return () => { current = false }
@@ -139,7 +152,7 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
       <button className="btn btn-main" onClick={() => { choose(code); setAttempt(n => n + 1) }}>Odaya katıl</button>
       <p className="hint">{directNote}</p>
     </> : code && !error ? <p role="status">Odaya giriliyor…</p> : seeking ? <>
-      <p role="status" className="seeking">Rakip aranıyor… <b>{waited} sn</b></p>
+      <p role="status" className="seeking">{info(game).together ? 'Eş' : 'Rakip'} aranıyor… <b>{waited} sn</b></p>
       {waited >= 20 && <>
         <p>Şu an bekleyen kimse yok. Aramayı açık bırakabilir ya da bu arada {info(game).modes?.includes('bot') ? 'bota karşı' : 'aynı cihazda'} oynayabilirsin.</p>
         <a className="btn btn-main" href={'#/' + game}>{info(game).modes?.includes('bot') ? 'Bota karşı oyna' : 'Aynı cihazda oyna'}</a>
@@ -158,7 +171,7 @@ export default function Lobby({ game, code }: { game: OnlineGame, code?: string 
       <a className="btn" href={'#/' + game}>{info(game).modes?.includes('karşı') ? 'Aynı cihazda ya da tek başına oyna' : 'Aynı cihazda oyna'}</a>
     </>}
     <p className="error" role="alert">{error}</p>
-    {!code && !seeking && <TopThree game={game}/>}
+    {!code && !seeking && !info(game).together && <TopThree game={game}/>}
   </main></div>
 }
 
@@ -196,7 +209,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
         return
       }
       const { data } = await db(supabase => supabase.from('profiles').select('username').eq('id', id).maybeSingle())
-      if (current) setRival({ id, name: data?.username ?? 'Rakip' })
+      if (current) setRival({ id, name: data?.username ?? other(room.game) })
     }
     channel.current = connect(room.id, profile.id, {
       onMessage: message => handlers.current.forEach(handler => handler(message)),
@@ -243,7 +256,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
 
   if (!rival && room.public) return <div className="lobby" style={theme(room.game)}><Stage game={room.game} curtain/><main className="page" data-curtain>
     <h1 className="title">{info(room.game).name}</h1>
-    <p role="status" className="seeking">Rakip bulundu, bağlanıyor…</p>
+    <p role="status" className="seeking">{info(room.game).together ? 'Eş' : 'Rakip'} bulundu, bağlanıyor…</p>
     <button className="btn" onClick={onExit}>Vazgeç</button>
   </main></div>
 
@@ -261,7 +274,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
     <p className="hint">{invite}</p>
     {copied === false && <p role="alert">Kopyalanamadı. Linki elle seçip kopyala.</p>}
     <p className="hint">{directNote}</p>
-    <p role="status">{side ? 'Oda sahibi bekleniyor…' : 'Rakip bekleniyor…'}</p>
+    <p role="status">{side ? 'Oda sahibi bekleniyor…' : other(room.game) + ' bekleniyor…'}</p>
     <button className="btn" onClick={onExit}>Odadan çık</button>
   </main></div>
 
@@ -282,7 +295,7 @@ function Table({ room, onExit }: { room: Room, onExit: () => void }) {
       <button className="btn btn-main" onClick={() => setAsking(false)}>Maça dön</button>
       <button className="btn" onClick={onExit}>Odadan çık</button>
     </section></div>}
-    {!here ? <p className="room-lost" role="status">Rakip ayrıldı ya da bağlantısı koptu.</p>
+    {!here ? <p className="room-lost" role="status">{other(room.game)} ayrıldı ya da bağlantısı koptu.</p>
       : weak && <p className="room-lost" role="status">Bağlantı zayıf</p>}
   </>
 }

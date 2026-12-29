@@ -1,6 +1,6 @@
 # OynaMali
 
-Tarayıcıda oynanan 26 oyun: 18'i tek kişilik, 8'i iki kişilik. Yayın adresi https://games.muhammedalibilgin.com
+Tarayıcıda oynanan 31 oyun: 21'i tek kişilik, 10'u iki kişilik. Yayın adresi https://games.muhammedalibilgin.com
 
 Oynamak için kullanıcı adı ve şifreyle bir hesap açılır. Giriş yapmış bir cihazda tek kişilik oyunlar internet yokken de oynanır.
 
@@ -18,15 +18,18 @@ Node.js 22.12+ ile proje kökünde `npm ci`, ardından `npm run dev`. Testler `n
 | Refleks | Orbit Pulse, Ayna, Kutup, Kule |
 | Zekâ | Glitch Matrix, Topak, Yerleştir, Katla, Mayın, Şişe |
 | Kelime | Gravity Type, Beş Harf |
-| İki kişilik | Tug-of-Type, Neon Sumo, Lazer Hokeyi, Quick-Draw, Duvar Düellosu, Dört Taş, Kutu Kapmaca, Çevir |
+| Keyif | Pastane, Gardırop, Buket |
+| İki kişilik | Tug-of-Type, Neon Sumo, Lazer Hokeyi, Quick-Draw, Duvar Düellosu, Dört Taş, Kutu Kapmaca, Çevir, Eş Kart, Aynı Kafa |
 
-Her oyunun açıklaması ve tuşları `src/games/catalog.ts` içindedir ve menüsünde görünür. İki kişilik oyunlar iki cihazdan oda kurularak ya da aynı cihazda oynanır; çoğunda bot da vardır.
+Her oyunun açıklaması ve tuşları `src/games/catalog.ts` içindedir ve menüsünde görünür. İki kişilik oyunlar iki cihazdan oda kurularak ya da aynı cihazda oynanır; çoğunda bot da vardır. Aynı Kafa birlikte oynanır: kazananı ve sıralaması yoktur (`together`).
 
 ## Turlar
 
 Tek kişilik turlar perdelere bölünür. Zorluk puana değil geçen süreye ve perdeye bağlıdır. Yeni perde biraz daha sakin başlar, canlı oyunlarda bir can geri verir ve yeni bir öğe getirir. Her turda bir kez ikinci şans kullanılabilir.
 
-`node scripts/balance.mjs` sekiz eski oyunun tur sürelerini botlarla ölçer ve ilk sürümle karşılaştırır. Yanına oyun adı yazılırsa yalnız onu ölçer.
+`node scripts/balance.mjs` sekiz eski oyunun tur sürelerini botlarla ölçer ve ilk sürümle karşılaştırır. Yanına oyun adı yazılırsa yalnız onu ölçer. Keyif oyunlarınınki `node scripts/balance-keyif.mjs`.
+
+Günün Programı'na yeni bir oyun, `src/salon/program.ts` ve `daily_pool` tablosuna aynı başlangıç günüyle eklenir. Böylece o günden önceki programlar değişmez.
 
 ## Sıralama ve yönetim
 

@@ -10,7 +10,7 @@ export function GameMenu({ game, board = game, record, children, startLabel = 'B
   // The table on the server, when the game keeps more than one.
   game: GameId, board?: string, record?: ReactNode, children?: ReactNode, startLabel?: string, onStart: () => void, onExit: () => void
 }) {
-  const { name, how, controls } = info(game)
+  const { name, how, controls, together } = info(game)
   const start = useRef(onStart)
   start.current = () => {
     markPlayed(game)
@@ -47,7 +47,7 @@ export function GameMenu({ game, board = game, record, children, startLabel = 'B
       </dl>
       {children && <div className="menu-options">{children}</div>}
       <button className="btn btn-main menu-start" onClick={() => start.current()}><Play size={20} fill="currentColor"/> {startLabel}</button>
-      <TopThree game={board}/>
+      {!together && <TopThree game={board}/>}
     </section>
   </main>
 }

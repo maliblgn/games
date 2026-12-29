@@ -47,6 +47,11 @@ const loaders: Record<GameId, () => Promise<{ default: Screen }>> = {
   'dort-tas': () => import('./games/dort-tas'),
   'kutu-kapmaca': () => import('./games/kutu-kapmaca'),
   'cevir': () => import('./games/cevir'),
+  'pastane': () => import('./games/pastane'),
+  'gardirop': () => import('./games/gardirop'),
+  'buket': () => import('./games/buket'),
+  'es-kart': () => import('./games/es-kart'),
+  'ayni-kafa': () => import('./games/ayni-kafa'),
 }
 // A game's screen and its set are asked for together, so the stage is there on the first paint.
 const screens = Object.fromEntries(Object.entries(loaders).map(([id, load]) => [id,
