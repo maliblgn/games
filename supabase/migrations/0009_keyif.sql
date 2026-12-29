@@ -24,9 +24,9 @@ revoke execute on function public.has_rooms(text) from public, anon, authenticat
 -- The game of a day follows from how many games its slot has, so a new one counts from a set day on.
 alter table public.daily_pool add column since date not null default '2026-01-01';
 insert into public.daily_pool (slot, pos, game, goal, since) values
-  (1, 6, 'gardirop', 600, '2027-01-04'),
-  (2, 5, 'pastane', 600, '2027-01-04'),
-  (3, 6, 'buket', 1500, '2027-01-04');
+  (1, 6, 'gardirop', 800, '2027-01-04'),
+  (2, 5, 'pastane', 2600, '2027-01-04'),
+  (3, 6, 'buket', 8000, '2027-01-04');
 
 create or replace function public.daily_games(p_day date) returns table (slot integer, game text, goal integer)
 language sql stable security definer set search_path = '' as $$

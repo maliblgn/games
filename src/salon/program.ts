@@ -5,9 +5,9 @@ import { hash } from '../shared/seed'
 // A third value is the first day the game counts: adding one must not change a day already on.
 const second = '2027-01-04'
 export const pool: readonly (readonly (readonly [GameId, number, string?])[])[] = [
-  [['atilim', 600], ['seksek', 400], ['tugla', 1500], ['kivrim', 400], ['yanki', 300], ['balyoz', 800], ['gardirop', 600, second]],
-  [['kule', 400], ['kutup', 300], ['orbit-pulse', 150], ['ayna', 400], ['topak', 1500], ['pastane', 600, second]],
-  [['yerlestir', 600], ['katla', 2000], ['mayin', 300], ['sise', 300], ['bes-harf', 200], ['gravity-type', 400], ['buket', 1500, second]],
+  [['atilim', 600], ['seksek', 400], ['tugla', 1500], ['kivrim', 400], ['yanki', 300], ['balyoz', 800], ['gardirop', 800, second]],
+  [['kule', 400], ['kutup', 300], ['orbit-pulse', 150], ['ayna', 400], ['topak', 1500], ['pastane', 2600, second]],
+  [['yerlestir', 600], ['katla', 2000], ['mayin', 300], ['sise', 300], ['bes-harf', 200], ['gravity-type', 400], ['buket', 8000, second]],
 ]
 export const goalOf = (game: GameId) => pool.flat().find(([id]) => id === game)?.[1]
 
