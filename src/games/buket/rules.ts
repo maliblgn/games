@@ -50,33 +50,60 @@ function swapped(board: Board, a: number, b: number): Board {
 }
 const special = ({ cells }: Board, a: number, b: number) =>
   cells[a].power === 'bloom' || cells[b].power === 'bloom' || !!cells[a].power && !!cells[b].power
+// Whether the flower at `from` finds two of its kind around `to`. Asked thousands of times, so it looks no further.
+function lands({ cells, tied }: Board, from: number, to: number) {
+  const { kind } = cells[from], x = col(to), y = row(to)
+  if (kind === wild) return false
+  const like = (i: number) => i !== from && !tied[i] && cells[i].kind === kind
+  let across = 1, down = 1
+  for (let i = x - 1; i >= 0 && like(y * size + i); i--) across++
+  for (let i = x + 1; i < size && like(y * size + i); i++) across++
+  for (let i = y - 1; i >= 0 && like(i * size + x); i--) down++
+  for (let i = y + 1; i < size && like(i * size + x); i++) down++
+  return across > 2 || down > 2
+}
 export function allowed(board: Board, a: number, b: number) {
   if (a < 0 || b < 0 || !touching(a, b) || board.tied[a] || board.tied[b]) return false
-  return special(board, a, b) || runs(swapped(board, a, b)).length > 0
+  return special(board, a, b) || lands(board, a, b) || lands(board, b, a)
 }
 export function moves(board: Board) {
   return range(area).flatMap(i => [beside(i, 1, 0), beside(i, 0, 1)].filter(j => allowed(board, i, j)).map(j => [i, j] as const))
 }
 
+export function alive(board: Board) {
+  for (let i = 0; i < area; i++) if (allowed(board, i, beside(i, 1, 0)) || allowed(board, i, beside(i, 0, 1))) return true
+  return false
+}
+
 // The order ahead is met by hand, so the opening board never clears itself.
 export function deal(random: Random): Board {
-  for (;;) {
+  for (let attempt = 0; attempt < 50; attempt++) {
     const board: Board = { cells: range(area).map(() => flower(random)), tied: Array(area).fill(false) }
-    for (let i = 0; i < area; i++) while (runs(board).some(run => run.includes(i))) board.cells[i] = flower(random)
-    if (moves(board).length) return board
+    for (let i = 0; i < area; i++) for (let again = 0; again < 60 && runs(board).some(run => run.includes(i)); again++) board.cells[i] = flower(random)
+    if (!runs(board).length && alive(board)) return board
   }
+  return plain(Array(area).fill(false), 0)
+}
+
+// The last resort when luck gives nothing: laid by hand, with one move sure to be open and the ribbons all there.
+const open3 = [0, 1, 2, 9]
+function plain(before: boolean[], more: number): Board {
+  const cells = range(area).map((i): Cell => ({ id: ++last, kind: i < 2 ? 4 : (col(i) + 2 * row(i)) % kinds, power: '' }))
+  const tied = before.map((t, i) => t && !open3.includes(i))
+  let missing = more + before.filter(Boolean).length - tied.filter(Boolean).length
+  for (let i = area - 1; i >= 0 && missing > 0; i--) if (!tied[i] && !open3.includes(i)) { tied[i] = true; missing-- }
+  return { cells, tied }
 }
 
 export function shuffle(board: Board, random: Random): Board {
   const free = range(area).filter(i => !board.tied[i])
-  for (let attempt = 0; attempt < 200; attempt++) {
+  for (let attempt = 0; attempt < 60; attempt++) {
     const pool = free.map(i => board.cells[i]), cells = board.cells.slice()
     for (const i of free) cells[i] = pool.splice(pick(pool.length, random), 1)[0]
     const next = { cells, tied: board.tied }
-    if (!runs(next).length && moves(next).length) return next
+    if (!runs(next).length && alive(next)) return next
   }
-  // What is left cannot be arranged into a move: new stock, and the ribbons go with the old.
-  return deal(random)
+  return plain(board.tied, 0)
 }
 
 // Everything a picked flower sets off. A ribbon takes the blow and only comes undone.
@@ -142,7 +169,7 @@ export function play(board: Board, a: number, b: number, random: Random): Step[]
     steps.push(apply(now, start, new Map(), 1, random))
     now = steps[0].after
   }
-  for (let found = runs(now); found.length; found = runs(now)) {
+  for (let found = runs(now); found.length && steps.length < 40; found = runs(now)) {
     const made = new Map<number, Power>()
     for (const run of found) if (run.length > 3) {
       const at = run.find(i => i === b || i === a) ?? run[run.length >> 1]
@@ -151,6 +178,8 @@ export function play(board: Board, a: number, b: number, random: Random): Step[]
     steps.push(apply(now, found.flat(), made, steps.length + 1, random))
     now = steps.at(-1)!.after
   }
+  // A chain has to end somewhere, even one that luck would keep going.
+  if (runs(now).length) steps.at(-1)!.after = shuffle(now, random)
   return steps
 }
 export const swap = swapped
@@ -164,15 +193,24 @@ export function order(n: number, random: Random): Order {
     .map((kind, i) => ({ kind, need: Math.round((wanted === 2 ? 9 : 6) + act * 1.2 + place + (i ? 0 : 1)) }))
   return { goals, ribbons: act === 1 ? 0 : Math.min(12, act + place), moves: Math.max(14, 22 - act) }
 }
+// Whatever is handed to the player has a move in it.
+export const rest = (board: Board, random: Random) => alive(board) ? board : shuffle(board, random)
+// Ties exactly as many as asked: one that would close the last move does not count.
 export function tie(board: Board, count: number, random: Random): Board {
-  const free = range(area).filter(i => !board.tied[i] && !board.cells[i].power)
-  const tied = board.tied.slice()
-  while (count-- > 0 && free.length) {
-    const i = free.splice(pick(free.length, random), 1)[0]
-    tied[i] = true
-    if (!moves({ cells: board.cells, tied }).length) tied[i] = false
+  let now = rest(board, random)
+  for (let round = 0; round < 20; round++) {
+    const { cells } = now, tied = now.tied.slice(), free = range(area).filter(i => !tied[i] && !cells[i].power)
+    while (count > 0 && free.length) {
+      const i = free.splice(pick(free.length, random), 1)[0]
+      tied[i] = true
+      if (alive({ cells, tied })) count--
+      else tied[i] = false
+    }
+    now = { cells, tied }
+    if (count <= 0) return now
+    now = shuffle(now, random)
   }
-  return { cells: board.cells, tied }
+  return plain(now.tied, count)
 }
 
 export type Run = { n: number, order: Order, have: number[], untied: number, moves: number, score: number }
@@ -180,8 +218,20 @@ export const open = (n: number, score: number, random: Random): Run => {
   const next = order(n, random)
   return { n, order: next, have: Array(kinds).fill(0), untied: 0, moves: next.moves, score }
 }
+// The most the ranking accepts. The run ends there, so every table shows the same number.
+export const most = 1_000_000
+export const capped = (score: number) => Math.min(most, score)
+
+export type Table = { board: Board, run: Run }
+export const begin = (random: Random): Table => ({ board: deal(random), run: open(1, 0, random) })
+export function advance({ board, run }: Table, random: Random): Table {
+  const next = open(run.n + 1, run.score, random)
+  return { run: next, board: tie(board, next.order.ribbons, random) }
+}
+export const again = ({ board, run }: Table, random: Random): Table => ({ run: { ...run, moves: run.moves + 5 }, board: rest(board, random) })
+
 export const collect = (run: Run, step: Step): Run => ({
-  ...run, score: run.score + step.points, untied: run.untied + step.freed.length, have: run.have.map((v, i) => v + step.picked[i]),
+  ...run, score: capped(run.score + step.points), untied: run.untied + step.freed.length, have: run.have.map((v, i) => v + step.picked[i]),
 })
 export const filled = ({ order, have, untied }: Run) => untied >= order.ribbons && order.goals.every(({ kind, need }) => have[kind] >= need)
 export const bonus = ({ n, moves }: Run) => 100 + 50 * actOf(n) + moves * 40

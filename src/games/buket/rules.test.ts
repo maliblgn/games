@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { seeded } from '../../shared/seed'
-import { actOf, allowed, area, bonus, collect, deal, filled, kinds, moves, open, order, play, runs, shuffle, tie, wild, type Board, type Power } from './rules'
+import { hash, seeded, type Random } from '../../shared/seed'
+import { actOf, advance, again, allowed, area, begin, bonus, capped, collect, deal, filled, kinds, most, moves, open, order, play, rest, runs, shuffle, tie, wild, type Board, type Power, type Table } from './rules'
 
 // Letters are kinds; a pattern without matches fills the rest.
 function board(rows: string[], powers: Record<number, Power> = {}, tied: number[] = []): Board {
@@ -103,4 +103,87 @@ test('the same seed and the same moves give the same run', () => {
     return [points, b.cells.map(c => c.kind + c.power)]
   }
   expect(go()).toEqual(go())
+})
+
+const ties = ({ tied }: Board) => tied.filter(Boolean).length
+// What every player is owed whenever the board is theirs.
+function fair({ board, run }: Table) {
+  expect(moves(board).length).toBeGreaterThan(0)
+  expect(runs(board)).toEqual([])
+  expect(ties(board) + run.untied).toBeGreaterThanOrEqual(run.order.ribbons)
+}
+// One move the way the page plays it.
+function turn({ board, run }: Table, a: number, b: number, random: Random): { table: Table, over: boolean } {
+  const steps = play(board, a, b, random)!, after = steps.at(-1)!.after
+  const next = steps.reduce(collect, { ...run, moves: run.moves - 1 })
+  if (filled(next)) return { table: advance({ board: after, run: { ...next, score: capped(next.score + bonus(next)) } }, random), over: false }
+  return { table: { run: next, board: next.moves ? rest(after, random) : after }, over: !next.moves }
+}
+
+// Two daily seeds that once ended in an order nobody could finish: no move left, a ribbon short. x is the second chance.
+test.each([
+  [2709322434, 5, '29-30,35-36,9-16,12-19,11-12,6-13,18-25,17-18,23-30,28-29,25-32,31-38,38-45,20-27,24-25,23-30,1-8,17-24,5-6,10-17,16-17,3-10,15-16,4-11,1-8,9-16,12-13,0-1,2-3,3-4,5-12,7-8,10-17,18-25,3-4,8-9,14-15,29-30,15-16,0-7,0-7,2-3,22-29,42-43,14-21,29-30,37-44,x,4-11,30-37,10-11,37-38,18-25,18-25,18-25,17-18,9-10'],
+  [2767335844, 4, '30-31,3-10,2-9,37-44,24-31,11-12,12-19,24-25,9-16,24-25,17-24,18-19,15-22,3-4,31-38,30-31,37-38,1-8,2-3,9-16,11-18,12-19,32-33,9-16,40-41,8-15,19-26,6-13,28-29,9-16,14-21,10-17,2-3,0-1,18-25,11-12,21-22,29-36,11-18,2-9,10-17,7-8,15-16,15-16,x,26-27,43-44,22-23'],
+])('seed %i opens order %i fairly', (seed, last, moved) => {
+  const random = seeded(seed)
+  let table = begin(random), over = false
+  for (const move of moved.split(',')) {
+    if (move === 'x') {
+      expect(over).toBe(true)
+      table = again(table, random)
+      over = false
+    } else {
+      const [a, b] = move.split('-').map(Number);
+      ({ table, over } = turn(table, a, b, random))
+    }
+    if (!over) fair(table)
+  }
+  expect(table.run.n).toBe(last)
+})
+test('four hundred days of play never hand over a dead board or an order that cannot be filled', () => {
+  let orders = 0
+  for (let day = 0; day < 400; day++) {
+    const date = new Date(Date.UTC(2027, 0, 4 + day)).toISOString().slice(0, 10), random = seeded(hash(date + 'buket')), roll = seeded(day)
+    let table = begin(random), over = false, chances = 1
+    fair(table)
+    for (;;) {
+      const all = moves(table.board), { order: { goals }, have } = table.run
+      const worth = ([a, b]: readonly [number, number]) => goals.filter(g => have[g.kind] < g.need && [a, b].some(i => table.board.cells[i].kind === g.kind)).length
+      const [a, b] = [0, 1, 2].map(() => all[Math.floor(roll() * all.length)]).sort((p, q) => worth(q) - worth(p))[0];
+      ({ table, over } = turn(table, a, b, random))
+      if (over) {
+        if (!chances--) break
+        table = again(table, random)
+      }
+      fair(table)
+    }
+    orders += table.run.n
+  }
+  expect(orders).toBeGreaterThan(800)
+}, 30000)
+test('ribbons are all tied even where the first try would close the last move', () => {
+  for (let seed = 0; seed < 150; seed++) for (const count of [2, 12, 30]) {
+    const b = tie(deal(seeded(seed)), count, seeded(seed + 1))
+    expect(ties(b)).toBe(count)
+    expect(moves(b).length).toBeGreaterThan(0)
+  }
+})
+test('no luck, however bad, keeps a loop going or loses a ribbon', () => {
+  for (const stuck of [() => 0, () => .5, () => .999999]) {
+    const b = deal(stuck)
+    expect(moves(b).length).toBeGreaterThan(0)
+    const tied = tie(b, 9, stuck)
+    expect(ties(tied)).toBe(9)
+    const mixed = shuffle({ cells: tied.cells.map(c => ({ ...c, kind: 1 })), tied: tied.tied }, stuck)
+    expect(ties(mixed)).toBe(9)
+    expect(moves(mixed).length).toBeGreaterThan(0)
+    expect(runs(mixed)).toEqual([])
+    const [move] = moves(b), end = play(b, move[0], move[1], stuck)!.at(-1)!.after
+    expect(runs(end)).toEqual([])
+  }
+})
+test('the score stops where the ranking stops', () => {
+  const run = { ...open(1, most - 20, seeded(1)) }
+  expect(collect(run, { gone: [], made: [], freed: [], chain: 1, points: 50, after: board(calm), picked: [0, 0, 0, 0, 0, 0] }).score).toBe(most)
+  expect(capped(most - 1)).toBe(most - 1)
 })
