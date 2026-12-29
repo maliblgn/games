@@ -1,0 +1,80 @@
+.bk-defs { position:absolute; }
+.buket .puzzle-table { --bed:#2d1f4a; --cell:min(calc((100cqw - 20px) / 7),calc((100cqh - 136px) / 7),92px); gap:12px; }
+.bk-order { display:flex; align-items:center; gap:12px; width:calc(var(--cell) * 7 + 12px); min-height:104px; padding:8px 14px 8px 8px; border-radius:12px; color:var(--ink); background:var(--sheet); box-shadow:var(--lift); }
+.bk-bouquet { flex:none; width:66px; height:88px; padding:4px; border-radius:9px; background:var(--bed); }
+.bk-list { flex:1; min-width:0; }
+.bk-list h2 { font-size:16px; font-weight:750; line-height:1.2; margin-bottom:6px; }
+.bk-list ul { display:flex; flex-wrap:wrap; gap:6px; }
+/* Pale flowers need the dark bed behind them here too. */
+.bk-list li { display:flex; align-items:center; gap:3px; min-width:62px; height:40px; padding:0 9px 0 4px; border-radius:9px; color:#fffdf6; background:var(--bed); font-size:20px; font-weight:800; }
+.bk-list li svg:first-child { width:32px; height:32px; }
+.bk-list li[data-done=true] { background:#23684a; }
+.bk-moves { flex:none; display:grid; justify-items:center; font-size:14px; font-weight:650; line-height:1; }
+.bk-moves b { font-size:38px; font-weight:850; font-stretch:112%; letter-spacing:-.02em; }
+.bk-moves[data-low=true] { padding:8px; border-radius:9px; color:#fffdf6; background:#a82a24; }
+
+.bk-board { position:relative; width:calc(var(--cell) * 7 + 12px); height:calc(var(--cell) * 7 + 12px); padding:6px; border-radius:14px; background:var(--bed); box-shadow:0 6px 0 #0002,0 12px 18px #0003; }
+.bk-bed, .bk-grid { position:absolute; inset:6px; }
+.bk-bed { overflow:hidden; border-radius:9px; }
+.bk-flower { position:absolute; width:var(--cell); height:var(--cell); display:grid; place-items:center; pointer-events:none;
+  transform:translate(calc(var(--x) * var(--cell)),calc(var(--y) * var(--cell))); transition:transform .2s cubic-bezier(.3,.9,.4,1); }
+.bk-flower svg { width:94%; height:94%; animation:bk-fall .24s cubic-bezier(.3,.9,.4,1); transition:transform .19s ease-in,opacity .19s; }
+.bk-flower svg[data-special=true] { animation:bk-pop .3s cubic-bezier(.2,.9,.3,1); }
+.bk-flower[data-gone=true] svg { transform:scale(.2) rotate(50deg); opacity:0; }
+.bk-flower[data-tied=true]::before { content:''; position:absolute; inset:3%; border-radius:18%; background:#5b3a91; }
+.bk-flower[data-tied=true] svg { position:relative; }
+.bk-flower[data-hint=true] svg { animation:bk-nudge 1.1s ease-in-out infinite; }
+@keyframes bk-fall { from { transform:translateY(-130%); } }
+@keyframes bk-pop { from { transform:scale(.3); } 60% { transform:scale(1.14); } }
+@keyframes bk-nudge { 50% { transform:scale(1.13) rotate(6deg); } }
+.bk-grid { display:grid; grid-template-columns:repeat(7,1fr); grid-template-rows:repeat(7,1fr); touch-action:none; }
+.bk-grid button { border-radius:20%; touch-action:none; }
+.bk-grid button:focus-visible { outline:3px solid #ffd23f; outline-offset:-3px; }
+.bk-grid button[aria-pressed=true] { box-shadow:inset 0 0 0 4px #fffdf6; background:#fffdf626; }
+.puzzle-table[data-still=true] .bk-flower[data-hint=true] { outline:3px dashed #fffdf6; outline-offset:-4px; border-radius:20%; }
+@media (hover:hover) { .bk-grid button:hover { background:#fffdf61f; } }
+
+.bk-say { position:absolute; left:50%; top:-8px; padding:7px 16px; border-radius:8px; color:var(--ink); background:var(--sheet); box-shadow:var(--lift); white-space:nowrap; font-size:16px; pointer-events:none;
+  transform:translate(-50%,-50%); animation:bk-say 1.7s cubic-bezier(.2,.9,.2,1) both; }
+@keyframes bk-say { 0% { opacity:0; transform:translate(-50%,10%); } 14%,80% { opacity:1; transform:translate(-50%,-50%); } 100% { opacity:0; transform:translate(-50%,-90%); } }
+.bk-done { position:absolute; inset:0; display:grid; place-items:center; border-radius:14px; background:#2d1f4ab8; }
+.bk-done p { display:grid; gap:4px; padding:18px 26px; border-radius:12px; text-align:center; color:var(--ink); background:var(--sheet); box-shadow:var(--lift); animation:bk-pop .35s cubic-bezier(.2,.9,.3,1); }
+.bk-done b { font-size:30px; }
+.bk-bloomed { animation:bk-pop .4s cubic-bezier(.2,.9,.3,1); }
+/* These carry news, so "still" keeps them on screen and only drops the travel. */
+.puzzle-table[data-still=true] .bk-say { animation:bk-stay 1.7s both !important; }
+@media (prefers-reduced-motion:reduce) {
+  .puzzle-table .bk-say { animation:bk-stay 1.7s both !important; }
+  .bk-flower[data-hint=true] { outline:3px dashed #fffdf6; outline-offset:-4px; border-radius:20%; }
+}
+@keyframes bk-stay { 0%,100% { opacity:0; } 8%,92% { opacity:1; } }
+
+@media (max-width:400px) {
+  .bk-order { gap:6px; padding-right:10px; }
+  .bk-bouquet { width:52px; height:70px; }
+  .bk-list li { min-width:0; padding-right:7px; font-size:18px; }
+  .bk-list li svg:first-child { width:26px; height:26px; }
+}
+@media (min-width:900px) and (min-height:501px) {
+  .buket .puzzle-table { --cell:min(calc((100cqh - 44px) / 7),92px); flex-direction:row; gap:28px; }
+  .bk-order { flex-direction:column; width:250px; padding:26px 18px 22px; gap:18px; text-align:center; }
+  .bk-bouquet { width:170px; height:228px; }
+  .bk-list { flex:none; }
+  .bk-list h2 { font-size:20px; margin-bottom:12px; }
+  .bk-list ul { justify-content:center; }
+  .bk-moves { grid-auto-flow:column; align-items:baseline; gap:8px; font-size:18px; }
+  .bk-moves b { font-size:52px; }
+}
+/* A phone on its side: the tickets step aside so the squares stay big enough for a thumb. */
+@media (max-height:500px) and (orientation:landscape) {
+  .buket .solo-area { top:0; left:calc(env(safe-area-inset-left) + 146px); }
+  .buket .solo-hud, .puzzle.buket .solo-hud:has(.hud-lives:empty) { left:calc(env(safe-area-inset-left) + 8px); right:auto; top:64px; width:132px; display:flex; flex-direction:column; align-items:stretch; }
+  .buket .hud-score { order:-1; }
+  .buket .hud-lives, .buket .hud-act { justify-self:stretch; text-align:left; }
+  .buket .puzzle-table { --cell:min(calc((100cqh - 24px) / 7),calc((100cqw - 236px) / 7)); flex-direction:row; gap:10px; }
+  .bk-order { flex-direction:column; justify-content:center; width:204px; height:calc(100% - 12px); padding:10px; gap:10px; text-align:center; }
+  .bk-list { flex:none; }
+  .bk-list ul { justify-content:center; }
+  .bk-moves { grid-auto-flow:column; align-items:baseline; gap:6px; }
+}
+@media (max-height:500px) { .bk-say { top:26px; } }
