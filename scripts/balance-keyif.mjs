@@ -14,10 +14,9 @@ let random, roll
 const eyes = { novice: { sees: .12, pace: 4.2 }, intermediate: { sees: .3, pace: 3.4 }, expert: { sees: .9, pace: 3 } }
 function buket(B, skill) {
   const { sees, pace } = eyes[skill]
-  let board = B.deal(random), run = B.open(1, 0, random), t = 0
+  let { board, run } = B.begin(random), t = 0
   while (t < 3600) {
     const open = B.moves(board)
-    if (!open.length) { board = B.shuffle(board, random); continue }
     const noticed = open.filter(() => roll() < sees)
     let best, top = -1
     for (const [a, b] of noticed.length ? noticed : [open[Math.floor(roll() * open.length)]]) {
@@ -31,10 +30,12 @@ function buket(B, skill) {
     board = steps.at(-1).after
     t += pace + .2 + steps.length * .42
     if (B.filled(run)) {
-      run = B.open(run.n + 1, run.score + B.bonus(run), random)
-      board = B.tie(board, run.order.ribbons, random)
+      run.score = B.capped(run.score + B.bonus(run))
+      if (run.score >= B.most) break
+      ;({ board, run } = B.advance({ board, run }, random))
       t += 1.6
-    } else if (!run.moves) break
+    } else if (!run.moves || run.score >= B.most) break
+    else board = B.rest(board, random)
   }
   return { t, score: run.score, reached: run.n }
 }

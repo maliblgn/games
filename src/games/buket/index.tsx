@@ -4,7 +4,7 @@ import { Solo, type ViewProps } from '../../shared/Solo'
 import { sound, vibrate } from '../../shared/feedback'
 import { Table, useKeys, useRevive } from '../puzzle'
 import { Defs, names } from './flowers'
-import { actOf, beside, bonus, collect, deal, filled, moves, open, play, shuffle, size, swap, tie, touching, type Board as Bed, type Cell, type Run } from './rules'
+import { actOf, advance, again, begin, beside, bonus, capped, collect, filled, most, moves, play, rest, size, swap, touching, type Board as Bed, type Cell, type Run } from './rules'
 import './style.css'
 
 const occasions = ['Tez savunması', 'Ev arkadaşından özür', 'Yurt odasına renk', 'Mezuniyet töreni', 'Hocaya teşekkür', 'İlk maaş kutlaması',
@@ -43,8 +43,8 @@ function Bouquet({ run }: { run: Run }) {
 }
 
 function Board({ host, paused, revived }: ViewProps) {
-  const [board, setBoard] = useState(() => deal(host.random))
-  const [run, setRun] = useState(() => open(1, 0, host.random))
+  const [first] = useState(() => begin(host.random))
+  const [board, setBoard] = useState(first.board), [run, setRun] = useState(first.run)
   const [queue, setQueue] = useState<Frame[]>([])
   const [pick, setPick] = useState(-1), [at, setAt] = useState(24)
   const [hint, setHint] = useState<readonly number[]>([])
@@ -58,14 +58,21 @@ function Board({ host, paused, revived }: ViewProps) {
 
   // The outcome is known at once; the frames only show how it came about.
   function settle(b: Bed, r: Run) {
-    if (filled(r)) {
-      const extra = bonus(r)
-      setDone({ left: r.moves, extra })
-      setRun({ ...r, score: r.score + extra })
+    const full = filled(r), score = full ? capped(r.score + bonus(r)) : r.score
+    if (score >= most) {
+      // The shell keeps the last score it was told, so it hears this one before the end.
+      host.hud({ score, note: r.n + '. sipariş' })
+      setRun({ ...r, score })
+      host.over({ 'Biten sipariş': full ? r.n : r.n - 1 }, true)
+    } else if (full) {
+      setDone({ left: r.moves, extra: score - r.score })
+      setRun({ ...r, score })
       sound('score')
     } else if (!r.moves) host.over({ 'Biten sipariş': r.n - 1 })
-    else if (!moves(b).length) {
-      setBoard(shuffle(b, host.random))
+    else {
+      const calm = rest(b, host.random)
+      if (calm === b) return
+      setBoard(calm)
       tell('Eşleşme kalmadı, tezgâh karıldı')
     }
   }
@@ -86,9 +93,9 @@ function Board({ host, paused, revived }: ViewProps) {
   useEffect(() => {
     if (!done || paused) return
     const timer = setTimeout(() => {
-      const next = open(run.n + 1, run.score, host.random)
+      const { run: next, board: bed } = advance({ board, run }, host.random)
       setRun(next)
-      setBoard(tie(board, next.order.ribbons, host.random))
+      setBoard(bed)
       setDone(null)
       if (actOf(next.n) > actOf(run.n)) host.act(actOf(next.n), news(actOf(next.n)))
     }, 1700)
@@ -102,8 +109,9 @@ function Board({ host, paused, revived }: ViewProps) {
     return () => clearTimeout(timer)
   }, [board, busy, pick])
   useRevive(revived, () => {
-    setRun({ ...run, moves: run.moves + 5 })
-    if (!moves(board).length) setBoard(shuffle(board, host.random))
+    const next = again({ board, run }, host.random)
+    setRun(next.run)
+    setBoard(next.board)
     tell('Beş hamle daha')
   })
 

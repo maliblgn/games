@@ -99,3 +99,9 @@
   .gd-look > svg { grid-row:auto; width:48px; height:48px; }
   .gd-look b { font-size:14px; }
 }
+/* The shortest phones: three long sentences still have to fit under a two-line invitation. */
+@media (max-height:680px) and (orientation:portrait) {
+  .gd-jury { gap:6px; padding:7px 10px; }
+  .gd-jury h2 { font-size:18px; }
+  .gd-note p { margin-top:3px; line-height:1.18; }
+}

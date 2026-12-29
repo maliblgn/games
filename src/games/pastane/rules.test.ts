@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { seeded } from '../../shared/seed'
 import { lines } from './lines'
-import { benchesOn, createShop, goods, guestsOn, order, patience, refusal, same, seatsOn, shelf, worth, type Good, type Shop } from './rules'
+import { benchesOn, createShop, goods, guestsOn, most, order, patience, refusal, same, seatsOn, shelf, worth, type Good, type Shop } from './rules'
 
 const wait = (shop: Shop, seconds: number) => { let opened = 0; for (let t = 0; t < seconds; t += .05) opened += Number(shop.step(.05)); return opened }
 function arrive(shop: Shop) { while (!shop.seats.some(s => s?.state === 'waits')) shop.step(.05) }
@@ -105,4 +105,17 @@ test('at least forty different sentences, all short', () => {
   expect(lines.length).toBeGreaterThanOrEqual(40)
   for (const line of lines) expect(line.length).toBeLessThanOrEqual(56)
   expect(same(['mum'], ['mum'])).toBe(true)
+})
+test('the score stops where the ranking stops, and the shop with it', () => {
+  const shop = createShop(seeded(9))
+  shop.score = most - 5
+  arrive(shop)
+  expect(bake(shop)).toBe('right')
+  expect(shop.score).toBe(most)
+  const { seen, lives } = shop
+  wait(shop, 90)
+  expect([shop.score, shop.seen, shop.lives]).toEqual([most, seen, lives])
+})
+test('a day opens even when luck keeps drawing the same cake', () => {
+  expect(createShop(() => 0).queue).toHaveLength(6)
 })

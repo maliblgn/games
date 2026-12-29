@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { seeded } from '../../shared/seed'
-import { actOf, ceiling, hang, judge, neutral, passMark, wear } from './rules'
+import { actOf, capped, ceiling, hang, judge, most, neutral, outfits, passMark, wear } from './rules'
 import { invites, items, type Invite } from './wardrobe'
 
 const get = (name: string) => items.find(i => i.name === name)!
@@ -72,3 +72,14 @@ test('every rack holds a passing outfit, over thousands of seeds', () => {
     if (best < mark) throw new Error(`seed ${seed}: ${invite.title} act ${act} reaches ${best} of ${mark}`)
   }
 }, 60000)
+test('the quick count behind the rack gives the jury\'s own totals', () => {
+  for (let seed = 0; seed < 160; seed++) {
+    const random = seeded(seed), invite = invites[seed % invites.length], pool = [...items]
+    const rack = Array.from({ length: 16 }, () => pool.splice(Math.floor(random() * pool.length), 1)[0])
+    expect(ceiling(rack, invite)).toBe([...outfits(rack)].reduce((top, o) => Math.max(top, judge(o, invite).total), 0))
+  }
+})
+test('the score stops where the ranking stops', () => {
+  expect(capped(most + 60)).toBe(500000)
+  expect(capped(120)).toBe(120)
+})

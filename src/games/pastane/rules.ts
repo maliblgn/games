@@ -45,8 +45,8 @@ export const news = (day: number) => ({
 const pick = <T>(list: readonly T[], random: Random) => list[Math.floor(random() * list.length)]
 export function order(day: number, random: Random): Cake {
   const on = (kind: string) => shelf(day).filter(id => goods[id].part === kind)
-  const most = layersOn(day), least = day > 5 ? 2 : 1
-  const cake: Good[] = Array.from({ length: least + Math.floor(random() * (most - least + 1)) }, () => pick(on('kat'), random))
+  const tall = layersOn(day), least = day > 5 ? 2 : 1
+  const cake: Good[] = Array.from({ length: least + Math.floor(random() * (tall - least + 1)) }, () => pick(on('kat'), random))
   cake.push(pick(on('krema'), random))
   // A plain cake now and then: the topping must be read, not assumed.
   const bare = random() < .16, top = pick(on('süs'), random)
@@ -63,7 +63,8 @@ function guests(day: number, deck: string[], random: Random): Guest[] {
   let before: Cake = []
   return Array.from({ length: guestsOn(day) }, (_, i) => {
     let cake = order(day, random)
-    while (same(cake, before)) cake = order(day, random)
+    // Two alike in a row look like a mistake; after a few tries they are let be.
+    for (let again = 0; again < 20 && same(cake, before); again++) cake = order(day, random)
     before = cake
     if (!deck.length) {
       const all = [...lines]
@@ -76,6 +77,8 @@ function guests(day: number, deck: string[], random: Random): Guest[] {
 }
 
 export const lives = 3
+// The most the ranking accepts. The run ends there, so every table shows the same number.
+export const most = 500_000
 export const arrival = 1.1
 export type Shop = ReturnType<typeof createShop>
 
@@ -87,7 +90,7 @@ export function createShop(random: Random) {
     bench: 0, chosen: 0, lives, score: 0, streak: 0, best: 0, served: 0, seen: 0, wait: .6,
     // Returns true when a new day opens.
     step(dt: number) {
-      if (!shop.lives) return false
+      if (!shop.lives || shop.score >= most) return false
       for (const [i, seat] of shop.seats.entries()) {
         if (!seat) continue
         if (seat.state !== 'waits') {
@@ -128,7 +131,7 @@ export function createShop(random: Random) {
     // An empty plate is never handed over: that would be a slip of the finger.
     serve(): 'right' | 'wrong' | null {
       const seat = shop.seats[shop.chosen], cake = shop.benches[shop.bench]
-      if (!seat || seat.state !== 'waits' || !cake.length) return null
+      if (!seat || seat.state !== 'waits' || !cake.length || shop.score >= most) return null
       shop.bin()
       if (!same(cake, seat.guest.order)) {
         upset(seat)
@@ -138,7 +141,7 @@ export function createShop(random: Random) {
       shop.best = Math.max(shop.best, shop.streak)
       shop.served++
       seat.points = worth(cake, seat.guest.left / seat.guest.patience, shop.streak)
-      shop.score += seat.points
+      shop.score = Math.min(most, shop.score + seat.points)
       seat.state = 'happy'
       seat.leaves = .9
       settle()
